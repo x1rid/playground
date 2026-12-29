@@ -22,6 +22,7 @@
   --viewer-min:clamp(220px,40vh,520px);
   --viewer-h:clamp(280px,54vh,680px);
   --viewer-col:560px;
+  --split-w:8px;
 }
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
@@ -71,6 +72,15 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .hdr{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   background:rgba(0,0,0,.92);border-bottom:1px solid var(--line)}
 .hdr-in{max-width:var(--shell-max);margin:0 auto;padding:14px var(--shell-pad) 0}
+@media (min-width:701px){
+  /* The header belongs to the controls column; let the screen viewer use the
+     otherwise empty header-height area on the left. */
+  .hdr{background:transparent;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .hdr::before{content:"";position:absolute;inset:0 0 0 calc((100vw - min(100vw,var(--shell-max)))/2 + var(--viewer-col) + var(--split-w) + 2 * var(--shell-gap));
+    z-index:0;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);pointer-events:none}
+  .hdr-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(320px,var(--viewer-col)) var(--split-w) minmax(0,1fr);column-gap:var(--shell-gap);padding-left:0}
+  .hdr-in>.hrow,.hdr-in>.tabnav{grid-column:3}
+}
 .hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#eaf6ff;
   background:linear-gradient(135deg,#0ea5e9,#7c3aed);box-shadow:0 4px 18px rgba(56,189,248,.35),inset 0 1px 0 rgba(255,255,255,.25)}
@@ -104,9 +114,7 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .tabbtn .ic{width:15px;height:15px}
 
 /* ---------- persistent live viewer dock (Phase 2/3) ---------- */
-.viewer-dock{margin:0;border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;
-  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.25)}
-.viewer-dock{position:sticky;top:calc(var(--hdr-h,150px) + 12px);height:calc(100vh - var(--hdr-h,150px) - 24px);display:flex;flex-direction:column;min-height:0}
+.viewer-dock{margin:0;position:sticky;top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px));display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .viewer-dock.compact{height:min(calc(100vh - var(--hdr-h,150px) - 24px),560px)}
 .vd-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
 .vd-head .sec-title{margin:0}
@@ -136,26 +144,48 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .viewer-dock>#rc-stage #rc-frame{height:100%}
 #rc-actual-wrap:fullscreen{display:flex;align-items:center;justify-content:center;background:#000}
 #rc-actual-wrap:fullscreen #rc-actual-img{max-height:100vh;width:auto;max-width:100%}
-.vd-overlay{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;
-  background:rgba(7,11,20,.86);color:var(--mut);pointer-events:none}
-.vd-overlay.on{display:flex;pointer-events:auto}
-.vd-overlay b{display:block;color:var(--txt);font-size:14px;margin-bottom:4px}
-.vd-overlay .sub{display:block;max-width:540px}
-/* stale/disconnected after a frame: keep the last frame visible under a compact banner */
-.vd-overlay.banner{align-items:flex-start;justify-content:flex-start;text-align:left;padding:12px 14px;
-  background:linear-gradient(180deg,rgba(7,11,20,.96),rgba(7,11,20,.72) 42%,rgba(7,11,20,.08) 100%)}
-.vd-overlay.banner>div{max-width:640px;padding:10px 14px;border-radius:12px;border:1px solid rgba(251,191,36,.45);
-  background:rgba(7,11,20,.86);box-shadow:0 8px 24px rgba(0,0,0,.35)}
-.vd-overlay.banner.err>div{border-color:rgba(251,113,133,.55)}
-.vd-overlay.banner b{font-size:13px;margin-bottom:3px}
-.vd-overlay.banner .sub{font-size:12px}
-.vd-overlay.banner #rc-retry{margin-top:8px !important}
+.viewer-info{grid-area:info;display:flex;flex-direction:column;gap:var(--shell-gap);min-width:0;margin-top:var(--shell-pad)}
+.column-splitter{grid-area:split;position:sticky;top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px));width:var(--split-w);align-self:start;display:flex;justify-content:center;cursor:col-resize;touch-action:none;user-select:none;z-index:12}
+.column-splitter::before{content:"";width:3px;height:100%;border-radius:3px;background:rgba(255,255,255,.12);transition:background .15s, width .15s}
+.column-splitter:hover::before,.column-splitter:focus-visible::before,.column-splitter.dragging::before{width:4px;background:var(--acc)}
+.column-splitter:focus-visible{outline:0}
+@media (min-width:701px){
+  .viewer-dock{position:fixed;left:var(--viewer-left,0px);top:var(--viewer-dock-offset,0px);width:var(--viewer-col);height:var(--viewer-dock-height,100vh);transform:none}
+  .viewer-dock.compact{height:var(--viewer-dock-height,min(100vh,560px))}
+  .column-splitter{position:fixed;left:calc(var(--viewer-left,0px) + var(--viewer-col) + var(--shell-gap));top:var(--viewer-dock-offset,0px);height:var(--viewer-dock-height,100vh);transform:none}
+}
+.cr-shell.hide-left-rail #rail-left,.cr-shell.hide-right-rail #rail-right{display:none}
+.viewer-info>.vd-head,.viewer-info>.vd-status,.viewer-info>.vd-note{margin:0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(255,255,255,.025)}
+.viewer-info>.vd-status{border-radius:var(--rad);padding:10px 14px}
+.viewer-fold{min-width:0}
+.viewer-fold>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.viewer-fold>summary::-webkit-details-marker{display:none}
+.viewer-fold>summary::after{content:"+";color:var(--mut);font-size:12px;font-weight:700}
+.viewer-fold[open]>summary::after{content:"−"}
+.viewer-fold-panel{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.viewer-info>.vd-head>.viewer-fold{padding:0;border:0;background:transparent}
+.viewer-info>.vd-head>.viewer-fold[open]{flex:1 1 100%}
+.viewer-info>.vd-head .vd-status{padding:0;border:0;background:transparent}
+.viewer-info>.vd-head .vd-note{padding:0;border:0;background:transparent}
+.viewer-info>.vd-head{padding:8px 12px}
+.vd-tools{padding:6px 8px;gap:6px}
+.vd-tools>.viewer-fold{margin-left:auto}
+.vd-tools>.viewer-fold[open]{flex:1 1 100%;margin-left:0}
+.vd-tools>.viewer-fold .viewer-fold-panel{padding-top:6px;border-top:1px solid var(--line)}
+.vd-tools #rc-act-btns,.vd-tools #rc-rdp-btns{gap:5px}
+.viewer-alert{display:none;min-width:0;padding:12px 14px;border:1px solid rgba(251,191,36,.4);border-radius:var(--rad);background:rgba(120,53,15,.12);color:var(--mut)}
+.viewer-alert.on{display:block}
+.viewer-alert b{display:block;color:var(--txt);font-size:13px;margin-bottom:3px}
+.viewer-alert .sub{display:block;max-width:100%;font-size:12px}
+.viewer-alert.banner{border-color:rgba(251,191,36,.45)}
+.viewer-alert.err{border-color:rgba(251,113,133,.55)}
+.rdp-alert{display:flex;flex-direction:column;gap:4px}
 
 /* ---------- control-room shell (Phase 3) ---------- */
-.cr-shell{max-width:var(--shell-max);margin:0 auto;padding:var(--shell-pad);
+.cr-shell{max-width:var(--shell-max);margin:0 auto;padding:0 var(--shell-pad) var(--shell-pad) 0;
   display:grid;gap:var(--shell-gap);align-items:start;
-  grid-template-columns:minmax(320px,var(--viewer-col)) minmax(300px,1fr);
-  grid-template-areas:"viewer toolbar" "viewer rail-l" "viewer rail-r" "viewer drawer"}
+  grid-template-columns:minmax(320px,var(--viewer-col)) var(--split-w) minmax(300px,1fr);
+  grid-template-areas:"viewer split info" "viewer split toolbar" "viewer split rail-l" "viewer split rail-r" "viewer split drawer"}
 #viewer-dock{grid-area:viewer;min-width:0}
 #rail-left{grid-area:rail-l}
 #rail-right{grid-area:rail-r}
@@ -406,17 +436,21 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 @media (max-width:1279px){
   :root{--rail-l:clamp(204px,20vw,252px);--rail-r:clamp(214px,21vw,264px);--shell-gap:12px;--shell-pad:16px}
 }
-@media (max-width:680px){
+@media (max-width:700px){
+  .hdr{background:rgba(0,0,0,.92);border-bottom:1px solid var(--line)}
+  .hdr::before{display:none}
+  .hdr-in{display:block}
+  .column-splitter{display:none}
   .cr-shell{grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"viewer" "toolbar" "rail-l" "rail-r" "drawer"}
-  .viewer-dock{height:calc(100vh - var(--hdr-h,150px) - 24px)}
+    grid-template-areas:"viewer" "info" "toolbar" "rail-l" "rail-r" "drawer"}
+  .viewer-dock{top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px))}
   .rail{position:static;max-height:none;overflow:visible;padding:0}
 }
 @media (max-width:760px){
   .vd-stage.both{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
   .vd-stage.both>#rc-actual-wrap,.vd-stage.both>#rc-rdp-wrap{height:auto;min-height:0}
   .vd-stage.both #rc-frame{height:100%}
-  .cr-shell{padding:12px;gap:12px}
+  .cr-shell{padding:0 12px 12px 0;gap:12px}
   .hdr-in{padding:10px 14px 0}
   .hdr-power{flex:1 1 100%}
   .tiles,.rail .tiles{grid-template-columns:1fr 1fr}
@@ -432,6 +466,9 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   .vd-stage{min-height:clamp(150px,44vw,220px)}
   .toasts{right:10px;left:10px;bottom:10px;max-width:none}
 }
+@media (min-width:701px) and (max-width:760px){
+  .hdr-in{padding-left:0;padding-right:12px}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
@@ -444,9 +481,9 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   .vd-tools .row,#rc-act-btns,#rc-rdp-btns{width:100%;min-width:0;flex-wrap:wrap;gap:6px}
   .vd-tools .btn,.vd-tools select{max-width:100%;white-space:normal;text-align:center}
   .vd-tools .hspace{display:none}
-  .vd-overlay{padding:12px;box-sizing:border-box}
-  .vd-overlay>div{max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere}
-  .vd-overlay .sub{max-width:100%;overflow-wrap:anywhere}
+  .viewer-alert{padding:12px;box-sizing:border-box}
+  .viewer-alert>div{max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+  .viewer-alert .sub{max-width:100%;overflow-wrap:anywhere}
 }
 </style>
 </head>
@@ -526,35 +563,47 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 <main class="cr-shell" id="cr-shell">
 <!-- ================= PERSISTENT LIVE VIEWER (Phase 2) ================= -->
 <section class="viewer-dock" id="viewer-dock" aria-label="Live and Virtual Desktop screens">
-  <div class="vd-head">
-    <div class="sec-title" style="margin:0"><svg class="ic"><use href="#i-monitor"/></svg>Live Screens</div>
-    <span id="rc-view-state" role="status" aria-live="polite">Actual Screen &middot; connecting&hellip;</span>
-    <span class="sub mono" id="rc-view-age"></span>
-    <span class="hspace"></span>
-    <button class="btn xs" id="vd-size-toggle" type="button" aria-pressed="false" title="Toggle compact or expanded viewer height">Compact</button>
-  </div>
-  <div class="vd-status" id="rc-status" aria-label="Viewer status">
-    <span class="st"><span class="k">Session</span><b id="rc-st-session">Actual Screen &middot; Session 1</b></span>
-    <span class="st"><span class="k">Link</span><b id="rc-st-link">connecting</b></span>
-    <span class="st"><span class="k">Last frame</span><b id="rc-st-frame" class="mono">&mdash;</b></span>
-    <span class="st"><span class="k">Preset</span><b id="rc-st-preset">Readability &middot; 12 FPS</b></span>
-    <span class="st"><span class="k">Interact</span><b id="rc-st-interact">ON</b></span>
-    <span class="st"><span class="k">Playing</span><b id="vd-play" title="Active media">nothing</b></span>
-  </div>
-  <p class="vd-note" id="screen-note" hidden>Physical monitor power is <b>OFF</b>. That is separate from screen capture: frames may continue, or the viewer may show STALE / disconnected. The status row above reports what is actually observed.</p>
   <div class="vd-stage" id="rc-stage">
     <div id="rc-actual-wrap" style="padding:0;overflow:hidden;position:relative;background:#0d1117;text-align:center">
       <img id="rc-actual-img" alt="Actual Screen (Session 1)" tabindex="0">
-      <div class="vd-overlay" id="rc-overlay" aria-hidden="true"><div><b id="rc-overlay-title"></b><span class="sub" id="rc-overlay-msg"></span><br><button class="btn xs" id="rc-retry" type="button" style="margin-top:10px;display:none">Retry stream</button></div></div>
     </div>
     <div id="rc-rdp-wrap" style="display:none;padding:0;overflow:hidden;position:relative;background:#0d1117">
       <iframe id="rc-frame" title="LAN Remote Control" allow="fullscreen; autoplay" allowfullscreen></iframe>
-      <div id="rc-cover" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mut);background:rgba(7,11,20,.9)">
-        <div style="max-width:560px">
-          <p id="rc-msg" style="margin:0 0 10px">Checking relay&hellip;</p>
-          <p class="sub" style="margin:0">Press <b>Start relay</b> to launch <code class="mono">C:\ADMIN\rc\server.py</code> on this machine. The view loads here as soon as the relay answers.</p>
+    </div>
+  </div>
+</section>
+
+<div class="column-splitter" id="column-splitter" role="separator" aria-label="Resize screen and controls panes" aria-orientation="vertical" aria-valuemin="320" aria-valuenow="560" tabindex="0"></div>
+
+<section class="viewer-info" id="viewer-info" aria-label="Viewer status and controls">
+  <div class="vd-head">
+    <div class="sec-title" style="margin:0"><svg class="ic"><use href="#i-monitor"/></svg>Live Screens</div>
+    <span id="rc-view-state" role="status" aria-live="polite">Actual Screen &middot; connecting&hellip;</span>
+    <span class="hspace"></span>
+    <button class="btn xs" id="vd-size-toggle" type="button" aria-pressed="false" title="Toggle compact or expanded viewer height">Compact</button>
+    <button class="btn xs acc" id="viewer-left-rail-toggle" type="button" aria-label="Hide input sidebar" aria-pressed="true" title="Hide input sidebar">Input</button>
+    <button class="btn xs acc" id="viewer-right-rail-toggle" type="button" aria-label="Hide system sidebar" aria-pressed="true" title="Hide system sidebar">System</button>
+    <details class="viewer-fold" id="rc-status-fold">
+      <summary class="btn xs" aria-label="Show live screen details">Status</summary>
+      <div class="viewer-fold-panel">
+        <span class="sub mono" id="rc-view-age"></span>
+        <div class="vd-status" id="rc-status" aria-label="Viewer status">
+          <span class="st"><span class="k">Session</span><b id="rc-st-session">Actual Screen &middot; Session 1</b></span>
+          <span class="st"><span class="k">Link</span><b id="rc-st-link">connecting</b></span>
+          <span class="st"><span class="k">Last frame</span><b id="rc-st-frame" class="mono">&mdash;</b></span>
+          <span class="st"><span class="k">Preset</span><b id="rc-st-preset">Readability &middot; 12 FPS</b></span>
+          <span class="st"><span class="k">Interact</span><b id="rc-st-interact">ON</b></span>
+          <span class="st"><span class="k">Playing</span><b id="vd-play" title="Active media">nothing</b></span>
         </div>
+        <p class="vd-note" id="screen-note" hidden>Physical monitor power is <b>OFF</b>. That is separate from screen capture: frames may continue, or the viewer may show STALE / disconnected. The status row above reports what is actually observed.</p>
       </div>
+    </details>
+  </div>
+  <div class="viewer-alert" id="rc-overlay" aria-hidden="true"><div><b id="rc-overlay-title"></b><span class="sub" id="rc-overlay-msg"></span><br><button class="btn xs" id="rc-retry" type="button" style="margin-top:10px;display:none">Retry stream</button></div></div>
+  <div id="rc-cover" class="viewer-alert rdp-alert" style="display:flex">
+    <div style="max-width:560px">
+      <p id="rc-msg" style="margin:0 0 10px">Checking relay&hellip;</p>
+      <p class="sub" style="margin:0">Press <b>Start relay</b> to launch <code class="mono">C:\ADMIN\rc\server.py</code> on this machine. The view loads here as soon as the relay answers.</p>
     </div>
   </div>
 </section>
@@ -565,38 +614,42 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       <button class="btn xs" id="rc-mode-rdp" type="button">Virtual Desktop (RDP)</button>
       <button class="btn xs" id="rc-mode-both" type="button" aria-label="Show and control both desktops">Both</button>
     </div>
-    <span id="rc-both-note" class="sub" style="display:none">Each pane receives input only when you interact with that pane.</span>
-    <div id="rc-act-btns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-      <button class="btn xs acc" id="act-mode-read" type="button">Readability (12 FPS)</button>
-      <button class="btn xs" id="act-mode-game" type="button">Gaming (30 FPS)</button>
-      <button class="btn xs acc" id="act-interact" type="button">Interactive: ON</button>
-      <button class="btn xs" id="act-release" type="button">Release Keys</button>
-      <button class="btn xs" id="act-snap" type="button">Snapshot</button>
-      <button class="btn xs" id="act-full" type="button">Fullscreen</button>
-      <button class="btn xs" id="act-pop" type="button" title="Open the live screen in a separate window">Pop out</button>
-    </div>
-    <span class="hspace"></span>
     <span class="pill" id="rc-rdp-pill" style="display:none"><span class="dot" id="rc-dot" style="background:var(--dim);animation:none"></span><span id="rc-stat">checking relay&hellip;</span></span>
-    <div id="rc-rdp-btns" style="display:none;gap:6px;flex-wrap:wrap;align-items:center">
-      <button class="btn acc xs" id="rc-start"><svg class="ic"><use href="#i-play"/></svg>Start relay</button>
-      <button class="btn xs" id="rc-reload"><svg class="ic"><use href="#i-play"/></svg>Reload view</button>
-      <button class="btn xs" id="rc-open"><svg class="ic"><use href="#i-open"/></svg>Open in new tab</button>
-      <select class="btn xs" id="rc-res" title="Remote Desktop resolution" style="padding:3px 6px">
-        <option value="fit">Res: Fit</option>
-        <option value="1920x1080">1920×1080</option>
-        <option value="1600x900">1600×900</option>
-        <option value="1366x768">1366×768</option>
-        <option value="1280x720">1280×720</option>
-        <option value="1024x768">1024×768</option>
-        <option value="custom">Custom…</option>
-      </select>
-      <span id="rc-res-custom" style="display:none;align-items:center;gap:4px">
-        <input id="rc-res-w" type="number" min="320" max="3840" value="1280" aria-label="Custom width" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
-        <span class="sub">×</span>
-        <input id="rc-res-h" type="number" min="240" max="2160" value="720" aria-label="Custom height" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
-        <button class="btn xs" id="rc-res-apply" type="button">Apply</button>
-      </span>
-    </div>
+    <details class="viewer-fold" id="rc-actions-fold">
+      <summary class="btn xs" aria-label="Show screen actions">Actions</summary>
+      <div class="viewer-fold-panel">
+        <span id="rc-both-note" class="sub" style="display:none">Each pane receives input only when you interact with that pane.</span>
+        <div id="rc-act-btns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button class="btn xs acc" id="act-mode-read" type="button">Readability (12 FPS)</button>
+          <button class="btn xs" id="act-mode-game" type="button">Gaming (30 FPS)</button>
+          <button class="btn xs acc" id="act-interact" type="button">Interactive: ON</button>
+          <button class="btn xs" id="act-release" type="button">Release Keys</button>
+          <button class="btn xs" id="act-snap" type="button">Snapshot</button>
+          <button class="btn xs" id="act-full" type="button">Fullscreen</button>
+          <button class="btn xs" id="act-pop" type="button" title="Open the live screen in a separate window">Pop out</button>
+        </div>
+        <div id="rc-rdp-btns" style="display:none;gap:6px;flex-wrap:wrap;align-items:center">
+          <button class="btn acc xs" id="rc-start"><svg class="ic"><use href="#i-play"/></svg>Start relay</button>
+          <button class="btn xs" id="rc-reload"><svg class="ic"><use href="#i-play"/></svg>Reload view</button>
+          <button class="btn xs" id="rc-open"><svg class="ic"><use href="#i-open"/></svg>Open in new tab</button>
+          <select class="btn xs" id="rc-res" title="Remote Desktop resolution" style="padding:3px 6px">
+            <option value="fit">Res: Fit</option>
+            <option value="1920x1080">1920×1080</option>
+            <option value="1600x900">1600×900</option>
+            <option value="1366x768">1366×768</option>
+            <option value="1280x720">1280×720</option>
+            <option value="1024x768">1024×768</option>
+            <option value="custom">Custom…</option>
+          </select>
+          <span id="rc-res-custom" style="display:none;align-items:center;gap:4px">
+            <input id="rc-res-w" type="number" min="320" max="3840" value="1280" aria-label="Custom width" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
+            <span class="sub">×</span>
+            <input id="rc-res-h" type="number" min="240" max="2160" value="720" aria-label="Custom height" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
+            <button class="btn xs" id="rc-res-apply" type="button">Apply</button>
+          </span>
+        </div>
+      </div>
+    </details>
   </div>
 <!-- ================= RAILS: quick controls pinned around the viewer (Phase 6) ================= -->
 <aside class="rail" id="rail-left" aria-label="Input, desktop and power controls">
@@ -1112,18 +1165,138 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
   });
 })();
 
-/* keep sticky rails positioned below the real header height */
+/* keep the header and viewer columns aligned */
+var viewerColUser = 0;
+var viewerColHeightUser = 0;
+try {
+  viewerColUser = Math.max(0, parseFloat(localStorage.getItem('ps-viewer-col') || '0') || 0);
+  viewerColHeightUser = Math.max(0, parseFloat(localStorage.getItem('ps-viewer-height') || '0') || 0);
+} catch(e) {}
 function syncHdrH(){
   var h = document.querySelector('.hdr');
-  if (h) document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+  if (h){
+    updateHdrHeight(h);
+  }
   var shell = $id('cr-shell'), dock = $id('viewer-dock'), stage = $id('rc-stage');
-  if (!shell || !dock || !stage || window.innerWidth <= 680) return;
+  if (!shell || !dock || !stage || window.innerWidth <= 700) return;
   var shellStyle = window.getComputedStyle(shell);
-  var available = shell.clientWidth - parseFloat(shellStyle.paddingLeft || '0') - parseFloat(shellStyle.paddingRight || '0') - 300 - parseFloat(shellStyle.columnGap || '0');
+  var shellRect = shell.getBoundingClientRect();
+  var shellLeft = shellRect.left + parseFloat(shellStyle.paddingLeft || '0');
+  document.documentElement.style.setProperty('--viewer-left', shellLeft + 'px');
+  var gap = parseFloat(shellStyle.columnGap || '0');
+  var split = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--split-w') || '8');
+  var available = shell.clientWidth - parseFloat(shellStyle.paddingLeft || '0') - parseFloat(shellStyle.paddingRight || '0') - 300 - split - 2 * gap;
   var paneCount = (typeof rcMode !== 'undefined' && rcMode === 'both') ? 2 : 1;
-  var desired = (stage.clientHeight / paneCount) * (16 / 9);
-  document.documentElement.style.setProperty('--viewer-col', Math.max(320, Math.min(desired, available)) + 'px');
+  var maxHeight = dock.classList.contains('compact') ? Math.min(window.innerHeight, 560) : window.innerHeight;
+  var aspectWidth = (maxHeight / paneCount) * (16 / 9);
+  var savedWidthAtHeight = viewerColUser > 0 && viewerColHeightUser > 0
+    ? viewerColUser * (window.innerHeight / viewerColHeightUser) : 0;
+  var desired = savedWidthAtHeight > 0 ? savedWidthAtHeight : aspectWidth;
+  var viewerWidth = Math.max(320, Math.min(desired, available));
+  var viewerHeight = Math.min(maxHeight, paneCount * viewerWidth * (9 / 16));
+  var widthValue = viewerWidth + 'px';
+  if (document.documentElement.style.getPropertyValue('--viewer-col') !== widthValue) document.documentElement.style.setProperty('--viewer-col', widthValue);
+  document.documentElement.style.setProperty('--viewer-dock-height', viewerHeight + 'px');
+  document.documentElement.style.setProperty('--viewer-dock-offset', Math.max(0, (window.innerHeight - viewerHeight) / 2) + 'px');
+  var handle = $id('column-splitter');
+  if (handle){
+    handle.setAttribute('aria-valuemin', '320');
+    handle.setAttribute('aria-valuemax', String(Math.max(320, Math.round(available))));
+    handle.setAttribute('aria-valuenow', String(Math.round(parseFloat(widthValue))));
+  }
 }
+function updateHdrHeight(h){
+  h = h || document.querySelector('.hdr');
+  if (!h) return;
+  var hdrValue = Math.round(h.getBoundingClientRect().height) + 'px';
+  if (document.documentElement.style.getPropertyValue('--hdr-h') !== hdrValue) document.documentElement.style.setProperty('--hdr-h', hdrValue);
+}
+var hdrForSizeWatch = document.querySelector('.hdr');
+if (hdrForSizeWatch && typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(function(){ updateHdrHeight(hdrForSizeWatch); }).observe(hdrForSizeWatch);
+}
+function setViewerColumnWidth(width){
+  var shell = $id('cr-shell');
+  if (!shell) return;
+  var st = window.getComputedStyle(shell), gap = parseFloat(st.columnGap || '0');
+  var split = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--split-w') || '8');
+  var maxWidth = shell.clientWidth - parseFloat(st.paddingLeft || '0') - parseFloat(st.paddingRight || '0') - 300 - split - 2 * gap;
+  viewerColUser = Math.max(320, Math.min(width, maxWidth));
+  viewerColHeightUser = window.innerHeight;
+  document.documentElement.style.setProperty('--viewer-col', viewerColUser + 'px');
+  try {
+    localStorage.setItem('ps-viewer-col', String(Math.round(viewerColUser)));
+    localStorage.setItem('ps-viewer-height', String(Math.round(viewerColHeightUser)));
+  } catch(e) {}
+  syncHdrH();
+}
+(function(){
+  var handle = $id('column-splitter'), shell = $id('cr-shell');
+  if (!handle || !shell) return;
+  var dragging = false, dragOffset = 0;
+  function fromPointer(e){
+    var r = shell.getBoundingClientRect(), st = window.getComputedStyle(shell);
+    var left = r.left + parseFloat(st.paddingLeft || '0');
+    setViewerColumnWidth(e.clientX - left - dragOffset);
+  }
+  handle.addEventListener('pointerdown', function(e){
+    if (window.innerWidth <= 700) return;
+    var r = shell.getBoundingClientRect(), st = window.getComputedStyle(shell);
+    var left = r.left + parseFloat(st.paddingLeft || '0');
+    dragOffset = e.clientX - left - (parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--viewer-col')) || 560);
+    dragging = true; handle.classList.add('dragging');
+    try { handle.focus({preventScroll:true}); } catch(err) { handle.focus(); }
+    try { handle.setPointerCapture(e.pointerId); } catch(err) {}
+    e.preventDefault();
+  });
+  handle.addEventListener('pointermove', function(e){ if (dragging) fromPointer(e); });
+  function finishDrag(e){
+    if (!dragging) return;
+    dragging = false; handle.classList.remove('dragging');
+    try { handle.releasePointerCapture(e.pointerId); } catch(err) {}
+  }
+  handle.addEventListener('pointerup', finishDrag);
+  handle.addEventListener('pointercancel', finishDrag);
+  handle.addEventListener('keydown', function(e){
+    if (window.innerWidth <= 700) return;
+    var current = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--viewer-col')) || 560;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+      e.preventDefault(); setViewerColumnWidth(current + (e.key === 'ArrowRight' ? 24 : -24));
+    } else if (e.key === 'Home'){
+      e.preventDefault(); setViewerColumnWidth(320);
+    } else if (e.key === 'End'){
+      e.preventDefault(); setViewerColumnWidth(shell.clientWidth);
+    }
+  });
+})();
+(function(){
+  var shell = $id('cr-shell');
+  var leftButton = $id('viewer-left-rail-toggle'), rightButton = $id('viewer-right-rail-toggle');
+  if (!shell || !leftButton || !rightButton) return;
+  function apply(side, visible, persist){
+    var isLeft = side === 'left';
+    var button = isLeft ? leftButton : rightButton;
+    var className = isLeft ? 'hide-left-rail' : 'hide-right-rail';
+    var label = isLeft ? 'Input' : 'System';
+    var action = visible ? 'Hide' : 'Show';
+    shell.classList.toggle(className, !visible);
+    button.textContent = label;
+    button.className = 'btn xs' + (visible ? ' acc' : '');
+    button.setAttribute('aria-pressed', visible ? 'true' : 'false');
+    button.setAttribute('aria-label', action + ' ' + label.toLowerCase() + ' sidebar');
+    button.setAttribute('title', action + ' ' + label.toLowerCase() + ' sidebar');
+    if (persist) try { localStorage.setItem('ps-rail-' + side + '-visible', visible ? '1' : '0'); } catch(e) {}
+  }
+  var leftVisible = true, rightVisible = true;
+  try {
+    leftVisible = localStorage.getItem('ps-rail-left-visible') !== '0';
+    rightVisible = localStorage.getItem('ps-rail-right-visible') !== '0';
+  } catch(e) {}
+  apply('left', leftVisible, false);
+  apply('right', rightVisible, false);
+  leftButton.addEventListener('click', function(){ apply('left', shell.classList.contains('hide-left-rail'), true); });
+  rightButton.addEventListener('click', function(){ apply('right', shell.classList.contains('hide-right-rail'), true); });
+})();
 window.addEventListener('resize', syncHdrH);
 window.addEventListener('load', syncHdrH);
 
@@ -1862,7 +2035,7 @@ function viewerSet(state, label, overlayTitle, overlayMsg, canRetry, overlayMode
   viewerState = state;
   var st = $id('rc-view-state');
   if (st){
-    st.textContent = rcMode === 'both' ? 'Both sessions · use either pane independently' : label;
+    st.textContent = rcMode === 'both' ? 'Both sessions' : label;
     st.className = state === 'stale' ? 'st-warn' : (state === 'error' || state === 'offline' ? 'st-bad' : (state === 'streaming' || state === 'online' ? 'st-ok' : ''));
   }
   var ov = $id('rc-overlay');
@@ -2314,6 +2487,7 @@ function setRcMode(m){
   }
   if (!hasRdp){
     /* Navigating away from the RDP pane closes its browser tunnel and releases held input. */
+    rcShowCover(false);
     var frame = $id('rc-frame');
     if (rcLoaded && frame) frame.src = 'about:blank';
     rcLoaded = false; rcFrameLoaded = false; rcRelayDropped = false;
