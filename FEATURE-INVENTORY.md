@@ -52,16 +52,16 @@ Source of evidence: `tools\tests\artifacts\phase0-test-output.txt`, section T6.
 | `act-snap` button → `/api/screen/stream.jpg?snap=1&t=…` download (L1231-1236) | No `snap` handling anywhere in `Portal.cs`; endpoint streams forever, so the download never completes | **BROKEN** (server support MISSING) |
 | Roadmap's Phase 0 "Screen tab / card" (`ss-open`) | No `ss-open`/"Live screen" match remains in `portal.html`; superseded by the Remote tab | SUPERSEDED — no explicit deprecation approval recorded; owner to classify |
 
-## D. Auth / security gate (Rule 9)
+## D. Auth / security gate
 
 | Item | Evidence | Class |
 |---|---|---|
-| Loopback peers trusted; remote needs token (`?t=`, `X-Portal-Token`, `portal_t` cookie) — L405-418 | Code + live probe from non-loopback peer: no-token → **HTTP 401** `{"ok":false,"error":"unauthorized"}`; with token → **200**; `logs\portal.log` line `DENIED /api/state peer=192.168.10.172` | VERIFIED (loopback + LAN path) |
-| Token persistence `logs\portal-token.txt` | 32 hex chars on disk; value intentionally not copied into docs | VERIFIED (existence/length) |
+| Guest mode | Read-only routes are available without login; mutations are blocked server-side and controls are greyed in the page | IMPLEMENTED |
+| Operator login | First username/password setup is localhost-only; salted PBKDF2 verifier is stored in `portal-auth.dat`; browser uses an HttpOnly session cookie and CSRF header | IMPLEMENTED |
 
 ## E. Frontend tabs (`portal.html`)
 
-Seven tab buttons observed in markup: Dashboard, Keyboard & Mouse, Media & Commands, Processes & Monitor, Files,
+Six content destinations remain: Keyboard & Mouse, Media & Commands, Processes & Monitor, Files,
 Tools, **Remote Control**. Class: PRESENT / UNVERIFIED for every interaction except the Remote tab's stream URL
 (which is proven server-side). `README.md` said "six tabs" — corrected during Phase 0.
 
@@ -85,12 +85,8 @@ UNVERIFIED — counted only, not enumerated or run. Open question: `/api/media` 
 | guacd (RDP gateway) | PID 1140 listening 127.0.0.1:4822 | PRESENT / RUNNING, UNVERIFIED |
 | RDPWrap | `svchost` PID 7748 on 3389; `rdpwrap\` 9 files | PRESENT / RUNNING, UNVERIFIED |
 
-## I. DuplexSpy C2 + DSP bridge (Phases 1-4 subject)
-
-Bridge listening verified (`/api/dsp/victims` → `listening:true, port:5001`, `victims:[]`). Sources on disk:
-`duplexspy\` (2336 files), `DuplexSpyCS-main\` (620). Crypto port present: `Portal.Crypto.cs` (22,593 B) +
-`.bak-phase1` backups exist for `Portal.cs`/`portal.html`. Class: bridge VERIFIED-listening; protocol/crypto and
-every feature family PRESENT / UNVERIFIED. No victim has been observed connected.
+`.bak-phase1` backups exist for `Portal.cs`/`portal.html`. Remote-control protocol and
+every feature family PRESENT / UNVERIFIED.
 
 ## J. Stealth keylogger
 
@@ -102,7 +98,7 @@ PRESENT / RUNNING-state-read VERIFIED; capture behavior UNVERIFIED this phase.
 | Item | Evidence | Class |
 |---|---|---|
 | `csc.exe` Framework64 v4.0.30319 | Present (used by every native build) | VERIFIED (existence) |
-| `tools\build-all.ps1` compile list | `Portal.cs + Portal.Crypto.cs → Portal.exe`, refs Forms/Drawing/Management/Core, `/target:winexe` | VERIFIED (read from script) |
+| `tools\build-all.ps1` compile list | `Portal.cs → Portal.exe.new`, refs Forms/Drawing/Management/Core, `/target:winexe`; portal updater swaps it into place | VERIFIED (read from script) |
 | zig 0.17.1 (`tools\zig\zig.exe`) | Version string returned | VERIFIED |
 | `dotnet --version` | Errors on this machine ("command could not be loaded") — builds do not use it | OPEN ISSUE (toolchain, not Phase 0) |
 | Python for tests | 3.12.16 + Pillow installed agent-side during Phase 0 | VERIFIED |
@@ -121,8 +117,6 @@ PRESENT / RUNNING-state-read VERIFIED; capture behavior UNVERIFIED this phase.
 | `FEATURE-INVENTORY.md` | This file | NEW (Phase 0) |
 | `AGENTS.md` | Module/show contract, hard safety rules | VERIFIED (read); governance pointer added |
 | `README.md` | Owner/operator manual | VERIFIED (read); tab-count drift fixed |
-| `ROADMAP-DUPLEXSPY.md` | Phase plan 0-4 + anti-hallucination rules | VERIFIED (read); Phase 0 re-verification note added |
-| `CATALOG.md`, `README DEDUPLEX.md` | Catalog / DuplexSpy notes | PRESENT / UNVERIFIED this phase |
 
 ---
 
@@ -142,7 +136,7 @@ Design deliverable recorded in `PHASE-REPORTS.md` § Phase 1 (2026-12-17). Cross
 | Upload/dropzone, media list, PS runner, program launcher | media drawer + advanced section (Phase 8) |
 | Sources strip, perf charts, process table | right-rail summary + proc drawer (Phase 9) |
 | File explorer nav/list/bookmarks | full-width lower drawer / workspace (Phase 10) |
-| Keystrokes, DuplexSpy C2, maintenance, autostart | tools drawer + persistent collection indicator (Phase 11) |
+| Keystrokes, maintenance, autostart | Tools drawer + keystroke collection indicator (Phase 11) |
 | Modal preview/editor/toasts/icon sprite | fixed overlay layer + body-level sprite (unchanged) |
 
 Verification note: endpoint cross-check run during Phase 1 found all 55 `/api/…` literals referenced by portal.html present in `Portal.cs`, **including `/api/kill`** — corrects the Phase 0 feature-matrix row that claimed no kill endpoint.

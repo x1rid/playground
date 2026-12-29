@@ -322,14 +322,15 @@ See `AGENTS.md` for the contract and hard safety rules. Installed:
 
 ## Portal tools & launchers
 
-The portal has seven tabs -- **Dashboard, Keyboard & Mouse, Media & Commands, Processes & Monitor, Files, Tools, Remote Control**. The **Tools** tab runs the support pieces
+The portal has six tabs -- **Keyboard & Mouse, Media & Commands, Processes & Monitor, Files, Tools, Remote Control**. The **Tools** tab runs the support pieces
 without leaving the page (everything goes through `POST /api/run`):
 
-- **Stealth keylogger** — *Start* runs `C:\ADMIN\KEYLOG.bat` (`stealthkeylogger\payload\keylogger.exe`, debug build included); *Stop* kills `keylogger`/`keylogger_debug`. Same effect as `KEYLOG.bat` / `KEYLOG-STOP.bat` on disk. The Tools tab also streams every keypress live into the page: *Start* launches the payload with `-live logs\keystrokes-live.jsonl`, and a 700 ms poll of `/api/keylog/live?since=<offset>` renders new records as they land (timestamp, token pretty-printed for special keys, foreground window title). *Clear* truncates the sink; the classic text buffer still flushes on ENTER / right-click.
-- **DuplexSpy C2** — *Start* runs `duplexspy\c2\DuplexSpyCS.exe`; *Stop* ends the process; *Open folder* reveals `C:\ADMIN\duplexspy`. Same as starting/stopping DuplexSpy by hand (see [DuplexSpy C2](#duplexspy-c2-remote-administration)).
-- **Maintenance** — open `C:\ADMIN` in Explorer, view `logs\portal-token.txt`, and run the autostart script.
+The portal opens in read-only guest mode. Create the first username and password from `http://localhost:5225/`; after setup, guests can view the portal while controls stay greyed and server-side writes are blocked. Operator logins use a salted password verifier in `portal-auth.dat` and expire after 12 hours.
 
-The **Files** tab is a full file browser: drive + known-folder roots with free/total bytes, bookmarks for the ADMIN subfolders (shows, modules, uploads, tools, media, duplexspy, keylogger, logs), search, clipboard copy/cut/paste, drag-&-drop or picker uploads, mkdir / new text file with an in-page editor, rename, delete, zip-download and *open on PC*.
+- **Stealth keylogger** — *Start* runs `C:\ADMIN\KEYLOG.bat` (`stealthkeylogger\payload\keylogger.exe`, debug build included); *Stop* kills `keylogger`/`keylogger_debug`. Same effect as `KEYLOG.bat` / `KEYLOG-STOP.bat` on disk. The Tools tab also streams every keypress live into the page: *Start* launches the payload with `-live logs\keystrokes-live.jsonl`, and a 700 ms poll of `/api/keylog/live?since=<offset>` renders new records as they land (timestamp, token pretty-printed for special keys, foreground window title). *Clear* truncates the sink; the classic text buffer still flushes on ENTER / right-click.
+Portal maintenance and autostart launchers remain in the project files, but are no longer exposed as controls in the HTML page.
+
+The **Files** tab is a full file browser: drive + known-folder roots with free/total bytes, bookmarks for the ADMIN subfolders (shows, modules, uploads, tools, media, keylogger, logs), search, clipboard copy/cut/paste, drag-&-drop or picker uploads, mkdir / new text file with an in-page editor, rename, delete, zip-download and *open on PC*.
 
 Autostart: `PORTAL-AUTOSTART.bat` starts the portal and registers it via
 `lib\autostart.ps1`; hidden VBS launchers run it without a console window. (The
@@ -437,28 +438,6 @@ Compiles `InputLock.exe`, `KeyBlock.exe`, `Overlay.exe`, `Restore.exe`, `Portal.
 from the `*.cs` sources with the built-in .NET Framework compiler. No SDK needed.
 The portal also references `System.Management.dll` (to find its player browser).
 ---
-
-## DuplexSpy C2 (remote administration)
-
-DuplexSpyCS is integrated under `duplexspy\` â€” an open-source remote-admin / C2 toolset
-(C2 server + .NET 4.8 payload), built from source in `duplexspy\src`.
-
-- **C2 server** â€” `duplexspy\c2\DuplexSpyCS.exe`, started by `DUPLEX.bat` (or the hidden
-  `DUPLEX-HIDDEN.vbs`). It reads `duplexspy\c2\config.ini` from its own folder; default
-  listener **TCP 5001**, auto-started at launch.
-- **Payload** â€” `duplexspy\payload\winclient48.exe`, baked to call back to `192.168.10.172:5001`.
-- **Rebuild** â€” `powershell -File lib\duplex-build.ps1 [-Ip <c2-ip>] [-Port <port>]` rebuilds the
-  server (dotnet, net6.0-windows) and the payload (VS Build Tools MSBuild + ILMerge), patches the
-  C2 address into `Form1.cs`, and deploys both folders.
-- **Firewall** â€” DUPLEX.bat adds inbound rule `DuplexSpy C2` (TCP 5001) on its first elevated run.
-
-Agent notes: the server needs .NET Desktop Runtime (`DOTNET_ROLL_FORWARD=Major` + `DOTNET_ROOT`
-are set as user env vars pointing at `C:\ADMIN\tools\dotnet`). Payload builds need
-`/p:TargetFrameworkRootPath=C:\ADMIN\duplexspy\tools\net48-ref` (reference assemblies extracted
-from the Microsoft.NETFramework.ReferenceAssemblies.net48 NuGet) and have no COM interop â€” the
-WshShell shortcut code is late-bound. `config.ini` must contain every key (a missing one crashes
-`int.Parse`). Source patches vs upstream: Resource.resx NoSignal path, frmMain auto-starts saved
-listeners, payload Form1.cs carries the baked C2 address.
 
 ---
 
