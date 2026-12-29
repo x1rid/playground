@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"><title>phase0 frame viewer</title></head>
+<body style="margin:0;background:#111">
+<img id="i" src="http://127.0.0.1:5225/api/screen/stream.jpg?fps=3" style="width:1280px;display:block">
+<script>window.__frames = 0; var im = document.getElementById('i');
+im.onload = function(){ window.__frames++; };
+</script></body></html>

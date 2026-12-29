@@ -1,0 +1,9 @@
+{
+  "name": "dametucosita20",
+  "duration": 20,
+  "timeline": [
+    { "at": 0,    "module": "video",     "args": { "file": "media/cosita20.mp4" } },
+    { "at": 0,    "module": "audio",     "args": { "level": 1.0 } },
+    { "at": 0.4,  "module": "inputlock", "args": { "seconds": 19 } }
+  ]
+}

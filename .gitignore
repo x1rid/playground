@@ -1,0 +1,17 @@
+﻿# Secrets & local state
+logs/
+*.log
+*token*
+*password*
+*.key
+*.pem
+*.pfx
+certs/
+data.db
+uploads/
+trash/
+backup/
+_dl/
+_dev/
+*.exe
+__pycache__/

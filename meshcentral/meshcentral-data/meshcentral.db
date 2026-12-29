@@ -1,0 +1,17 @@
+{"_id":"DatabaseIdentifier","value":"c397c3df172f409eb578f8621befe194fd48a7ca9fed1403879c836c1f257c43843ae9ad63e63091caca0b992a4e778b"}
+{"_id":"InvitationLinkEncryptionKey","key":"e5d192ca1bae947d429bac35ac5fa9fa6f3a086e2fb33d3a8a99b3d950bcd2a9b1ac4546071a107989d7d73d8741305d8b781cc22e340edf36a22e675aadc6b8ad8f469562478e528a79f3b02f9db9ad","time":1798495721954}
+{"_id":"LoginCookieEncryptionKey","key":"7fd92ca129773f2b3af2eda277357975487f07da8dd4397741103836420fb87c9b3033814b8e532a4bf634fc5d705603f0e8a3b3209cbc8ed7f31895b4a8f202e64f3c4702c5616f225c0a007229d9b7","time":1798495721953}
+{"_id":"SchemaVersion","value":2}
+{"_id":"dbconfig","version":1,"amtWsEventSecret":"8bd24a89168bda3810c8521af7ab4ef7db1edf0888b74ac4c46ca9881a0bd14d"}
+{"$$indexCreated":{"fieldName":"type","unique":false,"sparse":false}}
+{"$$indexCreated":{"fieldName":"domain","unique":false,"sparse":false}}
+{"$$indexCreated":{"fieldName":"meshid","unique":false,"sparse":true}}
+{"$$indexCreated":{"fieldName":"nodeid","unique":false,"sparse":true}}
+{"$$indexCreated":{"fieldName":"email","unique":false,"sparse":true}}
+{"$$indexCreated":{"fieldName":"type"}}
+{"$$indexCreated":{"fieldName":"domain"}}
+{"$$indexCreated":{"fieldName":"meshid","sparse":true}}
+{"$$indexCreated":{"fieldName":"nodeid","sparse":true}}
+{"$$indexCreated":{"fieldName":"email","sparse":true}}
+{"_id":"SchemaVersion","value":2}
+{"type":"user","_id":"user//rid","name":"rid","email":"ridoanulislam0@gmail.com","creation":1798496230,"login":1798496230,"access":1798496230,"domain":"","siteadmin":4294967295,"salt":"u3rZFqJTzAqGFFBltuE9kjJJAYeGdiYuYNjOXUohJ9p4T/3jixqj/fpcfFYqBdW8B10hnEKwlWbjBZKn2QrWUywn9u6MA8EmK3mEjkcbx8/E7ybrpbi4Dpo63I8OnRb8idk2IGx2EIhUfLujAB7nOx7bZMOSp+0CJbxmcJFMVxA=","hash":"3T/wpttbHekPkZVifLjWsjJnT45ha67PRb4b3VW4QRgaq/T4gK2wNjtv9pTnJKEye/4BdgKnSsox5Z0u8bt0uN3Rl1BjeFsMivOoeIbRwDZ0s4Q2N/+XJOgvl/1zU4gPW+Uv6aPnUme828wkjH+K+mg1WjEpoBYWttt3p3AdmNg="}

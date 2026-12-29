@@ -1,0 +1,2480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Playground Portal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Crect x='4' y='9' width='24' height='15' rx='3' fill='none' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='12' cy='16.5' r='2.2' fill='%2338bdf8'/%3E%3Ccircle cx='20' cy='16.5' r='2.2' fill='%23a78bfa'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000000; --panel:#0a0a0a; --card:#111111; --input:#050505;
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.18);
+  --txt:#f2f2f2; --mut:#a3a3a3; --dim:#737373;
+  --acc:#38bdf8; --acc2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --rad:16px; --mono:"Cascadia Code",Consolas,"Courier New",monospace;
+  --shell-max:1760px;
+  --rail-l:clamp(230px,18vw,286px);
+  --rail-r:clamp(236px,19vw,300px);
+  --shell-gap:clamp(10px,1.1vw,18px);
+  --shell-pad:clamp(12px,1.5vw,22px);
+  --viewer-min:clamp(220px,40vh,520px);
+  --viewer-h:clamp(280px,54vh,680px);
+  --viewer-col:560px;
+}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+.viewer-dock.compact{--viewer-h:clamp(190px,28vh,280px);--viewer-min:180px}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:4px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);width:fit-content}
+.subnav .btn.on{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.4);color:#dff4ff}
+*,*::before,*::after{box-sizing:border-box}
+html{scrollbar-color:#2a3650 transparent}
+body{
+  margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--txt);
+  background:#000000;
+  min-height:100vh;
+}
+::selection{background:rgba(56,189,248,.3)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#26314a;border-radius:8px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#354a6b}
+::-webkit-scrollbar-track{background:transparent}
+a{color:var(--acc)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--txt)}
+.ic{flex:none;display:inline-block;vertical-align:-2px}
+
+
+/* ---------- command palette ---------- */
+.cmdk-backdrop{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;padding: min(16vh,120px) 18px 24px;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cmdk-backdrop.on{display:flex}
+.cmdk{width:min(640px,100%);max-height:min( min(680px,76vh), 760px);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(148,163,184,.25);border-radius:18px;background:#0b1020;box-shadow:0 28px 90px rgba(0,0,0,.65),0 0 0 1px rgba(56,189,248,.08)}
+.cmdk-search{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.cmdk-search svg{width:19px;height:19px;color:var(--acc);flex:none}
+.cmdk-search input{width:100%;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;font-size:16px;padding:4px 0}
+.cmdk-results{overflow:auto;padding:8px;overscroll-behavior:contain}
+.cmdk-group{padding:8px 10px 5px;color:var(--dim);font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.cmdk-item{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-align:left;color:var(--txt);border:1px solid transparent}
+.cmdk-item:hover,.cmdk-item.active{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.24)}
+.cmdk-icon{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:9px;background:rgba(255,255,255,.055);color:var(--acc)}
+.cmdk-copy{min-width:0;flex:1}.cmdk-copy b{display:block;font-size:13px}.cmdk-copy small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.cmdk-item kbd,.cmdk-foot kbd{font:11px var(--mono);color:var(--mut);padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:rgba(255,255,255,.035)}
+.cmdk-empty{padding:30px 16px;text-align:center;color:var(--mut);font-size:13px}
+.cmdk-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);color:var(--dim);font-size:11px}
+.cmdk-foot span{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:560px){.cmdk-backdrop{padding:8vh 10px 12px}.cmdk{max-height:84vh}.cmdk-item{padding:9px}.cmdk-foot{gap:9px}}
+
+/* ---------- header ---------- */
+.hdr{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(0,0,0,.92);border-bottom:1px solid var(--line)}
+.hdr-in{max-width:var(--shell-max);margin:0 auto;padding:14px var(--shell-pad) 0}
+.hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#eaf6ff;
+  background:linear-gradient(135deg,#0ea5e9,#7c3aed);box-shadow:0 4px 18px rgba(56,189,248,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.logo .ic{width:20px;height:20px}
+.brand h1{margin:0;font-size:17px;letter-spacing:.14em;font-weight:800;line-height:1.1}
+.brand h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{color:var(--dim);font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+.hspace{flex:1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);font-size:12px;color:var(--mut)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.5);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.pill code{font-family:var(--mono);font-size:11.5px;color:var(--txt)}
+#lan-chip{max-width:100%;min-width:0}
+#lan-ip{overflow-wrap:anywhere;word-break:break-all;min-width:0}
+.hdr-power{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.hdr-power .b{white-space:nowrap}
+.vd-note{margin:0;padding:7px 14px;border-bottom:1px solid var(--line);background:rgba(251,191,36,.06);
+  color:var(--warn);font-size:11.5px;line-height:1.4}
+.vd-note[hidden]{display:none}
+
+/* ---------- tabs ---------- */
+.tabnav{display:flex;gap:4px;margin-top:12px;overflow-x:auto;padding-bottom:0;scrollbar-width:none}
+.tabnav::-webkit-scrollbar{display:none}
+.tabbtn{position:relative;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 12px;border-radius:12px 12px 0 0;
+  color:var(--mut);font-size:13.5px;font-weight:600;letter-spacing:.02em;border:1px solid transparent;border-bottom:0;white-space:nowrap;transition:.18s}
+.tabbtn:hover{color:var(--txt);background:rgba(255,255,255,.03)}
+.tabbtn.on{color:var(--txt);background:linear-gradient(180deg,rgba(56,189,248,.10),rgba(56,189,248,.03));border-color:var(--line) ;border-bottom:1px solid var(--bg)}
+.tabbtn.on::after{content:"";position:absolute;left:14%;right:14%;bottom:-1px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 -1px 10px rgba(56,189,248,.5)}
+.tabbtn .ic{width:15px;height:15px}
+
+/* ---------- persistent live viewer dock (Phase 2/3) ---------- */
+.viewer-dock{margin:0;border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.25)}
+.viewer-dock{position:sticky;top:calc(var(--hdr-h,150px) + 12px);height:calc(100vh - var(--hdr-h,150px) - 24px);display:flex;flex-direction:column;min-height:0}
+.viewer-dock.compact{height:min(calc(100vh - var(--hdr-h,150px) - 24px),560px)}
+.vd-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
+.vd-head .sec-title{margin:0}
+.vd-tools{grid-area:toolbar;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;border:1px solid var(--line);border-radius:var(--rad);background:rgba(255,255,255,.025)}
+.vd-stage{position:relative;overflow:hidden;background:#0d1117;min-height:var(--viewer-min)}
+.viewer-dock>.vd-stage{display:flex;flex-direction:column;flex:1;min-height:0}
+.vd-stage.both{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line)}
+.vd-stage.both>#rc-actual-wrap,.vd-stage.both>#rc-rdp-wrap{min-width:0}
+#rc-view-state{font-weight:700;color:var(--txt);font-size:12.5px}
+#rc-view-state.st-ok{color:#8ff0c3}
+#rc-view-state.st-warn{color:var(--warn)}
+#rc-view-state.st-bad{color:var(--bad)}
+.vd-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px;padding:7px 14px;border-bottom:1px solid var(--line);
+  background:rgba(0,0,0,.13);font-size:11.5px;color:var(--mut);min-width:0}
+.vd-status .st{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;min-width:0}
+.vd-status .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.vd-status b{font-weight:600;color:var(--txt)}
+.vd-status b.mono{font-family:var(--mono);font-size:11px}
+.vd-status b.ok{color:#8ff0c3}.vd-status b.warn{color:var(--warn)}.vd-status b.bad{color:var(--bad)}
+#vd-play{max-width:min(46vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+#rc-actual-wrap{display:flex;align-items:center;justify-content:center;width:100%;height:var(--viewer-h);padding:0;overflow:hidden;position:relative;background:#0d1117}
+#rc-actual-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;margin:auto;
+  cursor:crosshair;user-select:none;background:#0d1117}
+#rc-frame{display:block;width:100%;height:var(--viewer-h);border:0;background:#0d1117}
+#rc-rdp-wrap{height:var(--viewer-h)}
+.viewer-dock>#rc-stage #rc-actual-wrap,.viewer-dock>#rc-stage #rc-rdp-wrap{height:auto;min-height:0;flex:1}
+.viewer-dock>#rc-stage #rc-frame{height:100%}
+#rc-actual-wrap:fullscreen{display:flex;align-items:center;justify-content:center;background:#000}
+#rc-actual-wrap:fullscreen #rc-actual-img{max-height:100vh;width:auto;max-width:100%}
+.vd-overlay{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;
+  background:rgba(7,11,20,.86);color:var(--mut);pointer-events:none}
+.vd-overlay.on{display:flex;pointer-events:auto}
+.vd-overlay b{display:block;color:var(--txt);font-size:14px;margin-bottom:4px}
+.vd-overlay .sub{display:block;max-width:540px}
+/* stale/disconnected after a frame: keep the last frame visible under a compact banner */
+.vd-overlay.banner{align-items:flex-start;justify-content:flex-start;text-align:left;padding:12px 14px;
+  background:linear-gradient(180deg,rgba(7,11,20,.96),rgba(7,11,20,.72) 42%,rgba(7,11,20,.08) 100%)}
+.vd-overlay.banner>div{max-width:640px;padding:10px 14px;border-radius:12px;border:1px solid rgba(251,191,36,.45);
+  background:rgba(7,11,20,.86);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.vd-overlay.banner.err>div{border-color:rgba(251,113,133,.55)}
+.vd-overlay.banner b{font-size:13px;margin-bottom:3px}
+.vd-overlay.banner .sub{font-size:12px}
+.vd-overlay.banner #rc-retry{margin-top:8px !important}
+
+/* ---------- control-room shell (Phase 3) ---------- */
+.cr-shell{max-width:var(--shell-max);margin:0 auto;padding:var(--shell-pad);
+  display:grid;gap:var(--shell-gap);align-items:start;
+  grid-template-columns:minmax(320px,var(--viewer-col)) minmax(300px,1fr);
+  grid-template-areas:"viewer toolbar" "viewer rail-l" "viewer rail-r" "viewer drawer"}
+#viewer-dock{grid-area:viewer;min-width:0}
+#rail-left{grid-area:rail-l}
+#rail-right{grid-area:rail-r}
+#drawer-zone{grid-area:drawer;min-width:0;position:relative;z-index:5;background:var(--bg)}
+.rail{display:flex;flex-direction:column;gap:var(--shell-gap);min-width:0;
+  position:static;max-height:none;overflow:visible;overscroll-behavior:contain;padding:2px;scrollbar-width:thin}
+.rail-card{padding:0;overflow:hidden;flex:0 0 auto}
+.rail-card>summary{list-style:none;cursor:pointer;user-select:none;margin:0;padding:12px 14px;
+  display:flex;align-items:center;gap:9px;color:var(--txt);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.rail-card>summary::-webkit-details-marker{display:none}
+.rail-card>summary:hover{background:rgba(255,255,255,.03)}
+.rail-card>summary .ic{width:16px;height:16px;color:var(--acc)}
+.rail-card>summary .caret{color:var(--mut);font-size:10px;line-height:1;transition:transform .15s}
+.rail-card[open]>summary .caret{transform:rotate(90deg)}
+.rail-card>summary .rline{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.rail-body{padding:0 14px 14px}
+.rail-body .tiles{grid-template-columns:minmax(0,1fr);gap:10px}
+.rail-body .tile{padding:11px;min-width:0}
+/* compact Input group */
+.rail-body .tiles.input-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.input-compact .tile{padding:9px 8px;gap:7px;align-items:flex-start;flex-direction:column}
+.input-compact .tile .ib{width:30px;height:30px;border-radius:9px}
+.input-compact .tile .ib .ic{width:15px;height:15px}
+.input-compact .tile b{font-size:12px;line-height:1.25}
+.input-compact .tile small{font-size:10.5px;margin-top:1px}
+/* reversible vs disruptive action groups */
+.tilegroup + .tilegroup{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.tglabel{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--mut);font-weight:700}
+.tglabel span{font-weight:400;font-size:10px;letter-spacing:0;text-transform:none;color:var(--dim)}
+.tilegroup.disruptive .tglabel{color:#ffc4cd}
+.tilegroup.disruptive .tile{border-color:rgba(251,113,133,.24)}
+.tilegroup.disruptive .tile:hover{border-color:rgba(251,113,133,.5)}
+
+/* ---------- layout / cards ---------- */
+.panel{display:none;animation:fadein .25s ease}
+.panel.on{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1080px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.card{min-width:0;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);
+  border-radius:var(--rad);padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.25)}
+.card h3{margin:0;font-size:14.5px}
+.sec-title{display:flex;align-items:center;gap:9px;margin:-2px 0 14px;color:var(--txt);font-weight:700;font-size:13px;
+  letter-spacing:.1em;text-transform:uppercase}
+.sec-title .ic{width:16px;height:16px;color:var(--acc)}
+.sec-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.sub{color:var(--mut);font-size:12.5px}
+.mut{color:var(--mut)}.mono{font-family:var(--mono)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+/* ---------- buttons / inputs ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.04);font-size:13px;font-weight:600;color:var(--txt);transition:.15s;user-select:none}
+.btn:hover{background:rgba(255,255,255,.08);border-color:var(--line2);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.btn .ic{width:14px;height:14px}
+.btn.acc{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(56,189,248,.08));border-color:rgba(56,189,248,.4)}
+.btn.acc:hover{box-shadow:0 0 18px rgba(56,189,248,.25);border-color:var(--acc)}
+.btn.danger{background:linear-gradient(135deg,rgba(251,113,133,.18),rgba(251,113,133,.06));border-color:rgba(251,113,133,.35);color:#ffd9df}
+.btn.danger:hover{box-shadow:0 0 18px rgba(251,113,133,.22)}
+.btn.ok{background:linear-gradient(135deg,rgba(52,211,153,.18),rgba(52,211,153,.06));border-color:rgba(52,211,153,.35)}
+.btn.xs{padding:4px 9px;font-size:11.5px;border-radius:8px}
+.btn.on{border-color:var(--acc);box-shadow:0 0 0 1px rgba(56,189,248,.3),0 0 14px rgba(56,189,248,.2)}
+.inp,input[type=text],input[type=search]{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);
+  background:#0b111f;outline:none;transition:.15s}
+.inp:focus,textarea:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+select{padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:#0b111f;outline:none}
+textarea{width:100%;min-height:96px;padding:11px 13px;border-radius:10px;border:1px solid var(--line2);background:#0b111f;
+  outline:none;resize:vertical;font-family:var(--mono);font-size:12.5px;line-height:1.5}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--acc)}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:99px;background:#1c2740;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;cursor:pointer;
+  background:linear-gradient(135deg,var(--acc),#0ea5e9);border:2px solid #0b111f;box-shadow:0 0 10px rgba(56,189,248,.5)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:2px solid #0b111f}
+
+/* ---------- tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+.tile{position:relative;display:flex;align-items:center;gap:12px;padding:14px;border-radius:13px;text-align:left;width:100%;
+  border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));transition:.16s}
+.tile:hover{border-color:var(--line2);transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.tile:active{transform:scale(.97)}
+.tile .ib{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;color:var(--acc);
+  background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.2)}
+.tile .ib .ic{width:18px;height:18px}
+.tile.v .ib{color:var(--acc2);background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.2)}
+.tile.r .ib{color:var(--bad);background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.22)}
+.tile.g .ib{color:var(--ok);background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.22)}
+.tile.y .ib{color:var(--warn);background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.22)}
+.tile b{display:block;font-size:13.5px}
+.tile small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px;line-height:1.3}
+.tile.on{border-color:rgba(56,189,248,.55);background:linear-gradient(180deg,rgba(56,189,248,.13),rgba(56,189,248,.04));
+  box-shadow:0 0 0 1px rgba(56,189,248,.25),0 0 22px rgba(56,189,248,.15)}
+
+/* ---------- keyboard ---------- */
+.kbwrap{overflow-x:auto;max-width:100%;min-width:0;padding-bottom:6px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.kbwrap:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.kbrow{display:flex;gap:6px;margin-bottom:7px;min-width:1080px}
+.kb-detail>summary{font-size:13px}
+.kb-detail .rail-body{padding:0 14px 14px;min-width:0}
+/* compact quick keys in the left rail */
+.qkb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.qkb .key{min-width:0;height:36px;font-size:10.5px;padding:0 3px;border-radius:8px}
+.qkb-label{margin:12px 0 6px}
+.qkb-open{width:100%;justify-content:center;margin-top:8px}
+.key{flex:1 1 0;min-width:34px;height:42px;border-radius:9px;display:grid;place-items:center;padding:0 6px;
+  font-size:11.5px;font-weight:600;color:#cdd8ea;user-select:none;
+  background:linear-gradient(180deg,#1d2740,#151d30);border:1px solid rgba(148,163,184,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 0 rgba(0,0,0,.4),0 7px 14px rgba(0,0,0,.3);transition:.12s}
+.key:hover{color:#fff;border-color:rgba(148,163,184,.35);transform:translateY(-1px)}
+.key:active{transform:translateY(1px);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.key.on{color:#eaf7ff;background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#38bdf8;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 16px rgba(56,189,248,.45)}
+.key.w-15{flex:0 0 56px}.key.w-20{flex:0 0 74px}.key.w-25{flex:0 0 98px}
+.key.w-space{flex:3 1 0}
+.gap{flex:.55;min-width:6px}
+.mgrid{display:flex;gap:10px;flex-wrap:wrap}
+.mbtn{flex:1 1 120px;display:flex;align-items:center;justify-content:center;gap:9px;height:46px;border-radius:11px;font-weight:600;font-size:12.5px;
+  background:linear-gradient(180deg,#1d2740,#151d30);border:1px solid rgba(148,163,184,.16);color:#cdd8ea;transition:.14s}
+.mbtn:hover{transform:translateY(-1px);border-color:rgba(148,163,184,.35)}
+.mbtn:active{transform:translateY(1px);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.mbtn.on{background:linear-gradient(180deg,#7c3aed,#5b21b6);border-color:#a78bfa;color:#fff;box-shadow:0 0 16px rgba(167,139,250,.4)}
+
+/* ---------- badges / tables ---------- */
+.b{display:inline-flex;align-items:center;gap:6px;padding:3.5px 10px;border-radius:999px;font-size:11px;font-weight:600;
+  border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--mut)}
+.b.ok{color:#8ff0c3;border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
+.b.warn{color:#ffe2a6;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.b.bad{color:#ffc4cd;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+.tblwrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:12px}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
+.tbl th{position:sticky;top:0;z-index:2;background:#131b2e;text-align:left;padding:9px 12px;color:var(--mut);
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.tbl td{padding:7.5px 12px;border-top:1px solid rgba(148,163,184,.07);vertical-align:middle}
+.tbl tbody tr:hover td{background:rgba(255,255,255,.03)}
+.tbl .num{text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--mut);white-space:nowrap}
+.tbl .acts{display:flex;gap:6px;justify-content:flex-end}
+
+/* ---------- perf ---------- */
+.perfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.pcard{border:1px solid var(--line);border-radius:13px;padding:13px 15px;background:rgba(255,255,255,.03)}
+.pcard .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.pcard .ph b{font-size:13px}
+.pcard .big{font-size:26px;font-weight:800;line-height:1.1}
+.pcard canvas{width:100%;height:74px;display:block}
+/* compact system summary in the right rail (Phase 9) */
+.sysgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.syscell{min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025)}
+.syscell .k{display:block;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.syscell b{display:block;font-size:13px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sys-open{width:100%;justify-content:center;margin-top:9px}
+.monitor-detail .rail-body{padding:0 14px 14px;min-width:0}
+.pmeta{color:var(--dim);font-size:11px;margin-top:5px;min-height:14px}
+
+/* ---------- file explorer ---------- */
+.files-detail .rail-body{padding:0 14px 14px;min-width:0}
+#fslist{max-height:min(62vh,640px);overflow:auto;overscroll-behavior:contain}
+#fssearchres{max-height:min(50vh,520px);overflow:auto;overscroll-behavior:contain}
+#fsclipbar{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#fsclipbar code{overflow-wrap:anywhere;word-break:break-all;white-space:normal}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bmk{display:inline-flex;align-items:center;gap:6px;padding:5.5px 11px;border-radius:999px;font-size:12px;color:var(--mut);
+  border:1px solid var(--line);background:rgba(255,255,255,.03);transition:.14s;white-space:nowrap}
+.bmk:hover{color:var(--txt);border-color:var(--line2)}
+.bmk.on{color:#eaf7ff;border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12)}
+.frow{display:flex;align-items:center;gap:11px;padding:8px 12px;border-top:1px solid rgba(148,163,184,.07);transition:.1s}
+.frow:hover{background:rgba(255,255,255,.03)}
+.frow .fic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;color:var(--acc);
+  background:rgba(56,189,248,.09);border:1px solid rgba(56,189,248,.16)}
+.frow .fic.dir{color:var(--warn);background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.18)}
+.frow .fn{flex:1;min-width:0;text-align:left}
+.frow .fn b{font-weight:600;font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .fn small{color:var(--dim);font-size:11px;font-family:var(--mono);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.frow .fa{display:flex;gap:5px;opacity:.55;transition:.14s}
+.frow .fa.media-acts{flex-wrap:wrap;justify-content:flex-end}
+.frow .fa.fs-acts{flex-wrap:wrap;justify-content:flex-end;max-width:72%}
+@media (max-width:640px){
+  .frow.fsrow{flex-wrap:wrap;row-gap:6px}
+  .frow.fsrow .fn{flex:1 1 calc(100% - 48px);min-width:0}
+  .frow.fsrow .fa.fs-acts{flex:0 1 100%;max-width:100%;padding-left:45px}
+}
+.frow:hover .fa{opacity:1}
+/* media drawer + advanced commands */
+.media-drawer .rail-body{padding:0 14px 14px;min-width:0}
+.adv-cmd{margin-top:16px}
+.adv-cmd>summary{color:var(--warn)}
+.adv-cmd>summary .ic{color:var(--warn)}
+.adv-cmd .rail-body{padding:0 14px 14px;min-width:0}
+.upload-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.upload-list:empty{display:none}
+.up-item{font-size:11.5px;color:var(--mut);font-family:var(--mono);line-height:1.35}
+.up-item .up-head{display:flex;justify-content:space-between;gap:10px}
+.up-item .up-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-item.ok{color:#8ff0c3}
+.up-item.bad{color:var(--bad)}
+.up-bar{height:4px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden;margin-top:4px}
+.up-bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+.up-item.ok .up-bar>i{background:var(--ok)}
+.up-item.bad .up-bar>i{background:var(--bad)}
+.cmd-box{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.22);
+  padding:10px;font-family:var(--mono);font-size:11.5px;line-height:1.45;color:var(--mut);
+  white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+.cmd-box:empty{display:none}
+.cmd-box .cmd-line{display:block;color:var(--txt);margin-bottom:4px}
+.cmd-box .cmd-out{display:block}
+.cmd-box.ok{border-color:rgba(52,211,153,.35)}
+.cmd-box.bad{border-color:rgba(251,113,133,.4);color:#ffc4cd}
+.playback-rail #playbar{min-height:1.4em}
+.playback-rail #stopmedia{width:100%;justify-content:center;margin-top:8px}
+
+/* ---------- live keystroke stream ---------- */
+.klog{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#0b111f;max-height:340px;overflow-y:auto;padding:8px 10px;font-family:var(--mono);font-size:12.5px;line-height:1.6}
+.klog .kl{display:flex;gap:9px;padding:1px 0;border-top:1px solid rgba(148,163,184,.05)}
+.klog .kt{color:var(--dim);flex:none;font-size:11.5px}
+.klog .kk{color:#eaf2ff;white-space:pre-wrap;word-break:break-word;min-width:0}
+.klog .kw{color:var(--mut);font-size:11.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;max-width:45%}
+.tbl th.sortable{cursor:pointer;user-select:none}
+.tbl th.sortable:hover{color:#eaf2ff}
+.tbl th.sortable .arr{font-size:9px;color:#eaf2ff;margin-left:3px}
+
+/* ---------- dropzone / modal / toast ---------- */
+.dz{border:1.6px dashed rgba(148,163,184,.28);border-radius:14px;padding:26px 18px;text-align:center;color:var(--mut);transition:.16s}
+.dz:hover,.dz.over{border-color:var(--acc);background:rgba(56,189,248,.06);color:var(--txt)}
+.dz .ic{width:22px;height:22px;color:var(--acc)}
+.modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(4,7,13,.72);backdrop-filter:blur(7px)}
+.modal.on{display:flex}
+.mbox{width:min(920px,94vw);max-height:88vh;display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line2);
+  background:#101828;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:fadein .18s ease}
+.mhead{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.mhead b{flex:1;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbody{padding:14px 16px;overflow:auto}
+.mbody img,.mbody video{max-width:100%;border-radius:10px;display:block;margin:0 auto}
+.mbody audio{width:100%}
+#modaltext{min-height:320px}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:70;display:flex;flex-direction:column;gap:9px;max-width:min(420px,90vw)}
+.toast{padding:11px 15px;border-radius:11px;font-size:13px;border:1px solid var(--line2);background:rgba(16,24,40,.92);
+  backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:toastin .22s ease;border-left:3px solid var(--acc)}
+.toast.bad{border-left-color:var(--bad)}.toast.ok{border-left-color:var(--ok)}
+@keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ---------- focus + responsive shell (Phase 3) ---------- */
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn:focus-visible,.tabbtn:focus-visible,.key:focus-visible,.mbtn:focus-visible,.tile:focus-visible,
+summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.bmk:focus-visible,
+.frow button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;box-shadow:0 0 0 3px rgba(56,189,248,.22)}
+#rc-actual-img:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+@media (max-width:1279px){
+  :root{--rail-l:clamp(204px,20vw,252px);--rail-r:clamp(214px,21vw,264px);--shell-gap:12px;--shell-pad:16px}
+}
+@media (max-width:680px){
+  .cr-shell{grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"viewer" "toolbar" "rail-l" "rail-r" "drawer"}
+  .viewer-dock{height:calc(100vh - var(--hdr-h,150px) - 24px)}
+  .rail{position:static;max-height:none;overflow:visible;padding:0}
+}
+@media (max-width:760px){
+  .vd-stage.both{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .vd-stage.both>#rc-actual-wrap,.vd-stage.both>#rc-rdp-wrap{height:auto;min-height:0}
+  .vd-stage.both #rc-frame{height:100%}
+  .cr-shell{padding:12px;gap:12px}
+  .hdr-in{padding:10px 14px 0}
+  .hdr-power{flex:1 1 100%}
+  .tiles,.rail .tiles{grid-template-columns:1fr 1fr}
+  .btn,.btn.xs,.tabbtn,.bmk{min-height:44px}
+  .rail-card>summary{min-height:44px}
+  .key{height:46px}
+  .qkb .key{height:44px}
+  .mbtn{height:48px}
+  #lan-chip{flex:1 1 100%;justify-content:flex-start}
+  #rc-frame{height:clamp(220px,52vh,520px)}
+  #rc-actual-wrap{height:clamp(180px,44vh,460px)}
+#rc-actual-img{max-height:100%}
+  .vd-stage{min-height:clamp(150px,44vw,220px)}
+  .toasts{right:10px;left:10px;bottom:10px;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+@media (max-width:640px){
+  .hdr-in{padding-left:10px;padding-right:10px}
+  .viewer-dock{min-width:0;max-width:100%}
+  .vd-head,.vd-status,.vd-tools{min-width:0;max-width:100%;padding-left:10px;padding-right:10px;gap:6px 10px;box-sizing:border-box}
+  .vd-status .st{white-space:normal;flex-wrap:wrap;min-width:0;max-width:100%}
+  .vd-status b,.vd-status .k{overflow-wrap:anywhere}
+  .vd-tools .row,#rc-act-btns,#rc-rdp-btns{width:100%;min-width:0;flex-wrap:wrap;gap:6px}
+  .vd-tools .btn,.vd-tools select{max-width:100%;white-space:normal;text-align:center}
+  .vd-tools .hspace{display:none}
+  .vd-overlay{padding:12px;box-sizing:border-box}
+  .vd-overlay>div{max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+  .vd-overlay .sub{max-width:100%;overflow-wrap:anywhere}
+}
+</style>
+</head>
+<body>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="9" cy="12.5" r="1.4"/><circle cx="15" cy="12.5" r="1.4"/><path d="M7 3v3M17 3v3"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M5 10h2M9 10h2M13 10h2M17 10h2M8 14h8"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 6a9 9 0 010 12"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.5 7a8 8 0 109 0"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 5l13 7-13 7z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 15V4m0 0l-4 4m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></symbol>
+  <symbol id="i-app" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 17a8 8 0 1114 0"/><path d="M12 13l4-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h5l2 2.5V8h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="17.5" cy="17" r="3"/><circle cx="9" cy="12" r="0"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.5 6.5a4.5 4.5 0 016-6l-3 3 .8 2.7L21 9a4.5 4.5 0 01-6.5 6.5L7 22l-3-3 6.5-7.5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M7 7l1 13h8l1-13"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 19L8.5 19 19 8.5a2.1 2.1 0 00-3-3L5.5 15.5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.5 16L19 4M15.5 16L5 4"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 5h5v5M19 5l-8 8"/><path d="M19 13v5a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h5"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M11 4v3M13 7h-2V4"/><circle cx="12" cy="13" r="2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+</svg>
+
+<!-- ================= header ================= -->
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="hrow">
+      <div class="logo"><svg class="ic"><use href="#i-mask"/></svg></div>
+      <div class="brand"><h1><b>PLAYGROUND</b> PORTAL</h1><small>input control &middot; media &middot; files</small></div>
+      <div class="hspace"></div>
+      <button class="btn xs" id="cmdk-open" type="button" title="Open command palette (Ctrl+K)">⌕ <span>Quick actions</span> <kbd style="font:10px var(--mono);opacity:.75">Ctrl K</kbd></button>
+      <span class="pill" id="hdr-status"><span class="dot"></span><span id="hdr-stat-txt">online</span></span>
+      <span class="pill mono" id="lan-chip" title="LAN address">&#8203;<code id="lan-ip">__LAN__</code></span>
+      <span class="pill" id="rec-indicator" title="Collection indicator: keylogger and/or DuplexSpy C2 running" style="display:none;border-color:rgba(251,113,133,.5);color:var(--bad)"><span class="dot" style="background:var(--bad)"></span><span id="rec-ind-text">COLLECTING</span></span>
+      <div class="hdr-power" id="hdr-power" aria-label="Monitor power" aria-busy="false">
+        <span class="b" id="screenstate" title="Physical monitor power reported by the backend">--</span>
+        <button class="btn xs" id="screen-toggle" type="button" aria-pressed="false" title="Toggle physical monitor power. Screen capture may continue independently."><svg class="ic"><use href="#i-monitor"/></svg><span id="screen-toggle-label">Toggle Screen</span></button>
+      </div>
+      <button class="btn acc" id="release-top"><svg class="ic"><use href="#i-x"/></svg>Release All</button>
+      <button class="btn danger" id="quit" title="Quit portal server"><svg class="ic"><use href="#i-power"/></svg>Quit</button>
+    </div>
+    <nav class="tabnav" id="tabnav" aria-label="Primary navigation">
+      <button class="tabbtn on" data-tab="dash" data-group="dash"><svg class="ic"><use href="#i-gauge"/></svg>Dashboard</button>
+      <button class="tabbtn" data-tab="kb" data-group="control"><svg class="ic"><use href="#i-key"/></svg>Control</button>
+      <button class="tabbtn" data-tab="proc" data-group="monitor"><svg class="ic"><use href="#i-cpu"/></svg>Monitor</button>
+      <button class="tabbtn" data-tab="media" data-group="mediafiles"><svg class="ic"><use href="#i-play"/></svg>Media &amp; Files</button>
+      <button class="tabbtn" data-tab="tools" data-group="admin"><svg class="ic"><use href="#i-wrench"/></svg>Admin</button>
+    </nav>
+  </div>
+</header>
+
+
+<!-- ================= COMMAND PALETTE ================= -->
+<div class="cmdk-backdrop" id="cmdk-backdrop" aria-hidden="true">
+  <section class="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cmdk-search"><svg class="ic"><use href="#i-search"/></svg><input id="cmdk-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search pages, controls, and actions…" aria-label="Search commands"><kbd>ESC</kbd></div>
+    <div class="cmdk-results" id="cmdk-results" role="listbox" aria-label="Commands"></div>
+    <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Run</span><span><kbd>Esc</kbd> Close</span><span style="margin-left:auto">Playground Portal</span></div>
+  </section>
+</div>
+
+<main class="cr-shell" id="cr-shell">
+<!-- ================= PERSISTENT LIVE VIEWER (Phase 2) ================= -->
+<section class="viewer-dock" id="viewer-dock" aria-label="Live and Virtual Desktop screens">
+  <div class="vd-head">
+    <div class="sec-title" style="margin:0"><svg class="ic"><use href="#i-monitor"/></svg>Live Screens</div>
+    <span id="rc-view-state" role="status" aria-live="polite">Actual Screen &middot; connecting&hellip;</span>
+    <span class="sub mono" id="rc-view-age"></span>
+    <span class="hspace"></span>
+    <button class="btn xs" id="vd-size-toggle" type="button" aria-pressed="false" title="Toggle compact or expanded viewer height">Compact</button>
+  </div>
+  <div class="vd-status" id="rc-status" aria-label="Viewer status">
+    <span class="st"><span class="k">Session</span><b id="rc-st-session">Actual Screen &middot; Session 1</b></span>
+    <span class="st"><span class="k">Link</span><b id="rc-st-link">connecting</b></span>
+    <span class="st"><span class="k">Last frame</span><b id="rc-st-frame" class="mono">&mdash;</b></span>
+    <span class="st"><span class="k">Preset</span><b id="rc-st-preset">Readability &middot; 12 FPS</b></span>
+    <span class="st"><span class="k">Interact</span><b id="rc-st-interact">ON</b></span>
+    <span class="st"><span class="k">Playing</span><b id="vd-play" title="Active media">nothing</b></span>
+  </div>
+  <p class="vd-note" id="screen-note" hidden>Physical monitor power is <b>OFF</b>. That is separate from screen capture: frames may continue, or the viewer may show STALE / disconnected. The status row above reports what is actually observed.</p>
+  <div class="vd-stage" id="rc-stage">
+    <div id="rc-actual-wrap" style="padding:0;overflow:hidden;position:relative;background:#0d1117;text-align:center">
+      <img id="rc-actual-img" alt="Actual Screen (Session 1)" tabindex="0">
+      <div class="vd-overlay" id="rc-overlay" aria-hidden="true"><div><b id="rc-overlay-title"></b><span class="sub" id="rc-overlay-msg"></span><br><button class="btn xs" id="rc-retry" type="button" style="margin-top:10px;display:none">Retry stream</button></div></div>
+    </div>
+    <div id="rc-rdp-wrap" style="display:none;padding:0;overflow:hidden;position:relative;background:#0d1117">
+      <iframe id="rc-frame" title="LAN Remote Control" allow="fullscreen; autoplay" allowfullscreen></iframe>
+      <div id="rc-cover" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mut);background:rgba(7,11,20,.9)">
+        <div style="max-width:560px">
+          <p id="rc-msg" style="margin:0 0 10px">Checking relay&hellip;</p>
+          <p class="sub" style="margin:0">Press <b>Start relay</b> to launch <code class="mono">C:\ADMIN\rc\server.py</code> on this machine. The view loads here as soon as the relay answers.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <div class="vd-tools">
+    <div class="row" style="gap:4px;background:rgba(255,255,255,.04);padding:3px;border-radius:8px">
+      <button class="btn xs acc" id="rc-mode-actual" type="button">Actual Screen (Session 1)</button>
+      <button class="btn xs" id="rc-mode-rdp" type="button">Virtual Desktop (RDP)</button>
+      <button class="btn xs" id="rc-mode-both" type="button" aria-label="Show and control both desktops">Both</button>
+    </div>
+    <span id="rc-both-note" class="sub" style="display:none">Each pane receives input only when you interact with that pane.</span>
+    <div id="rc-act-btns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <button class="btn xs acc" id="act-mode-read" type="button">Readability (12 FPS)</button>
+      <button class="btn xs" id="act-mode-game" type="button">Gaming (30 FPS)</button>
+      <button class="btn xs acc" id="act-interact" type="button">Interactive: ON</button>
+      <button class="btn xs" id="act-release" type="button">Release Keys</button>
+      <button class="btn xs" id="act-snap" type="button">Snapshot</button>
+      <button class="btn xs" id="act-full" type="button">Fullscreen</button>
+      <button class="btn xs" id="act-pop" type="button" title="Open the live screen in a separate window">Pop out</button>
+    </div>
+    <span class="hspace"></span>
+    <span class="pill" id="rc-rdp-pill" style="display:none"><span class="dot" id="rc-dot" style="background:var(--dim);animation:none"></span><span id="rc-stat">checking relay&hellip;</span></span>
+    <div id="rc-rdp-btns" style="display:none;gap:6px;flex-wrap:wrap;align-items:center">
+      <button class="btn acc xs" id="rc-start"><svg class="ic"><use href="#i-play"/></svg>Start relay</button>
+      <button class="btn xs" id="rc-reload"><svg class="ic"><use href="#i-play"/></svg>Reload view</button>
+      <button class="btn xs" id="rc-open"><svg class="ic"><use href="#i-open"/></svg>Open in new tab</button>
+      <select class="btn xs" id="rc-res" title="Remote Desktop resolution" style="padding:3px 6px">
+        <option value="fit">Res: Fit</option>
+        <option value="1920x1080">1920×1080</option>
+        <option value="1600x900">1600×900</option>
+        <option value="1366x768">1366×768</option>
+        <option value="1280x720">1280×720</option>
+        <option value="1024x768">1024×768</option>
+        <option value="custom">Custom…</option>
+      </select>
+      <span id="rc-res-custom" style="display:none;align-items:center;gap:4px">
+        <input id="rc-res-w" type="number" min="320" max="3840" value="1280" aria-label="Custom width" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
+        <span class="sub">×</span>
+        <input id="rc-res-h" type="number" min="240" max="2160" value="720" aria-label="Custom height" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
+        <button class="btn xs" id="rc-res-apply" type="button">Apply</button>
+      </span>
+    </div>
+  </div>
+<!-- ================= RAILS: quick controls pinned around the viewer (Phase 6) ================= -->
+<aside class="rail" id="rail-left" aria-label="Input, desktop and power controls">
+  <details class="card rail-card" open>
+    <summary><svg class="ic"><use href="#i-key"/></svg>Input<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="tiles input-compact">
+        <button class="tile" id="tile-allkb" data-all="keyboard"><span class="ib"><svg class="ic"><use href="#i-key"/></svg></span><span><b>All Keyboard</b><small>hold every key</small></span></button>
+        <button class="tile v" id="tile-allms" data-all="mouse"><span class="ib"><svg class="ic"><use href="#i-mouse"/></svg></span><span><b>All Mouse</b><small>freeze cursor</small></span></button>
+      </div>
+      <div class="tglabel qkb-label">Quick keys <span>tap to hold</span></div>
+      <div class="qkb" id="quickkb" role="group" aria-label="Quick keys"></div>
+      <button class="btn xs qkb-open" id="open-kb-detail" type="button"><svg class="ic"><use href="#i-key"/></svg>Full keyboard &amp; mouse &rarr;</button>
+    </div>
+  </details>
+  <details class="card rail-card" open>
+    <summary><svg class="ic"><use href="#i-power"/></svg>Desktop &amp; Power<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="tilegroup">
+        <div class="tglabel">Reversible <span>no confirmation</span></div>
+        <div class="tiles">
+          <button class="tile g" id="act-desktop"><span class="ib"><svg class="ic"><use href="#i-app"/></svg></span><span><b>Show Desktop</b><small>minimize all windows</small></span></button>
+          <button class="tile y" id="act-taskbar"><span class="ib"><svg class="ic"><use href="#i-term"/></svg></span><span><b>Task View</b><small>open task view</small></span></button>
+          <button class="tile" id="act-lock"><span class="ib"><svg class="ic"><use href="#i-mask"/></svg></span><span><b>Lock Screen</b><small>windows + lock</small></span></button>
+        </div>
+      </div>
+      <div class="tilegroup disruptive">
+        <div class="tglabel">Disruptive <span>asks first</span></div>
+        <div class="tiles">
+          <button class="tile r" id="act-logout"><span class="ib"><svg class="ic"><use href="#i-x"/></svg></span><span><b>Sign Out</b><small>log off session</small></span></button>
+          <button class="tile v" id="act-sleep"><span class="ib"><svg class="ic"><use href="#i-power"/></svg></span><span><b>Sleep</b><small>suspend machine</small></span></button>
+          <button class="tile r" id="act-restart"><span class="ib"><svg class="ic"><use href="#i-play"/></svg></span><span><b>Restart</b><small>reboot now</small></span></button>
+          <button class="tile r" id="act-shutdown"><span class="ib"><svg class="ic"><use href="#i-stop"/></svg></span><span><b>Shut Down</b><small>power off</small></span></button>
+        </div>
+      </div>
+    </div>
+  </details>
+</aside>
+
+<aside class="rail" id="rail-right" aria-label="System, playback and audio controls">
+  <details class="card rail-card" id="rail-system" open>
+    <summary><svg class="ic"><use href="#i-gauge"/></svg>System<span class="b ok" id="sum-state" style="margin-left:auto">LIVE</span><span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="sysgrid" aria-label="Compact system metrics">
+        <div class="syscell"><span class="k">FPS</span><b id="sum-fps">--</b></div>
+        <div class="syscell"><span class="k">GPU</span><b id="sum-gpu">--</b></div>
+        <div class="syscell"><span class="k">CPU</span><b id="sum-cpu">--</b></div>
+        <div class="syscell"><span class="k">RAM</span><b id="sum-ram">--</b></div>
+      </div>
+      <button class="btn xs sys-open" id="open-monitor-detail" type="button"><svg class="ic"><use href="#i-gauge"/></svg>Full monitor &amp; processes &rarr;</button>
+    </div>
+  </details>
+  <details class="card rail-card playback-rail" id="rail-playback" open>
+    <summary><svg class="ic"><use href="#i-play"/></svg>Playback<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div id="playbar" class="sub">&mdash;</div>
+      <button class="btn danger xs" id="stopmedia"><svg class="ic"><use href="#i-stop"/></svg>Stop playback</button>
+    </div>
+  </details>
+  <details class="card rail-card" open>
+    <summary><svg class="ic"><use href="#i-vol"/></svg>Audio<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="row" style="margin-bottom:12px">
+        <input type="range" id="vol" min="0" max="100" step="1" value="50" style="flex:1">
+        <b id="volnum" class="mono" style="min-width:48px;text-align:right">--%</b>
+      </div>
+      <div class="row">
+        <button class="btn xs" id="voldown">&minus; Vol</button>
+        <button class="btn xs" id="volup">+ Vol</button>
+        <button class="btn xs" id="mute"><svg class="ic"><use href="#i-vol"/></svg>Mute <span class="b" id="mutestate">--</span></button>
+      </div>
+    </div>
+  </details>
+</aside>
+
+<section id="drawer-zone" class="drawer-zone" aria-label="Category details">
+<!-- ================= DASHBOARD ================= -->
+<section class="panel on" id="tab-dash">
+  <div class="card">
+    <div class="sec-title"><svg class="ic"><use href="#i-play"/></svg>Active Playback &amp; Safety</div>
+    <div id="dash-play" style="padding:4px 0 12px" class="sub">&mdash;</div>
+    <div class="row">
+      <button class="btn acc" id="release"><svg class="ic"><use href="#i-x"/></svg>Release All Inputs</button>
+      <span class="sub">clears every held key, mouse button and remap latch in one shot</span>
+    </div>
+    <p class="sub" style="margin:10px 0 0">Input and Desktop &amp; Power are pinned in the left rail; system summary, playback and audio are in the right rail. Active playback also appears in the viewer status strip. Monitor power is controlled by one state-aware toggle in the header beside Release All.</p>
+  </div>
+</section>
+
+<!-- ================= KEYBOARD & MOUSE ================= -->
+<section class="panel" id="tab-kb">
+  <div class="subnav" role="tablist" aria-label="Control sections">
+    <button class="btn xs on" type="button" data-subtab="kb" onclick="showTab('kb')">Keyboard &amp; Mouse</button>
+    <button class="btn xs" type="button" data-subtab="remote" onclick="showTab('remote')">Remote Control</button>
+  </div>
+  <details class="card rail-card kb-detail" id="kb-detail" open>
+    <summary><svg class="ic"><use href="#i-key"/></svg>Full keyboard, media keys, mouse &amp; remaps<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="grid g2">
+        <div class="card" style="grid-column:1/-1">
+          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Keyboard</div>
+          <p class="sub" style="margin:-6px 0 12px">Click a key to toggle it. Held keys stay lit &mdash; press the same key again (or Release All) to let go. Scroll the keyboard sideways on narrow screens.</p>
+          <div class="kbwrap" tabindex="0" role="group" aria-label="Full keyboard, scrolls horizontally"><div id="kbgrid"></div></div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <div class="sec-title"><svg class="ic"><use href="#i-tools"/></svg>Media &amp; Browser Keys</div>
+          <div class="row" id="extrakg"></div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><svg class="ic"><use href="#i-mouse"/></svg>Mouse Buttons</div>
+          <div class="mgrid" id="mousegrid"></div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><svg class="ic"><use href="#i-edit"/></svg>Remap Keys</div>
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="rkfrom" placeholder="from (e.g. A)" style="flex:1;min-width:90px">
+            <span class="mut">&rarr;</span>
+            <input type="text" id="rkto" placeholder="to (e.g. B)" style="flex:1;min-width:90px">
+          </div>
+          <div class="row"><button class="btn acc xs" id="rkadd"><svg class="ic"><use href="#i-plus"/></svg>Add key remap</button><button class="btn danger xs" id="rkclear"><svg class="ic"><use href="#i-trash"/></svg>Clear all remaps</button></div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+          <div class="sec-title" style="font-size:12px"><svg class="ic"><use href="#i-mouse"/></svg>Remap Mouse</div>
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="rmfrom" placeholder="from (left)" style="flex:1;min-width:90px">
+            <span class="mut">&rarr;</span>
+            <input type="text" id="rmto" placeholder="to (right)" style="flex:1;min-width:90px">
+          </div>
+          <button class="btn acc xs" id="rmadd"><svg class="ic"><use href="#i-plus"/></svg>Add mouse remap</button>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+          <div id="remaplist" class="sub">No remaps yet.</div>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ================= MEDIA & COMMANDS ================= -->
+<section class="panel" id="tab-media">
+  <div class="subnav" role="tablist" aria-label="Media and Files sections">
+    <button class="btn xs on" type="button" data-subtab="media" onclick="showTab('media')">Media &amp; Commands</button>
+    <button class="btn xs" type="button" data-subtab="files" onclick="showTab('files')">Files</button>
+  </div>
+  <details class="card rail-card media-drawer" id="media-drawer" open>
+    <summary><svg class="ic"><use href="#i-folder"/></svg>Media library &mdash; upload, preview &amp; play<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="grid g2">
+        <div class="card" style="grid-column:1/-1">
+          <div class="sec-title"><svg class="ic"><use href="#i-upload"/></svg>Upload Media</div>
+          <div class="dz" id="dz">Drop video / audio / image files here<br><span style="font-size:11.5px">uploads land in the media folder</span></div>
+          <input type="file" id="dzfile" multiple hidden>
+          <div class="row" style="margin-top:12px">
+            <label class="sub row" style="gap:8px;cursor:pointer"><input type="checkbox" id="loop" checked>Loop playback</label>
+            <button class="btn xs" id="pickfiles">Choose files&hellip;</button>
+          </div>
+          <div class="upload-list" id="upload-list" aria-live="polite"></div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <div class="sec-title"><svg class="ic"><use href="#i-folder"/></svg>Media Files</div>
+          <div id="medialist"></div>
+        </div>
+      </div>
+    </div>
+  </details>
+  <details class="card rail-card adv-cmd" id="cmd-advanced">
+    <summary><svg class="ic"><use href="#i-term"/></svg>Advanced &mdash; PowerShell &amp; Program Launcher<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <p class="sub" style="margin:0 0 12px">Advanced host commands. Nothing runs until you press a button; the exact command or program and the backend result are shown in the panel.</p>
+      <div class="grid g2">
+        <div class="card">
+          <div class="sec-title"><svg class="ic"><use href="#i-term"/></svg>PowerShell Runner</div>
+          <textarea id="pscmd" spellcheck="false" placeholder="Get-Process | Select-Object -First 10"></textarea>
+          <button class="btn acc xs" id="runps" style="margin-top:10px"><svg class="ic"><use href="#i-play"/></svg>Run command</button>
+          <div class="cmd-box" id="ps-result" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><svg class="ic"><use href="#i-app"/></svg>Program Launcher</div>
+          <input type="text" id="progname" placeholder="program path or name (notepad.exe)" style="margin-bottom:8px">
+          <input type="text" id="progargs" placeholder="arguments (optional)" style="margin-bottom:10px">
+          <button class="btn acc xs" id="runprog"><svg class="ic"><use href="#i-play"/></svg>Launch program</button>
+          <div class="cmd-box" id="prog-result" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ================= PROCESSES & MONITOR ================= -->
+<section class="panel" id="tab-proc">
+  <details class="card rail-card monitor-detail" id="monitor-drawer" open>
+    <summary><svg class="ic"><use href="#i-gauge"/></svg>Sources, charts &amp; processes<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="card" style="margin-bottom:16px">
+        <div class="sec-title"><svg class="ic"><use href="#i-gauge"/></svg>Sources</div>
+        <div class="row">
+          <span class="b" id="src-rtss">RTSS: --</span><span class="b" id="src-ab">AB: --</span><span class="b" id="src-nv">GPU: --</span>
+          <button class="btn xs" id="launch-rtss">Launch RTSS</button>
+          <button class="btn xs" id="launch-ab">Launch Afterburner</button>
+          <button class="btn xs" id="osdbtn">PC Screen OSD</button>
+          <span class="b ok" id="perf-live">LIVE</span><span class="sub mono" id="perf-updated"></span>
+          <button class="btn xs" id="freeze-perf"><svg class="ic"><use href="#i-eye"/></svg><span>Freeze monitor</span></button>
+        </div>
+      </div>
+      <div class="perfgrid" style="margin-bottom:16px">
+        <div class="pcard"><div class="ph"><b>FPS</b><span class="big" id="m-fps">--</span></div><canvas id="c-fps"></canvas><div class="pmeta" id="m-fps-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-ft"></span><span class="sub mono" id="m-fps-api"></span></div></div>
+        <div class="pcard"><div class="ph"><b>GPU</b><span class="big" id="m-gpu-util">--</span></div><canvas id="c-gpu"></canvas><div class="pmeta" id="m-gpu-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-gpu-name"></span><span class="sub mono" id="m-gpu-temp"></span></div></div>
+        <div class="pcard"><div class="ph"><b>CPU</b><span class="big" id="m-cpu-util">--</span></div><canvas id="c-cpu"></canvas><div class="pmeta" id="m-cpu-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-cpu-name"></span><span class="sub mono" id="m-cpu-temp"></span></div></div>
+        <div class="pcard"><div class="ph"><b>RAM</b><span class="big" id="m-ram-util">--</span></div><canvas id="c-ram"></canvas><div class="pmeta" id="m-ram-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-ram-used"></span><span class="sub mono" id="m-ram-total"></span></div></div>
+      </div>
+      <div class="card">
+        <div class="sec-title"><svg class="ic"><use href="#i-app"/></svg>Processes</div>
+        <div class="fbar" style="margin-bottom:12px">
+          <input type="search" id="psearch" placeholder="Search processes&hellip;" style="flex:1;min-width:180px">
+          <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="pgui">GUI only</label>
+          <button class="btn xs" id="prefresh"><svg class="ic"><use href="#i-gauge"/></svg>Refresh</button>
+          <span class="b ok" id="proc-live">LIVE</span><span class="sub mono" id="proc-updated"></span>
+          <button class="btn xs" id="freeze-proc"><svg class="ic"><use href="#i-eye"/></svg><span>Freeze list</span></button>
+        </div>
+        <div class="tblwrap"><table class="tbl" id="proc-tbl"><thead><tr><th data-sort="pid" class="sortable">PID</th><th data-sort="name" class="sortable">Name</th><th data-sort="cpu" class="sortable" style="width:90px">CPU</th><th data-sort="mem" class="sortable" style="width:110px">Memory</th><th data-sort="disk" class="sortable" style="width:120px">Disk</th><th data-sort="threads" class="sortable" style="width:90px">Threads</th><th data-sort="title" class="sortable">Title</th><th></th></tr></thead><tbody id="proctbody"></tbody></table></div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ================= FILES ================= -->
+<section class="panel" id="tab-files">
+  <div class="subnav" role="tablist" aria-label="Media and Files sections">
+    <button class="btn xs" type="button" data-subtab="media" onclick="showTab('media')">Media &amp; Commands</button>
+    <button class="btn xs on" type="button" data-subtab="files" onclick="showTab('files')">Files</button>
+  </div>
+  <details class="card rail-card files-detail" id="files-drawer" open>
+    <summary><svg class="ic"><use href="#i-folder"/></svg>File explorer<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="card" style="margin-bottom:16px">
+        <div class="fbar">
+          <select id="fsroot" title="drive / place"></select>
+          <input type="text" id="fspath" placeholder="C:\path\to\folder" spellcheck="false" style="flex:1;min-width:200px" title="Current folder path">
+          <button class="btn xs acc" id="fsgo"><svg class="ic"><use href="#i-open"/></svg>Go</button>
+          <input type="search" id="fsq" placeholder="Search this folder&hellip;" style="flex:1;min-width:160px">
+          <button class="btn xs" id="fsgo2"><svg class="ic"><use href="#i-search"/></svg>Search</button>
+        </div>
+        <div class="row" id="fsbmarks" style="margin-top:12px"></div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+        <div class="fbar">
+          <button class="btn xs" id="fsmkdir"><svg class="ic"><use href="#i-plus"/></svg>New folder</button>
+          <button class="btn xs" id="fsnewfile"><svg class="ic"><use href="#i-file"/></svg>New file</button>
+          <button class="btn xs" id="fsuppick"><svg class="ic"><use href="#i-upload"/></svg>Upload here</button>
+          <input type="file" id="fsupinput" multiple hidden>
+          <span class="hspace"></span>
+          <span id="fsclipbar" class="sub" style="display:none"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div id="fslist"><p class="sub">Loading&hellip;</p></div>
+        <div id="fssearchres"></div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ================= TOOLS ================= -->
+<section class="panel" id="tab-tools">
+  <details class="card rail-card tools-detail" open>
+    <summary><svg class="ic"><use href="#i-wrench"/></svg>Advanced Tools<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <div class="rail-body">
+      <div class="tools-section consent-banner" style="padding:8px 14px;margin:8px 0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(251,191,36,.06);color:var(--warn);font-size:11.5px;line-height:1.4">
+        <span>⚠</span> <strong>Consent required</strong> — Collection features (keylogger, screen/audio capture) are disabled until you opt‑in below. No data is captured or transmitted without your explicit action.
+      </div>
+      <!-- Opt-in checkboxes: must be checked before any collection starts -->
+      <div class="row" style="margin:10px 0 12px;gap:18px;flex-wrap:wrap">
+        <label class="sub row" style="cursor:pointer"><input type="checkbox" id="opt-klog">Start keylogger (keystroke capture)</label>
+        <label class="sub row" style="cursor:pointer"><input type="checkbox" id="opt-ds">Start DuplexSpy C2 server (screen/audio capture)</label>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Live keystrokes</div>
+          <p class="sub" style="margin:-6px 0 12px">Streams keypresses to <span class="mono" id="klog-sink">C:\ADMIN\logs\keystrokes-live.jsonl</span>. <span class="muted" style="color:var(--dim)">Opens only after explicit opt‑in.</span></p>
+          <div class="row">
+            <button class="btn acc" id="kl-start"><svg class="ic"><use href="#i-play"/></svg>Start keylogger</button>
+            <button class="btn danger" id="kl-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop keylogger</button>
+            <span class="b bad" id="kl-state" style="margin-left:auto">stopped</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="kautoscroll" checked>Autoscroll</label>
+            <button class="btn xs" id="kl-clear"><svg class="ic"><use href="#i-trash"/></svg>Clear stream</button>
+            <span class="sub" id="kl-count"></span>
+          </div>
+          <div class="klog" id="klog"><span class="sub">No keystrokes yet.</span></div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><svg class="ic"><use href="#i-monitor"/></svg>DuplexSpy C2</div>
+          <p class="sub" style="margin:-6px 0 14px">Command &amp; control server for the duplexspy client (<span class="mono">duplexspy\c2\DuplexSpyCS.exe</span>). Screen / audio capture station. <span class="muted" style="color:var(--dim)">Opens only after explicit opt‑in.</span></p>
+          <div class="row">
+            <button class="btn acc" id="ds-start"><svg class="ic"><use href="#i-play"/></svg>Start C2 server</button>
+            <button class="btn danger" id="ds-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop C2 server</button>
+            <button class="btn xs" id="ds-folder"><svg class="ic"><use href="#i-folder"/></svg>Open folder</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-title"><svg class="ic"><use href="#i-term"/></svg>Portal Maintenance</div>
+        <p class="sub" style="margin:-6px 0 14px">Edit the portal live from disk &mdash; save <span class="mono">portal.html</span> and refresh the browser. Fallback UI is compiled into Portal.exe if the file goes missing.</p>
+        <div class="row">
+          <button class="btn xs" id="pm-edit"><svg class="ic"><use href="#i-edit"/></svg>Open C:\ADMIN in Explorer</button>
+          <button class="btn xs" id="pm-token"><svg class="ic"><use href="#i-file"/></svg>Show portal token</button>
+          <button class="btn xs" id="pm-logs"><svg class="ic"><use href="#i-folder"/></svg>Open logs folder</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-title"><svg class="ic"><use href="#i-power"/></svg>Autostart &amp; Launchers</div>
+        <p class="sub" style="margin:-6px 0 14px"><span class="mono">PORTAL-AUTOSTART.bat</span> re-launches the portal at logon via <span class="mono">lib\autostart.ps1</span>. Hidden VBS launchers start PORTAL / DUPLEX without a console window. Escape hatches: <b>Ctrl+Alt+Del</b> and <b>Ctrl+Alt+F12</b>.</p>
+        <div class="row">
+          <button class="btn xs" id="as-run"><svg class="ic"><use href="#i-play"/></svg>Run PORTAL-AUTOSTART.bat</button>
+          <span class="sub" id="as-out"></span>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ================= REMOTE CONTROL ================= -->
+<section class="panel" id="tab-remote">
+  <div class="subnav" role="tablist" aria-label="Control sections">
+    <button class="btn xs" type="button" data-subtab="kb" onclick="showTab('kb')">Keyboard &amp; Mouse</button>
+    <button class="btn xs on" type="button" data-subtab="remote" onclick="showTab('remote')">Remote Control</button>
+  </div>
+  <div class="card" style="padding:14px 16px">
+    <div class="sec-title" style="margin:0"><svg class="ic"><use href="#i-key"/></svg>Remote Input &mdash; Session 1 (Actual Screen)</div>
+    <p class="sub" style="margin:8px 0 0">Live screen, mode switch (Actual Screen / Virtual Desktop), presets, relay controls, Snapshot, Fullscreen and Release Keys are pinned in the <b>Live Screen</b> viewer at the top of the page and stay visible on every category. The controls below send text and hotkeys to Session 1 and are only active while the viewer is in Actual Screen mode.</p>
+    <div id="rc-act-bar" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+      <input id="act-type-in" type="text" placeholder="Type text to Session 1..." style="padding:5px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:12px;width:210px">
+      <button class="btn xs" id="act-type-btn" type="button">Send Text</button>
+      <button class="btn xs" data-hk="27">Esc</button>
+      <button class="btn xs" data-hk="91,68">Win+D</button>
+      <button class="btn xs" data-hk="18,9">Alt+Tab</button>
+      <button class="btn xs" data-hk="18,115">Alt+F4</button>
+      <button class="btn xs" data-hk="91,82">Win+R</button>
+      <button class="btn xs" data-hk="17,67">Ctrl+C</button>
+      <button class="btn xs" data-hk="17,86">Ctrl+V</button>
+    </div>
+    <p class="sub" id="rc-rdp-desc" style="margin:10px 0 0;display:none">RDPWrap keeps session 1 (the game) alive while the operator connects through Guacamole RDP into a second logon session on the same account. The relay on <code class="mono" id="rc-url"></code> serves the canvas, maps normalized pointer coordinates, sends keyboard by <code class="mono">event.code</code>, and releases all input on disconnect. Relay mode controls are in the pinned viewer toolbar above.</p>
+  </div>
+</section>
+</section>
+</main>
+
+<!-- modal + toasts -->
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div class="mhead"><b id="modaltitle">preview</b><button class="btn xs" id="msave" style="display:none"><svg class="ic"><use href="#i-edit"/></svg>Save</button><button class="btn xs" id="mclose"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="mbody" id="modalbody"></div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+var $id = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function ic(name, cls){ return '<svg class="ic '+(cls||'')+'" width="15" height="15"><use href="#i-'+name+'"/></svg>'; }
+function toast(msg, kind){
+  var t = document.createElement('div');
+  t.className = 'toast ' + (kind || '');
+  t.textContent = msg;
+  $id('toasts').appendChild(t);
+  setTimeout(function(){ t.style.opacity='0'; t.style.transition='.3s'; setTimeout(function(){ t.remove(); },320); }, 3200);
+}
+var _csrfToken = '';
+function pgClearAuth(){ _csrfToken = ''; }
+function csrfHeaders(extra){
+  var h = extra ? Object.assign({}, extra) : {};
+  if (_csrfToken) h['X-CSRF-Token'] = _csrfToken;
+  return h;
+}
+function pgInitSession(bootstrapToken){
+  return fetch('/api/auth/session',{method:'POST',credentials:'same-origin',headers:{'X-Portal-Token':bootstrapToken||''}})
+    .then(function(r){ if(!r.ok) return {ok:false,status:r.status}; return r.json().then(function(j){ if(j&&j.ok&&j.csrf) _csrfToken=j.csrf; return j; }); });
+}
+function pgLogout(){
+  var hdrs = {};
+  if (_csrfToken) hdrs['X-CSRF-Token'] = _csrfToken;
+  return fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:hdrs})
+    .then(function(r){ if(r.ok) pgClearAuth(); return r.json(); });
+}
+function jget(url){
+  return fetch(url,{credentials:'same-origin'}).then(function(r){
+    if (r.status === 401) pgClearAuth();
+    return r.json();
+  });
+}
+function post(url, body){
+  var hdrs = {'Content-Type':'application/json'};
+  if (_csrfToken) hdrs['X-CSRF-Token'] = _csrfToken;
+  return fetch(url,{method:'POST',credentials:'same-origin',headers:hdrs,body:JSON.stringify(body)}).then(function(r){
+    if (r.status === 401) pgClearAuth();
+    return r.json();
+  });
+}
+
+/* ================= tabs ================= */
+var tabbtns = document.querySelectorAll('.tabbtn');
+var TAB_GROUP = { dash:'dash', kb:'control', remote:'control', proc:'monitor', media:'mediafiles', files:'mediafiles', tools:'admin' };
+function showTab(name){
+  if (name === 'control') name = 'kb';
+  else if (name === 'monitor') name = 'proc';
+  else if (name === 'mediafiles') name = 'media';
+  else if (name === 'admin') name = 'tools';
+  var grp = TAB_GROUP[name] || 'dash';
+  for (var i=0;i<tabbtns.length;i++) tabbtns[i].classList.toggle('on', tabbtns[i].getAttribute('data-group')===grp);
+  var panels = ['dash','kb','media','proc','files','tools','remote'];
+  for (var j=0;j<panels.length;j++){ var p=$id('tab-'+panels[j]); if(p) p.classList.toggle('on', panels[j]===name); }
+  try{ localStorage.setItem('ps-tab', name); }catch(e){}
+  if (name === 'proc'){ if (typeof redrawCharts === 'function') redrawCharts(); if (typeof onProcShown === 'function') onProcShown(); }
+  var subs = document.querySelectorAll('.subnav [data-subtab]');
+  for (var s=0;s<subs.length;s++) subs[s].classList.toggle('on', subs[s].getAttribute('data-subtab')===name);
+}
+(function(){
+  var vt = $id('vd-size-toggle');
+  var vd = $id('viewer-dock');
+  if (vt && vd){
+    vt.addEventListener('click', function(){
+      var c = vd.classList.toggle('compact');
+      vt.textContent = c ? 'Expand' : 'Compact';
+      vt.setAttribute('aria-pressed', c ? 'true' : 'false');
+      syncHdrH();
+    });
+  }
+})();
+for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ showTab(b.getAttribute('data-tab')); }; })(tabbtns[ti]);
+(function(){
+  var nav = $id('tabnav');
+  if (!nav) return;
+  nav.addEventListener('keydown', function(e){
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+    var btns = Array.prototype.slice.call(nav.querySelectorAll('.tabbtn'));
+    var idx = btns.indexOf(document.activeElement);
+    if (idx < 0) return;
+    e.preventDefault();
+    var next = e.key === 'Home' ? 0 : (e.key === 'End' ? btns.length - 1 : (idx + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length);
+    btns[next].focus();
+  });
+})();
+
+
+/* ================= Ctrl+K command palette ================= */
+(function(){
+  var backdrop=$id('cmdk-backdrop'), input=$id('cmdk-input'), results=$id('cmdk-results');
+  if(!backdrop||!input||!results) return;
+  var commands=[
+    {name:'Dashboard',detail:'Open the overview',group:'Navigation',tab:'dash',terms:'home overview'},
+    {name:'Control',detail:'Keyboard, mouse and remote input',group:'Navigation',tab:'kb',terms:'keyboard mouse input remap'},
+    {name:'Monitor',detail:'Hardware metrics and processes',group:'Navigation',tab:'proc',terms:'system cpu gpu ram process'},
+    {name:'Media & Files',detail:'Media library and file explorer',group:'Navigation',tab:'media',terms:'video audio upload files explorer'},
+    {name:'Admin',detail:'Advanced tools and maintenance',group:'Navigation',tab:'tools',terms:'powershell launcher settings'},
+    {name:'File Explorer',detail:'Open the file management panel',group:'Navigation',tab:'files',terms:'browse folders file manager'},
+    {name:'Remote Input',detail:'Open remote keyboard and hotkeys',group:'Navigation',tab:'remote',terms:'send text hotkey'},
+    {name:'Start Relay',detail:'Launch the remote desktop relay',group:'Remote screen',selector:'#rc-start',terms:'connect start server rdp'},
+    {name:'Reload Remote View',detail:'Reload the virtual desktop viewer',group:'Remote screen',selector:'#rc-reload',terms:'refresh reconnect'},
+    {name:'Retry Screen Stream',detail:'Reconnect the actual screen stream',group:'Remote screen',selector:'#rc-retry',terms:'screen reconnect stream'},
+    {name:'Actual Screen',detail:'Switch to the physical session view',group:'Remote screen',selector:'#rc-mode-actual',terms:'session 1 monitor'},
+    {name:'Virtual Desktop (RDP)',detail:'Switch to the RDP desktop',group:'Remote screen',selector:'#rc-mode-rdp',terms:'rdp virtual desktop'},
+    {name:'Snapshot',detail:'Save a capture of the current screen',group:'Remote screen',selector:'#act-snap',terms:'screenshot capture'},
+    {name:'Toggle Fullscreen',detail:'Expand or exit the screen viewer',group:'Remote screen',selector:'#act-full',terms:'fullscreen'},
+    {name:'Compact / Expand Viewer',detail:'Change live viewer height',group:'Remote screen',selector:'#vd-size-toggle',terms:'resize viewer'},
+    {name:'Release All Inputs',detail:'Release held keys and mouse buttons',group:'Controls',selector:'#release-top',terms:'unstick keys mouse release'},
+    {name:'Show Desktop',detail:'Minimize all windows',group:'Desktop',selector:'#act-desktop',terms:'windows minimize'},
+    {name:'Task View',detail:'Open Windows Task View',group:'Desktop',selector:'#act-taskbar',terms:'switch applications'},
+    {name:'Lock Screen',detail:'Lock the Windows session',group:'Desktop',selector:'#act-lock',terms:'secure lock'},
+    {name:'Stop Playback',detail:'Stop the active media',group:'Media',selector:'#stopmedia',terms:'stop video audio'},
+    {name:'Mute / Unmute',detail:'Toggle audio mute',group:'Media',selector:'#mute',terms:'sound volume'},
+    {name:'Refresh Processes',detail:'Refresh the process list',group:'Monitor',selector:'#prefresh',terms:'process list update'},
+    {name:'Toggle Monitor Power',detail:'Turn the physical monitor on or off based on its current state',group:'Power',selector:'#screen-toggle',terms:'display monitor wake screen on off'},
+    {name:'Sign Out',detail:'Log off the current Windows session',group:'Power · confirmation required',selector:'#act-logout',terms:'logoff logout'},
+    {name:'Sleep',detail:'Suspend the computer',group:'Power · confirmation required',selector:'#act-sleep',terms:'suspend'},
+    {name:'Restart',detail:'Restart the computer',group:'Power · confirmation required',selector:'#act-restart',terms:'reboot'},
+    {name:'Shut Down',detail:'Power off the computer',group:'Power · confirmation required',selector:'#act-shutdown',terms:'shutdown power off'}
+  ];
+  var filtered=[],active=0,previousFocus=null;
+  function open(){ previousFocus=document.activeElement; backdrop.classList.add('on');backdrop.setAttribute('aria-hidden','false');input.value='';render();input.focus(); }
+  function close(){backdrop.classList.remove('on');backdrop.setAttribute('aria-hidden','true');if(previousFocus&&previousFocus.focus)previousFocus.focus();}
+  function run(c){
+    close();
+    if(c.tab){showTab(c.tab);return;}
+    var el=document.querySelector(c.selector);
+    if(!el){toast(c.name+' is not available in the current view','bad');return;}
+    if(el.disabled){toast(c.name+' is currently unavailable','bad');return;}
+    if(c.name==='Retry Screen Stream' && !el.offsetParent){toast('Screen stream retry is not currently available','bad');return;}
+    el.click();
+  }
+  function render(){
+    var q=input.value.trim().toLowerCase();
+    filtered=commands.filter(function(c){return (c.name+' '+c.detail+' '+c.group+' '+(c.terms||'')).toLowerCase().indexOf(q)!==-1;});
+    active=Math.max(0,Math.min(active,filtered.length-1));results.innerHTML='';
+    if(!filtered.length){results.innerHTML='<div class="cmdk-empty">No matching commands. Try another search.</div>';return;}
+    var groups={};filtered.forEach(function(c){(groups[c.group]||(groups[c.group]=[])).push(c);});
+    Object.keys(groups).forEach(function(group){var heading=document.createElement('div');heading.className='cmdk-group';heading.textContent=group;results.appendChild(heading);
+      groups[group].forEach(function(c){var idx=filtered.indexOf(c),row=document.createElement('button');row.type='button';row.className='cmdk-item'+(idx===active?' active':'');row.setAttribute('role','option');row.setAttribute('aria-selected',idx===active?'true':'false');
+        var glyph=c.tab?'▤':(c.group.indexOf('Power')===0?'◉':(c.group==='Remote screen'?'▣':'⌘'));
+        row.innerHTML='<span class="cmdk-icon" aria-hidden="true">'+glyph+'</span><span class="cmdk-copy"><b>'+esc(c.name)+'</b><small>'+esc(c.detail)+'</small></span>'+(c.tab?'<kbd>Open</kbd>':'<kbd>↵</kbd>');
+        row.addEventListener('mouseenter',function(){active=idx;syncActive();});row.addEventListener('click',function(){run(c);});results.appendChild(row);
+      });
+    });
+    syncActive();
+  }
+  function syncActive(){var rows=results.querySelectorAll('.cmdk-item');for(var i=0;i<rows.length;i++){rows[i].classList.toggle('active',filtered.indexOf(commands.find(function(c){return c.name===rows[i].querySelector('b').textContent;}))===active);rows[i].setAttribute('aria-selected',rows[i].classList.contains('active')?'true':'false');}var chosen=results.querySelector('.cmdk-item.active');if(chosen)chosen.scrollIntoView({block:'nearest'});}
+  input.addEventListener('input',function(){active=0;render();});
+  input.addEventListener('keydown',function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(filtered.length){active=(active+(e.key==='ArrowDown'?1:-1)+filtered.length)%filtered.length;syncActive();}}else if(e.key==='Enter'){e.preventDefault();if(filtered[active])run(filtered[active]);}else if(e.key==='Escape'){e.preventDefault();close();}});
+  backdrop.addEventListener('mousedown',function(e){if(e.target===backdrop)close();});
+  $id('cmdk-open').addEventListener('click',open);
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(backdrop.classList.contains('on'))close();else open();return;}
+    if(e.key==='Escape'&&backdrop.classList.contains('on'))close();
+  });
+})();
+
+/* keep sticky rails positioned below the real header height */
+function syncHdrH(){
+  var h = document.querySelector('.hdr');
+  if (h) document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+  var shell = $id('cr-shell'), dock = $id('viewer-dock'), stage = $id('rc-stage');
+  if (!shell || !dock || !stage || window.innerWidth <= 680) return;
+  var shellStyle = window.getComputedStyle(shell);
+  var available = shell.clientWidth - parseFloat(shellStyle.paddingLeft || '0') - parseFloat(shellStyle.paddingRight || '0') - 300 - parseFloat(shellStyle.columnGap || '0');
+  var paneCount = (typeof rcMode !== 'undefined' && rcMode === 'both') ? 2 : 1;
+  var desired = (stage.clientHeight / paneCount) * (16 / 9);
+  document.documentElement.style.setProperty('--viewer-col', Math.max(320, Math.min(desired, available)) + 'px');
+}
+window.addEventListener('resize', syncHdrH);
+window.addEventListener('load', syncHdrH);
+
+/* ================= state / input locks ================= */
+var state = { keys:[], mouse:{}, allKeyboard:false, allMouse:false };
+function paint(){
+  var held = {};
+  for (var i=0;i<(state.keys||[]).length;i++) held[String(state.keys[i]).toUpperCase()] = true;
+  var btns = document.querySelectorAll('#kbgrid .key, #extrakg .key, #quickkb .key');
+  for (i=0;i<btns.length;i++){
+    var k = btns[i].getAttribute('data-k'); if(!k) continue;
+    var on = !!held[k.toUpperCase()];
+    btns[i].classList.toggle('on', on);
+    btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  var mb = document.querySelectorAll('#mousegrid .mbtn');
+  for (i=0;i<mb.length;i++){
+    var mk = mb[i].getAttribute('data-m'); if(!mk) continue;
+    var mon = !!(state.mouse && state.mouse[mk]);
+    mb[i].classList.toggle('on', mon);
+    mb[i].setAttribute('aria-pressed', mon ? 'true' : 'false');
+  }
+  var ak = !!state.allKeyboard, am = !!state.allMouse;
+  $id('tile-allkb').classList.toggle('on', ak);
+  $id('tile-allkb').setAttribute('aria-pressed', ak ? 'true' : 'false');
+  $id('tile-allms').classList.toggle('on', am);
+  $id('tile-allms').setAttribute('aria-pressed', am ? 'true' : 'false');
+}
+var portalReachable = null;
+function refresh(){
+  return jget('/api/state').then(function(s){
+    state = s; paint();
+    if (portalReachable === false){
+      portalReachable = true;
+      $id('hdr-stat-txt').textContent = 'online';
+      if (typeof viewerPortalChanged === 'function') viewerPortalChanged(true);
+    }
+    portalReachable = true;
+  }).catch(function(e){
+    if (portalReachable !== false){
+      portalReachable = false;
+      if (typeof viewerPortalChanged === 'function') viewerPortalChanged(false);
+    }
+    throw e;
+  });
+}
+
+/* ================= keyboard grid ================= */
+var KB_ROWS = [
+  [['ESC','Esc'],'GAP',['F1','F1'],['F2','F2'],['F3','F3'],['F4','F4'],'GAP',['F5','F5'],['F6','F6'],['F7','F7'],['F8','F8'],'GAP',['F9','F9'],['F10','F10'],['F11','F11'],['F12','F12'],'GAP',['PRINTSCREEN','PrtSc'],['SCROLLLOCK','ScrLk'],['PAUSE','Pause']],
+  [['BACKTICK','`'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['8','8'],['9','9'],['0','0'],['MINUS','-'],['EQUALS','='],['BACKSPACE','Backspace','w-20'],'GAP',['INSERT','Ins'],['HOME','Home'],['PGUP','PgUp'],'GAP',['NUMLOCK','Num'],['NUMDIV','/'],['NUMMUL','*'],['NUMSUB','-']],
+  [['TAB','Tab','w-15'],['Q','Q'],['W','W'],['E','E'],['R','R'],['T','T'],['Y','Y'],['U','U'],['I','I'],['O','O'],['P','P'],['LBRACKET','['],['RBRACKET',']'],['BACKSLASH','\\','w-15'],'GAP',['DELETE','Del'],['END','End'],['PGDN','PgDn'],'GAP',['NUM7','7'],['NUM8','8'],['NUM9','9'],['NUMADD','+']],
+  [['CAPS','Caps','w-20'],['A','A'],['S','S'],['D','D'],['F','F'],['G','G'],['H','H'],['J','J'],['K','K'],['L','L'],['SEMICOLON',';'],['APOSTROPHE',"'"],['ENTER','Enter','w-20'],'GAP',['NUM4','4'],['NUM5','5'],['NUM6','6']],
+  [['SHIFT','Shift','w-25'],['Z','Z'],['X','X'],['C','C'],['V','V'],['B','B'],['N','N'],['M','M'],['COMMA',','],['PERIOD','.'],['SLASH','/'],['SHIFT','Shift','w-25'],'GAP',['UP','\u2191'],'GAP',['NUM1','1'],['NUM2','2'],['NUM3','3']],
+  [['CTRL','Ctrl','w-15'],['WIN','Win','w-15'],['ALT','Alt','w-15'],['SPACE','Space','w-space'],['ALT','Alt','w-15'],['APPS','Menu','w-15'],['CTRL','Ctrl','w-15'],'GAP',['LEFT','\u2190'],['DOWN','\u2193'],['RIGHT','\u2192'],'GAP',['NUM0','0','w-20'],['NUMDOT','.']]
+];
+var EXTRA_KEYS = [['MEDIAPREV','Media Prev'],['MEDIAPLAY','Play/Pause'],['MEDIASTOP','Media Stop'],['MEDIANEXT','Media Next'],['MEDIAMUTE','Mute'],['MEDIAVOLDN','Vol -'],['MEDIAVOLUP','Vol +'],['BROWSERBACK','Browser Back'],['BROWSERFWD','Browser Fwd'],['BROWSERREFRESH','Reload'],['BROWSERHOME','Home']];
+var MOUSE = [['left','Left Click'],['right','Right Click'],['middle','Middle Click'],['wheel','Scroll Wheel'],['move','Cursor Move']];
+var QUICK_KEYS = [['ESC','Esc'],['TAB','Tab'],['ENTER','Enter'],['BACKSPACE','Bksp'],['SPACE','Space'],['DELETE','Del'],['CTRL','Ctrl'],['ALT','Alt'],['SHIFT','Shift'],['WIN','Win'],['LEFT','\u2190'],['UP','\u2191'],['DOWN','\u2193'],['RIGHT','\u2192'],['CAPS','Caps'],['APPS','Menu']];
+
+function keyBtn(k, label, cls){
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'key' + (cls ? ' '+cls : '');
+  b.textContent = label || k;
+  b.setAttribute('data-k', k);
+  b.setAttribute('aria-pressed', 'false');
+  b.onclick = function(){ fetch('/api/toggle?k='+encodeURIComponent(k)).then(function(){ refresh(); }); };
+  return b;
+}
+function buildKb(){
+  var g = $id('kbgrid'); g.innerHTML='';
+  for (var r=0;r<KB_ROWS.length;r++){
+    var row = document.createElement('div'); row.className='kbrow';
+    for (var c=0;c<KB_ROWS[r].length;c++){
+      var cell = KB_ROWS[r][c];
+      if (cell === 'GAP'){ var sp=document.createElement('span'); sp.className='gap'; row.appendChild(sp); continue; }
+      row.appendChild(keyBtn(cell[0], cell[1], cell[2]));
+    }
+    g.appendChild(row);
+  }
+  var ek = $id('extrakg'); ek.innerHTML='';
+  for (var e=0;e<EXTRA_KEYS.length;e++) ek.appendChild(keyBtn(EXTRA_KEYS[e][0], EXTRA_KEYS[e][1], 'w-25'));
+  var qk = $id('quickkb'); if (qk){ qk.innerHTML=''; for (var q=0;q<QUICK_KEYS.length;q++) qk.appendChild(keyBtn(QUICK_KEYS[q][0], QUICK_KEYS[q][1])); }
+  var mg = $id('mousegrid'); mg.innerHTML='';
+  for (var m=0;m<MOUSE.length;m++){
+    (function(pair){
+      var b=document.createElement('button'); b.type='button'; b.className='mbtn'; b.setAttribute('data-m',pair[0]);
+      b.setAttribute('aria-pressed','false');
+      b.innerHTML = ic('mouse') + '<span>'+esc(pair[1])+'</span>';
+      b.onclick=function(){ fetch('/api/mouse?k='+encodeURIComponent(pair[0])).then(function(){ refresh(); }); };
+      mg.appendChild(b);
+    })(MOUSE[m]);
+  }
+}
+$id('open-kb-detail').onclick = function(){
+  var d = $id('kb-detail'); if (d) d.open = true;
+  showTab('kb');
+  var t = $id('tab-kb');
+  if (t && t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+/* all-input tiles */
+$id('tile-allkb').onclick = function(){ fetch('/api/input?k=keyboard').then(function(){ refresh(); }); };
+$id('tile-allms').onclick = function(){ fetch('/api/input?k=mouse').then(function(){ refresh(); }); };
+
+/* release / quit */
+function releaseAll(){ fetch('/api/releaseall').then(function(){ toast('All inputs released','ok'); refresh(); }); }
+$id('release').onclick = releaseAll;
+$id('release-top').onclick = releaseAll;
+$id('quit').onclick = function(){
+  if (!confirm('Quit the portal server?')) return;
+  fetch('/api/quit').catch(function(){}); toast('Portal quitting\u2026','bad');
+};
+
+/* ================= audio & display ================= */
+var sys = {};
+var screenPending = false;
+function updateScreenControls(){
+  var known = (typeof sys.screenOff === 'boolean');
+  var off = !!sys.screenOff;
+  var st = $id('screenstate');
+  if (st){
+    st.textContent = screenPending ? '\u2026' : (known ? (off ? 'OFF' : 'ON') : '--');
+    st.className = 'b ' + (screenPending ? 'warn' : (known ? (off ? 'warn' : 'ok') : ''));
+    st.title = known ? ('Physical monitor power reported ' + (off ? 'OFF' : 'ON')) : 'Physical monitor power unknown';
+  }
+  var toggle = $id('screen-toggle');
+  var toggleLabel = $id('screen-toggle-label');
+  if (toggle){
+    toggle.disabled = screenPending || !known;
+    toggle.setAttribute('aria-pressed', known && off ? 'true' : 'false');
+    toggle.classList.toggle('on', known && off);
+    toggle.classList.toggle('ok', known && !off);
+    toggle.title = known
+      ? (off ? 'Turn the physical monitor on' : 'Turn the physical monitor off. Screen capture may continue independently.')
+      : 'Waiting for physical monitor power status';
+  }
+  if (toggleLabel) toggleLabel.textContent = screenPending ? 'Switching…' : (known ? (off ? 'Screen On' : 'Screen Off') : 'Screen Power');
+  var grp = $id('hdr-power'); if (grp) grp.setAttribute('aria-busy', screenPending ? 'true' : 'false');
+  var note = $id('screen-note'); if (note) note.hidden = !(known && off);
+}
+function setScreenPower(on){
+  if (screenPending) return;
+  screenPending = true;
+  updateScreenControls();
+  var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var to = ctl ? setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 8000) : null;
+  var opts = {cache:'no-store'};
+  if (ctl) opts.signal = ctl.signal;
+  fetch('/api/screen?state=' + (on ? 'on' : 'off'), opts)
+    .then(function(r){ return r.text().then(function(t){ return {http:r.status, text:t}; }); })
+    .then(function(res){
+      var j = null; try { j = JSON.parse(res.text); } catch(e){}
+      var wantOff = !on;
+      if (res.http !== 200 || !j || typeof j.screenOff !== 'boolean' || j.screenOff !== wantOff){
+        throw new Error(res.http !== 200 ? ('HTTP ' + res.http)
+          : ('backend reported ' + (j && typeof j.screenOff === 'boolean' ? (j.screenOff ? 'screenOff=true' : 'screenOff=false') : 'an invalid response')));
+      }
+      sys = j;
+      toast(on ? 'Monitor on' : 'Monitor off \u2014 capture may continue independently', 'ok');
+      refreshSys();
+    })
+    .catch(function(e){
+      toast('Monitor ' + (on ? 'on' : 'off') + ' failed: ' + (e && e.message ? e.message : 'request failed'), 'bad');
+      try { refreshSys(); } catch(err){}
+    })
+    .then(function(){
+      if (to) clearTimeout(to);
+      screenPending = false;
+      updateScreenControls();
+    });
+}
+function renderSys(){
+  var raw = Number(sys.volume);
+  var v = (sys.volume != null && !isNaN(raw)) ? Math.max(0, Math.min(100, Math.round((raw > 1 ? raw : raw*100)))) : null;
+  if (v != null){ $id('vol').value = v; }
+  $id('volnum').textContent = (v!=null? v+'%':'--');
+  $id('mutestate').textContent = sys.muted ? 'MUTED' : 'on';
+  $id('mutestate').className = 'b ' + (sys.muted ? 'bad' : 'ok');
+  updateScreenControls();
+}
+function refreshSys(){ return jget('/api/sys').then(function(s){ sys=s; renderSys(); }).catch(function(){}); }
+$id('vol').oninput = function(){ $id('volnum').textContent = this.value+'%'; };
+$id('vol').onchange = function(){ fetch('/api/volume?level='+(this.value/100)).then(refreshSys); };
+$id('volup').onclick   = function(){ fetch('/api/volume?step=up').then(refreshSys); };
+$id('voldown').onclick = function(){ fetch('/api/volume?step=down').then(refreshSys); };
+$id('mute').onclick    = function(){ fetch('/api/volume?mute=1').then(function(){ toast('Mute toggled'); refreshSys(); }); };
+$id('screen-toggle').onclick = function(){
+  if (typeof sys.screenOff !== 'boolean') { toast('Monitor power status is not available yet','bad'); return; }
+  setScreenPower(!!sys.screenOff);
+};
+
+/* desktop & power actions */
+function sysAct(a, msg){
+  if (msg && !confirm(msg)) return;
+  jget('/api/action?do='+encodeURIComponent(a)).then(function(j){ toast(j.ok ? ('Action: '+a) : (j.error||'Failed'), j.ok?'ok':'bad'); }).catch(function(){ toast('Action failed','bad'); });
+}
+$id('act-desktop').onclick  = function(){ sysAct('desktop'); };
+$id('act-taskbar').onclick  = function(){ sysAct('taskbar'); };
+$id('act-lock').onclick     = function(){ sysAct('lock'); };
+$id('act-logout').onclick   = function(){ sysAct('logout','Sign out of the session?'); };
+$id('act-sleep').onclick    = function(){ sysAct('sleep','Suspend the machine?'); };
+$id('act-restart').onclick  = function(){ sysAct('restart','Restart the machine?'); };
+$id('act-shutdown').onclick = function(){ sysAct('shutdown','Shut down the machine?'); };
+
+/* ================= media ================= */
+var media = { playing:false, kind:'', loop:false, files:[] };
+function renderMedia(){
+  var pb = $id('playbar'), dp = $id('dash-play'), vp = $id('vd-play');
+  if (media.playing){
+    var nm = (typeof media.playing === 'string' && media.playing) ? media.playing : (media.name || '?');
+    var txt = '<b>'+esc(nm)+'</b> &middot; '+esc(media.kind||'') + (media.loop?' &middot; loop':'');
+    pb.innerHTML = txt; dp.innerHTML = txt;
+    if (vp){ vp.textContent = nm + ' \u00b7 ' + (media.kind||''); vp.title = 'Active media: ' + nm; }
+  } else {
+    pb.textContent = 'Nothing playing.';
+    dp.innerHTML = '<span class="mut">No media currently playing.</span>';
+    if (vp){ vp.textContent = 'nothing'; vp.title = 'No media currently playing'; }
+  }
+  var list = $id('medialist'); list.innerHTML='';
+  if (!media.files || !media.files.length){ list.innerHTML='<p class="sub">Media folder is empty &mdash; drop files above to upload.</p>'; return; }
+  for (var i=0;i<media.files.length;i++){
+    (function(f){
+      var row=document.createElement('div'); row.className='frow';
+      var kind = f.kind||'file';
+      var iconName = kind==='video'?'play':kind==='audio'?'vol':'image';
+      if(!['play','vol'].includes(iconName) && !document.getElementById('i-'+iconName)) iconName='file';
+      row.innerHTML = '<span class="fic">'+ic(kind==='video'?'play':kind==='audio'?'vol':kind==='image'?'monitor':'file')+'</span>'
+        +'<span class="fn"><b>'+esc(f.name)+'</b><small>'+fmtSize(f.size)+' &middot; '+esc(kind)+'</small></span>';
+      var acts=document.createElement('span'); acts.className='fa media-acts';
+      var bpv=document.createElement('button'); bpv.type='button'; bpv.className='btn xs'; bpv.innerHTML=ic('eye')+'Preview';
+      bpv.onclick=function(){ fsPreview(mediaDir()+'\\'+f.name); };
+      var bp=document.createElement('button'); bp.type='button'; bp.className='btn xs acc'; bp.innerHTML=ic('play')+'Play';
+      bp.onclick=function(){ fetch('/api/play?name='+encodeURIComponent(f.name)+'&loop='+($id('loop').checked?'1':'0')).then(function(){ toast('Playing '+f.name,'ok'); refreshMedia(); }); };
+      var bd=document.createElement('button'); bd.type='button'; bd.className='btn xs'; bd.innerHTML=ic('dl')+'DL';
+      bd.onclick=function(){ location.href='/api/fs/download?path='+encodeURIComponent(mediaDir()+'/'+f.name); };
+      var bx=document.createElement('button'); bx.type='button'; bx.className='btn xs danger'; bx.innerHTML=ic('trash');
+      bx.onclick=function(){ if(confirm('Delete '+f.name+' ?')) fetch('/api/delete?name='+encodeURIComponent(f.name)).then(function(){ toast('Deleted '+f.name); refreshMedia(); }); };
+      acts.appendChild(bpv); acts.appendChild(bp); acts.appendChild(bd); acts.appendChild(bx);
+      row.appendChild(acts); list.appendChild(row);
+    })(media.files[i]);
+  }
+}
+function fmtSize(n){ if(n==null) return ''; n=Number(n); if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(1)+' KB'; if(n<1073741824) return (n/1048576).toFixed(1)+' MB'; return (n/1073741824).toFixed(2)+' GB'; }
+function fmtRate(v){ v=Number(v)||0; if(v<=0) return '0.00'; if(v<10) return v.toFixed(2); if(v<100) return v.toFixed(1); return String(Math.round(v)); }
+function mediaDir(){ try{ var m=media.dir; if(m) return m; }catch(e){} return 'C:\\ADMIN\\uploads'; }
+function refreshMedia(){ return jget('/api/media').then(function(m){ media=m; renderMedia(); }).catch(function(){}); }
+$id('stopmedia').onclick = function(){ fetch('/api/stopmedia').then(function(){ toast('Playback stopped'); refreshMedia(); }); };
+
+/* upload via dropzone */
+var dz=$id('dz'), dzf=$id('dzfile');
+dz.onclick=function(){ dzf.click(); };
+$id('pickfiles').onclick=function(e){ e.stopPropagation(); dzf.click(); };
+dz.ondragover=function(e){ e.preventDefault(); dz.classList.add('over'); };
+dz.ondragleave=function(){ dz.classList.remove('over'); };
+dz.ondrop=function(e){ e.preventDefault(); dz.classList.remove('over'); uploadDz(e.dataTransfer.files); };
+dzf.onchange=function(){ uploadDz(this.files); this.value=''; };
+function uploadDz(files){
+  if(!files||!files.length) return;
+  var list=$id('upload-list');
+  if(list) list.innerHTML='';
+  for (var i=0;i<files.length;i++){
+    (function(file){
+      var item=document.createElement('div'); item.className='up-item';
+      item.innerHTML='<div class="up-head"><span class="up-name">'+esc(file.name)+'</span><span class="up-pct">0%</span></div><div class="up-bar"><i></i></div>';
+      if(list) list.appendChild(item);
+      var pctEl=item.querySelector('.up-pct'), bar=item.querySelector('.up-bar > i');
+      var xhr=new XMLHttpRequest();
+      xhr.open('POST','/api/upload?name='+encodeURIComponent(file.name));
+      xhr.upload.onprogress=function(ev){
+        if(ev.lengthComputable && ev.total>0){
+          var p=Math.max(0,Math.min(100,Math.round(ev.loaded/ev.total*100)));
+          if(pctEl) pctEl.textContent=p+'%';
+          if(bar) bar.style.width=p+'%';
+        }
+      };
+      xhr.onload=function(){
+        var ok=xhr.status>=200 && xhr.status<300;
+        item.classList.toggle('ok', ok); item.classList.toggle('bad', !ok);
+        if(pctEl) pctEl.textContent = ok ? '100%' : ('failed ('+xhr.status+')');
+        if(ok && bar) bar.style.width='100%';
+        if(!ok){
+          var msg=''; try{ msg=(xhr.responseText||'').slice(0,200); }catch(e){}
+          item.title=msg || ('HTTP '+xhr.status);
+          if(msg) item.querySelector('.up-name').textContent=file.name+' \u2014 '+msg;
+        }
+        toast((ok?'Uploaded ':'Upload failed: ')+file.name, ok?'ok':'bad');
+        refreshMedia();
+      };
+      xhr.onerror=function(){ item.classList.add('bad'); if(pctEl) pctEl.textContent='network error'; toast('Upload failed: '+file.name,'bad'); };
+      xhr.onabort=function(){ item.classList.add('bad'); if(pctEl) pctEl.textContent='cancelled'; };
+      xhr.send(file);
+    })(files[i]);
+  }
+  setTimeout(refreshMedia, 600);
+}
+
+/* ================= remaps ================= */
+function applyRemap(url){ return jget(url).then(function(d){ renderRemaps(d); toast('Remap updated','ok'); }).catch(function(){ toast('Remap failed','bad'); }); }
+function refreshRemaps(){ return jget('/api/remaps').then(renderRemaps).catch(function(){}); }
+function renderRemaps(d){
+  var box=$id('remaplist'); if(!box) return;
+  var out=[];
+  var ks=(d&&d.keys)||[], ms=(d&&d.mouse)||[];
+  for(var i=0;i<ks.length;i++) out.push('<span class="b">'+esc(ks[i].from)+' &rarr; '+esc(ks[i].to)+'</span>');
+  for(i=0;i<ms.length;i++) out.push('<span class="b warn">'+esc(ms[i].from)+' &rarr; '+esc(ms[i].to)+'</span>');
+  box.innerHTML = out.length ? ('<div class="row">'+out.join('')+'</div>') : 'No remaps yet.';
+}
+$id('rkadd').onclick   = function(){ applyRemap('/api/remap?type=key&from='+encodeURIComponent($id('rkfrom').value)+'&to='+encodeURIComponent($id('rkto').value)); };
+$id('rmadd').onclick   = function(){ applyRemap('/api/remap?type=mouse&from='+encodeURIComponent($id('rmfrom').value)+'&to='+encodeURIComponent($id('rmto').value)); };
+$id('rkclear').onclick = function(){ if(confirm('Clear all key + mouse remaps?')) applyRemap('/api/remapclear'); };
+
+/* ================= run ps / prog ================= */
+function setCmdBox(id, html, cls){ var b=$id(id); if(!b) return; b.className='cmd-box'+(cls?' '+cls:''); b.innerHTML=html; }
+function runPs(cmd){
+  var btn=$id('runps');
+  setCmdBox('ps-result','<span class="cmd-line">Running PowerShell: '+esc(cmd)+'</span>','');
+  if(btn) btn.disabled=true;
+  var done=function(){ if(btn) btn.disabled=false; };
+  return post('/api/run',{mode:'ps',cmd:cmd}).then(function(j){
+    if(j && j.ok!==false){
+      var out=(j.out||'')+(j.err?((j.out?'\n':'')+j.err):'');
+      var code = (j.exit!=null)?j.exit:0;
+      var summary='Exit '+code+(out?'\n'+out:'\n(no output)');
+      setCmdBox('ps-result','<span class="cmd-line">PowerShell: '+esc(cmd)+'</span><span class="cmd-out">'+esc(summary)+'</span>', code===0?'ok':'bad');
+      toast('Command finished'+(j.exit!=null?' (exit '+j.exit+')':''), code===0?'ok':'bad');
+    } else {
+      var er=(j&&j.error)?j.error:'unknown error';
+      setCmdBox('ps-result','<span class="cmd-line">PowerShell: '+esc(cmd)+'</span><span class="cmd-out">Failed: '+esc(er)+'</span>','bad');
+      toast('PS error: '+er,'bad');
+    }
+    done();
+  }).catch(function(e){
+    setCmdBox('ps-result','<span class="cmd-line">PowerShell: '+esc(cmd)+'</span><span class="cmd-out">Run failed: '+esc(e&&e.message?e.message:'request failed')+'</span>','bad');
+    toast('Run failed','bad'); done();
+  });
+}
+$id('runps').onclick = function(){ var c=$id('pscmd').value.trim(); if(!c) return; runPs(c); };
+function runProg(prog, args){
+  var btn=$id('runprog');
+  var shown=prog+(args?' '+args:'');
+  setCmdBox('prog-result','<span class="cmd-line">Launching: '+esc(shown)+'</span>','');
+  if(btn) btn.disabled=true;
+  var done=function(){ if(btn) btn.disabled=false; };
+  return post('/api/run',{mode:'prog',prog:prog,args:args}).then(function(j){
+    if(j && j.ok!==false){
+      setCmdBox('prog-result','<span class="cmd-line">Program: '+esc(shown)+'</span><span class="cmd-out">Launched'+(j.pid!=null?' \u2014 PID '+esc(String(j.pid)):'')+'</span>','ok');
+      toast('Program launched','ok');
+    } else {
+      var er=(j&&j.error)?j.error:'unknown error';
+      setCmdBox('prog-result','<span class="cmd-line">Program: '+esc(shown)+'</span><span class="cmd-out">Launch failed: '+esc(er)+'</span>','bad');
+      toast('Launch failed: '+er,'bad');
+    }
+    done();
+  }).catch(function(e){
+    setCmdBox('prog-result','<span class="cmd-line">Program: '+esc(shown)+'</span><span class="cmd-out">Launch failed: '+esc(e&&e.message?e.message:'request failed')+'</span>','bad');
+    toast('Launch failed','bad'); done();
+  });
+}
+$id('runprog').onclick = function(){ runProg($id('progname').value, $id('progargs').value); };
+
+/* ================= tools tab ================= */
+/* ================= live keystream ================= */
+var klOff = -1, klN = 0;
+function kfmt(ms){ var d=new Date(ms||0); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+'.'+('00'+d.getMilliseconds()).slice(-3); }
+function kpretty(k){ if(!k) return ''; var s=String(k); if(s==='[ENTER]')return '\u21b5'; if(s==='[TAB]')return '\u21e5'; if(s==='[ESC]')return 'esc'; if(s==='[SPACE]')return '\u00b7'; if(s==='\n'||s===' ')return s; return s.replace(/^\[/,'').replace(/\]$/,''); }
+function klogRow(rec){ var d=document.createElement('div'); d.className='kl'; var t=document.createElement('span'); t.className='kt'; t.textContent=kfmt(rec.t); var k=document.createElement('span'); k.className='kk'; k.textContent=kpretty(rec.k)||'\u00b7'; var w=document.createElement('span'); w.className='kw'; w.title=rec.w||''; w.textContent=(rec.w||'').replace(/ \[[^\]]*\]$/,''); d.appendChild(t); d.appendChild(k); d.appendChild(w); return d; }
+function klogPoll(){ fetch('/api/keylog/live?since='+klOff).then(function(r){return r.json();}).then(function(j){ if(!j.ok) return; var st=$id('kl-state'); st.textContent=j.running?'listening':'stopped'; st.className='b '+(j.running?'ok':'bad'); klOff=j.offset; window.__klRunning=j.running; var txt=j.text||''; if(txt){ var lines=txt.split('\n'); for(var i=0;i<lines.length;i++){ var ln=lines[i]; if(!ln) continue; try{ var rec=JSON.parse(ln); if(rec.e){ var el=document.createElement('div'); el.className='kl ev'; el.innerHTML='<span class="kt">'+kfmt(rec.t)+'</span><span class="kk">'+(rec.e==='start'?'\u2014 keylogger started \u2014':'\u2014 keylogger stopped \u2014')+'</span>'; $id('klog').appendChild(el); klN++; } else { var row=klogRow(rec); $id('klog').appendChild(row); klN++; if(klN>1500){ $id('klog').removeChild($id('klog').firstChild); klN--; } } }catch(e){} } } var auto=$id('kautoscroll'); if(auto&&auto.checked) $id('klog').scrollTop=$id('klog').scrollHeight; $id('kl-count').textContent=klN+' keys \u00b7 sink '+fmtSize(j.size||0); }).catch(function(){ }); }
+$id('kl-start').onclick = function(){
+  // Explicit opt-in required before starting the keylogger (collection)
+  if(!document.getElementById('opt-klog').checked){ toast('Opt-in required: keylogger collection is disabled'); return; }
+  post('/api/keylog/start',{}).then(function(j){ toast(j.ok?(j.note||'Keylogger started'):(j.error||'Start failed'), j.ok?'ok':'bad'); klogPoll(); });
+};
+$id('kl-stop').onclick  = function(){ post('/api/keylog/stop',{}).then(function(j){ toast(j.killed>0?('Killed '+j.killed+' process(es)'):'Not running','ok'); klogPoll(); updateRecIndicator(); }); };
+$id('kl-clear').onclick = function(){ $id('klog').innerHTML=''; klN=0; post('/api/keylog/clear',{}).then(function(j){ toast('Stream cleared ('+(j.before||0)+' bytes)','ok'); }); };
+setInterval(klogPoll, 700); klogPoll();
+function updateRecIndicator(){ jget('/api/state').then(function(s){ var dspRunning=!(!(s&&s.dsp&&s.dsp.listening)); var klRunning=window.__klRunning===true; if(dspRunning||klRunning){ $id('rec-indicator').style.display='inline-flex'; var parts=[]; if(klRunning) parts.push('KEYLOGGER'); if(dspRunning) parts.push('C2'); $id('rec-ind-text').textContent='COLLECTING: '+parts.join(' + '); } else { $id('rec-indicator').style.display='none'; } }).catch(function(){ }); }
+setInterval(updateRecIndicator, 1500); updateRecIndicator();
+$id('ds-start').onclick = function(){
+  // Explicit opt-in required before starting DuplexSpy C2 (collection)
+  if(!document.getElementById('opt-ds').checked){ toast('Opt-in required: DuplexSpy C2 collection is disabled'); return; }
+  post('/api/run',{mode:'prog',prog:'C:\\ADMIN\\duplexspy\\c2\\DuplexSpyCS.exe'}).then(function(){ toast('DuplexSpy C2 started','ok'); }).catch(function(){ toast('Start failed','bad'); });
+};
+$id('ds-stop').onclick  = function(){ runPs("Stop-Process -Name DuplexSpyCS -ErrorAction SilentlyContinue; 'duplexspy stopped'").then(function(){}); toast('DuplexSpy C2 stop signal sent','ok'); $id('rec-indicator').style.display='none'; };
+$id('ds-folder').onclick= function(){ fetch('/api/fs/open?path='+encodeURIComponent('C:\\ADMIN\\duplexspy')).catch(function(){}); toast('Opened duplexspy folder'); };
+$id('pm-edit').onclick  = function(){ fetch('/api/fs/open?path='+encodeURIComponent('C:\\ADMIN')); };
+$id('pm-logs').onclick  = function(){ fetch('/api/fs/open?path='+encodeURIComponent('C:\\ADMIN\\logs')); };
+$id('as-run').onclick   = function(){ post('/api/run',{mode:'prog',prog:'C:\\ADMIN\\PORTAL-AUTOSTART.bat'}).then(function(j){ $id('as-out').textContent=j.ok?'autostart script executed':'see output'; toast('Autostart ran','ok'); }).catch(function(){ toast('Run failed','bad'); }); };
+
+/* ================= processes ================= */
+var procs = [];
+var procSort={key:'mem',dir:-1};
+var PROC_HEADS={pid:'PID',name:'Name',cpu:'CPU',mem:'Memory',disk:'Disk',threads:'Threads',title:'Title'};
+function procCmp(a,b){
+  var k=procSort.key, c=0;
+  if(k==='name'||k==='title') c=String(a[k]||'').toLowerCase().localeCompare(String(b[k]||''));
+  else c=(Number(a[k])||0)-(Number(b[k])||0);
+  if(c!==0) return c*procSort.dir;
+  c=(Number(a.mem)||0)-(Number(b.mem)||0); if(c!==0) return -c;
+  c=(Number(a.cpu)||0)-(Number(b.cpu)||0); if(c!==0) return -c;
+  return (Number(a.pid)||0)-(Number(b.pid)||0);
+}
+function paintProcHead(){
+  var ths=document.querySelectorAll('#proc-tbl th[data-sort]');
+  for(var i=0;i<ths.length;i++){
+    var k=ths[i].getAttribute('data-sort');
+    ths[i].innerHTML=PROC_HEADS[k]+(k===procSort.key?' <span class="arr">'+(procSort.dir<0?'\u25bc':'\u25b2')+'</span>':'');
+  }
+}
+function renderProcs(){
+  var q = ($id('psearch').value||'').toLowerCase(), guiOnly = $id('pgui').checked;
+  var tb=$id('proctbody'); tb.innerHTML=''; var n=0;
+  var rows=[];
+  for (var i=0;i<procs.length;i++){
+    var p=procs[i];
+    if (guiOnly && !p.gui) continue;
+    if (q && String(p.name||'').toLowerCase().indexOf(q)<0 && String(p.title||'').toLowerCase().indexOf(q)<0) continue;
+    rows.push(p);
+  }
+  rows.sort(procCmp);
+  for (i=0;i<rows.length;i++){
+    p=rows[i]; n++;
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td class="num">'+esc(p.pid)+'</td><td>'+esc(p.name||'?')+'</td>'
+      +'<td class="num">'+(p.cpu!=null?Number(p.cpu).toFixed(1)+'%':'--')+'</td>'
+      +'<td class="num">'+fmtSize(p.mem!=null?p.mem:(p.working!=null?p.working:0))+'</td>'
+      +'<td class="num">'+(p.disk!=null?fmtRate(p.disk)+' MB/s':'--')+'</td>'
+      +'<td class="num">'+(p.threads!=null?esc(p.threads):'--')+'</td>'
+      +'<td style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(p.title||'')+'">'+esc(p.title||'')+'</td>';
+    var td=document.createElement('td');
+    var wrap=document.createElement('span'); wrap.className='acts';
+    var bk=document.createElement('button'); bk.type='button'; bk.className='btn xs danger'; bk.innerHTML=ic('trash')+'<span>Kill</span>';
+    (function(pid,pname){ bk.onclick=function(){ if(!confirm('Kill PID '+pid+(pname?' ('+pname+')':'')+'?')) return; fetch('/api/kill?pid='+pid+'&tree=0').then(function(r){return r.json();}).then(function(j){ toast(j.ok?'Killed PID '+pid:(j.error||'failed'), j.ok?'ok':'bad'); refreshProcs(); }); }; })(p.pid,p.name);
+    var bt=document.createElement('button'); bt.type='button'; bt.className='btn xs'; bt.innerHTML=ic('tools')+'<span>Tree</span>';
+    (function(pid){ bt.onclick=function(){ if(confirm('Kill PID '+pid+' with process tree?')) fetch('/api/kill?pid='+pid+'&tree=1').then(function(r){return r.json();}).then(function(j){ toast(j.ok?'Tree killed':(j.error||'failed'), j.ok?'ok':'bad'); refreshProcs(); }); }; })(p.pid);
+    wrap.appendChild(bk); wrap.appendChild(bt); td.appendChild(wrap); tr.appendChild(td); tb.appendChild(tr);
+  }
+  if(!n) tb.innerHTML='<tr><td colspan="8" class="sub">No matching processes.</td></tr>';
+}
+function refreshProcs(){ return jget('/api/procs').then(function(l){ procs=l; renderProcs(); var u=$id('proc-updated'); if(u) u.textContent='updated '+new Date().toTimeString().slice(0,8); }).catch(function(){}); }
+/* ---- freeze toggles: LIVE = auto-poll, FROZEN = intervals skip fetch/render ---- */
+var procFrozen=false, perfFrozen=false;
+function procViewActive(){
+  var tab=$id('tab-proc'), d=$id('monitor-drawer');
+  return !!(tab && tab.classList.contains('on') && d && d.open);
+}
+function onProcShown(){ if(!procFrozen && procViewActive()) refreshProcs(); }
+function paintFreeze(){
+  var pp=$id('proc-live'); if(pp){ pp.textContent=procFrozen?'FROZEN':'LIVE'; pp.className='b '+(procFrozen?'warn':'ok'); }
+  var pf=$id('perf-live'); if(pf){ pf.textContent=perfFrozen?'FROZEN':'LIVE'; pf.className='b '+(perfFrozen?'warn':'ok'); }
+  var ps=$id('sum-state'); if(ps){ ps.textContent=perfFrozen?'FROZEN':'LIVE'; ps.className='b '+(perfFrozen?'warn':'ok'); }
+  var bp=$id('freeze-proc'); if(bp) bp.innerHTML=ic('eye')+'<span>'+(procFrozen?'Unfreeze list':'Freeze list')+'</span>';
+  var bf=$id('freeze-perf'); if(bf) bf.innerHTML=ic('eye')+'<span>'+(perfFrozen?'Unfreeze monitor':'Freeze monitor')+'</span>';
+}
+$id('freeze-proc').onclick=function(){ procFrozen=!procFrozen; paintFreeze(); toast(procFrozen?'Process list frozen':'Process list live','ok'); if(!procFrozen) refreshProcs(); };
+$id('freeze-perf').onclick=function(){ perfFrozen=!perfFrozen; paintFreeze(); toast(perfFrozen?'Monitor frozen':'Monitor live','ok'); if(!perfFrozen) refreshPerf(); };
+paintFreeze();
+$id('psearch').oninput=function(){ renderProcs(); };
+$id('pgui').onchange=function(){ renderProcs(); };
+$id('prefresh').onclick=function(){ refreshProcs(); toast('Process list refreshed'); };
+(function(){
+  var ths=document.querySelectorAll('#proc-tbl th[data-sort]');
+  for(var i=0;i<ths.length;i++)(function(th){
+    th.onclick=function(){
+      var k=th.getAttribute('data-sort');
+      if(procSort.key===k) procSort.dir*=-1;
+      else { procSort.key=k; procSort.dir=(k==='name'||k==='title')?1:-1; }
+      paintProcHead(); renderProcs();
+    };
+  })(ths[i]);
+  paintProcHead();
+})();
+
+/* ================= perf charts ================= */
+var perfHist={fps:[],gpu:[],cpu:[],ram:[]};
+function pushHist(arr,v){ if(v==null||isNaN(v)) return; arr.push(Number(v)); while(arr.length>60) arr.shift(); }
+function drawChart(id,hist,maxV,color){
+  var cv=$id(id); if(!cv||!cv.offsetWidth) return;
+  var dpr=window.devicePixelRatio||1, w=cv.offsetWidth, h=cv.offsetHeight||74;
+  var tw=Math.max(1,Math.round(w*dpr)), th=Math.max(1,Math.round(h*dpr));
+  if(cv.width!==tw||cv.height!==th){ cv.width=tw; cv.height=th; }
+  var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='rgba(148,163,184,.12)'; ctx.lineWidth=1;
+  for(var g=1;g<4;g++){ var yy=h*g/4+.5; ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(w,yy); ctx.stroke(); }
+  if(!hist.length){ return; }
+  var max=maxV!=null?maxV:(Math.max.apply(null,hist)*1.15||1);
+  function X(i){ return hist.length<2 ? w : i/(hist.length-1)*w; }
+  function Y(v){ return h-Math.min(1,v/max)*(h-6)-3; }
+  ctx.beginPath(); ctx.moveTo(X(0),Y(hist[0]));
+  for(var i=1;i<hist.length;i++) ctx.lineTo(X(i),Y(hist[i]));
+  var grd=ctx.createLinearGradient(0,0,0,h); grd.addColorStop(0,color+'4d'); grd.addColorStop(1,color+'05');
+  ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath(); ctx.fillStyle=grd; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(X(0),Y(hist[0]));
+  for(i=1;i<hist.length;i++) ctx.lineTo(X(i),Y(hist[i]));
+  ctx.strokeStyle=color; ctx.lineWidth=1.8; ctx.lineJoin='round'; ctx.stroke();
+}
+function redrawCharts(){
+  drawChart('c-fps',perfHist.fps,null,'#ff9e44');
+  drawChart('c-gpu',perfHist.gpu,100,'#4cd97b');
+  drawChart('c-cpu',perfHist.cpu,100,'#38bdf8');
+  drawChart('c-ram',perfHist.ram,100,'#a78bfa');
+}
+var chartRaf=0;
+window.addEventListener('resize', function(){
+  if(chartRaf) cancelAnimationFrame(chartRaf);
+  chartRaf=requestAnimationFrame(function(){ chartRaf=0; redrawCharts(); });
+});
+if (window.ResizeObserver){
+  var _perfGrid=document.querySelector('.perfgrid');
+  if(_perfGrid) new ResizeObserver(function(){ redrawCharts(); }).observe(_perfGrid);
+}
+function renderPerf(d){
+  if(!d||!d.ready) return;
+  var pu=$id('perf-updated'); if(pu) pu.textContent='updated '+new Date().toTimeString().slice(0,8);
+  var ob=$id('osdbtn');
+  ob.classList.toggle('on', !!d.osd);
+  ob.innerHTML = ic('monitor') + (d.osd?'<span>PC Screen OSD: ON</span>':'<span>PC Screen OSD</span>');
+  var src=d.sources||{};
+  $id('src-rtss').textContent='RTSS: '+(src.rtss?'live':'off'); $id('src-rtss').className='b '+(src.rtss?'ok':'');
+  $id('src-ab').textContent='AB: '+(src.afterburner?'live':'off'); $id('src-ab').className='b '+(src.afterburner?'ok':'');
+  $id('src-nv').textContent='GPU: '+(src.nvidia?'nvidia-smi':(src.afterburner?'Afterburner':'basic')); $id('src-nv').className='b '+((src.nvidia||src.afterburner)?'ok':'warn');
+  $id('launch-rtss').style.display=(src.rtssInstalled&&!src.rtss)?'':'none';
+  $id('launch-ab').style.display=(src.afterburnerInstalled&&!src.afterburner)?'':'none';
+
+  var f=d.fps||{};
+  $id('m-fps').textContent=(f.cur!=null)?Math.round(f.cur)+' FPS':'--';
+  $id('sum-fps').textContent=(f.cur!=null)?Math.round(f.cur)+' FPS':'--';
+  $id('m-ft').textContent=(f.ft!=null)?(Number(f.ft).toFixed(1)+' ms frame'):'';
+  $id('m-fps-api').textContent=[f.api,f.res].filter(Boolean).join(' ')||'--';
+  var fm=[],fs=[];
+  if(f.app)fm.push(f.app);
+  if(f.min!=null)fs.push('min '+Math.round(f.min)); if(f.avg!=null)fs.push('avg '+Math.round(f.avg));
+  if(f.max!=null)fs.push('max '+Math.round(f.max)); if(f.low1!=null)fs.push('1% low '+Math.round(f.low1));
+  if(fs.length)fm.push(fs.join(' | '));
+  $id('m-fps-meta').textContent=fm.join(' \u00b7 ')||(src.rtss?'RTSS active (no 3D frame yet)':'Start RTSS for live FPS');
+  pushHist(perfHist.fps,f.cur); drawChart('c-fps',perfHist.fps,null,'#ff9e44');
+
+  var g=d.gpu||{};
+  $id('m-gpu-name').textContent=String(g.name||'--').replace(/^NVIDIA GeForce /i,'');
+  $id('m-gpu-util').textContent=(g.util!=null)?Math.round(g.util)+'%':'--';
+  $id('sum-gpu').textContent=(g.util!=null)?Math.round(g.util)+'%':'--';
+  $id('m-gpu-temp').textContent=(g.temp!=null)?Math.round(g.temp)+'\u00b0C':'';
+  var gm=[];
+  if(g.clock!=null)gm.push(Math.round(g.clock)+' MHz');
+  if(g.vramUsed!=null&&g.vramTotal!=null)gm.push('VRAM '+(g.vramUsed/1024).toFixed(1)+'/'+(g.vramTotal/1024).toFixed(1)+' GB');
+  if(g.power!=null)gm.push(Math.round(g.power)+' W');
+  $id('m-gpu-meta').textContent=gm.join(' \u00b7 ')||'--';
+  pushHist(perfHist.gpu,g.util); drawChart('c-gpu',perfHist.gpu,100,'#4cd97b');
+
+  var c=d.cpu||{};
+  $id('m-cpu-name').textContent=String(c.name||'CPU').replace(/\(R\)|\(TM\)/g,'').trim();
+  $id('m-cpu-util').textContent=(c.util!=null)?Math.round(c.util)+'%':'--';
+  $id('sum-cpu').textContent=(c.util!=null)?Math.round(c.util)+'%':'--';
+  $id('m-cpu-temp').textContent=(c.temp!=null)?Math.round(c.temp)+'\u00b0C':'';
+  var cm=[];
+  if(c.clock!=null)cm.push(Math.round(c.clock)+' MHz');
+  if(c.cores!=null)cm.push(c.cores+' cores');
+  $id('m-cpu-meta').textContent=cm.join(' \u00b7 ')||'--';
+  pushHist(perfHist.cpu,c.util); drawChart('c-cpu',perfHist.cpu,100,'#38bdf8');
+
+  var r=d.ram||{};
+  var rUsed=(r.used!=null)?r.used:((r.usedMb!=null)?r.usedMb*1048576:null);
+  var rTotal=(r.total!=null)?r.total:((r.totalMb!=null)?r.totalMb*1048576:null);
+  var rPct=(r.pct!=null)?r.pct:((rUsed!=null&&rTotal!=null)?rUsed/rTotal*100:null);
+  $id('m-ram-util').textContent=(rPct!=null)?Math.round(rPct)+'%':'--';
+  $id('sum-ram').textContent=(rPct!=null)?Math.round(rPct)+'%':'--';
+  $id('m-ram-used').textContent=(rUsed!=null)?fmtSize(rUsed):'';
+  $id('m-ram-total').textContent=(rTotal!=null)?'of '+fmtSize(rTotal):'';
+  var rm=[]; if(r.name)rm.push(r.name);
+  $id('m-ram-meta').textContent=rm.join(' \u00b7 ')||'--';
+  pushHist(perfHist.ram,rPct); drawChart('c-ram',perfHist.ram,100,'#a78bfa');
+}
+function refreshPerf(){ return jget('/api/perf').then(renderPerf).catch(function(){}); }
+$id('launch-rtss').onclick=function(){ fetch('/api/monlaunch?app=rtss').then(function(){ setTimeout(refreshPerf,1500); }); };
+$id('launch-ab').onclick=function(){ fetch('/api/monlaunch?app=afterburner').then(function(){ setTimeout(refreshPerf,2000); }); };
+$id('osdbtn').onclick=function(){ var on=$id('osdbtn').classList.contains('on'); fetch('/api/osd?state='+(on?'off':'on')).then(function(r){return r.json();}).then(function(j){ toast('OSD '+(j.osd?'ON':'OFF')); refreshPerf(); }); };
+$id('open-monitor-detail').onclick=function(){
+  var d=$id('monitor-drawer');
+  showTab('proc');
+  if(d) d.open=true;
+  var t=$id('tab-proc');
+  if(t && t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'start'});
+};
+(function(){ var md=$id('monitor-drawer'); if(md) md.addEventListener('toggle', function(){ if(md.open){ redrawCharts(); onProcShown(); } }); })();
+
+/* ================= file explorer ================= */
+var fsCur='', fsClip=null;
+var BOOKMARKS=[['ADMIN','C:\\ADMIN'],['Shows','C:\\ADMIN\\shows'],['Modules','C:\\ADMIN\\modules'],['Uploads','C:\\ADMIN\\uploads'],['Tools','C:\\ADMIN\\tools'],['Media','C:\\ADMIN\\media'],['DuplexSpy','C:\\ADMIN\\duplexspy'],['Keylogger src','C:\\ADMIN\\stealthkeylogger'],['Logs','C:\\ADMIN\\logs']];
+function fsJoin(dir,name){ return (/[\\]$/).test(dir)?dir+name:dir+'\\'+name; }
+function fsRenderRoots(d){
+  var sel=$id('fsroot'); if(sel.options.length) return;
+  for(var i=0;i<(d.drives||[]).length;i++){ var o=document.createElement('option'); o.value=d.drives[i].path; o.textContent=(d.drives[i].label?d.drives[i].label+' ':'')+d.drives[i].path; sel.appendChild(o); }
+  for(i=0;i<(d.places||[]).length;i++){ var p=d.places[i]; var op=document.createElement('option'); op.value=p.path; op.textContent='\u2514 '+p.name; sel.appendChild(op); }
+  var bm=$id('fsbmarks'); bm.innerHTML='';
+  for(i=0;i<BOOKMARKS.length;i++){
+    (function(b){
+      var btn=document.createElement('button'); btn.className='bmk'; btn.setAttribute('data-p',b[1]);
+      btn.innerHTML=ic('folder')+'<span>'+esc(b[0])+'</span>';
+      btn.onclick=function(){ fsGo(b[1]); };
+      bm.appendChild(btn);
+    })(BOOKMARKS[i]);
+  }
+}
+function fsMarkBm(){
+  var chips=document.querySelectorAll('#fsbmarks .bmk');
+  for(var i=0;i<chips.length;i++) chips[i].classList.toggle('on', fsCur===chips[i].getAttribute('data-p'));
+}
+function fsGo(path){ $id('fspath').value=path; $id('fsq').value=''; $id('fssearchres').innerHTML=''; fsLoad(path); }
+$id('fsgo').onclick=function(){ fsGo($id('fspath').value.trim()); };
+$id('fspath').onkeydown=function(e){ if(e.key==='Enter') fsGo(this.value.trim()); };
+$id('fsroot').onchange=function(){ fsGo(this.value); };
+$id('fsgo2').onclick=function(){ var q=$id('fsq').value.trim(); if(!q) return; jget('/api/fs/search?dir='+encodeURIComponent(fsCur)+'&q='+encodeURIComponent(q)).then(function(d){ fsRenderSearch(d,q); }).catch(function(){ toast('Search failed','bad'); }); };
+$id('fsq').onkeydown=function(e){ if(e.key==='Enter') $id('fsgo2').click(); };
+function fsRenderSearch(d,q){
+  var box=$id('fssearchres'); box.innerHTML='';
+  var res=(d&&(d.results||d.items))||[];
+  var head=document.createElement('p'); head.className='sub'; head.style.padding='10px 4px 2px';
+  head.textContent=res.length?(res.length+' result'+(res.length>1?'s':'')+' for \u201c'+q+'\u201d'):'No results.';
+  box.appendChild(head);
+  for(var i=0;i<res.length;i++){
+    (function(r){
+      var row=document.createElement('div'); row.className='frow fsrow';
+      row.innerHTML='<span class="fic'+(r.isDir?' dir':'')+'">'+ic(r.isDir?'folder':'file')+'</span><span class="fn"><b title="'+esc(r.name)+'">'+esc(r.name)+'</b><small title="'+esc(r.path)+'">'+esc(r.path)+'</small></span>';
+      var acts=document.createElement('span'); acts.className='fa fs-acts';
+      var bo=document.createElement('button'); bo.className='btn xs'; bo.innerHTML=ic('open')+'<span>Open path</span>';
+      bo.onclick=function(){ if(r.isDir){ fsGo(r.path); } else { fsPreview(r.path); } };
+      acts.appendChild(bo); row.appendChild(acts); box.appendChild(row);
+    })(res[i]);
+  }
+}
+function extIcon(ext){ ext=(ext||'').toLowerCase();
+  if(['.mp4','.mkv','.avi','.mov','.webm'].indexOf(ext)>=0) return 'play';
+  if(['.mp3','.wav','.flac','.ogg','.m4a','.wma'].indexOf(ext)>=0) return 'vol';
+  if(['.png','.jpg','.jpeg','.gif','.bmp','.webp'].indexOf(ext)>=0) return 'monitor';
+  if(['.zip','.7z','.rar','.gz'].indexOf(ext)>=0) return 'zip';
+  if(['.exe','.dll','.bat','.ps1','.vbs','.msi'].indexOf(ext)>=0) return 'term';
+  return 'file'; }
+function fsLoad(path){
+  var target=(path!=null && String(path).length)?String(path):fsCur;
+  return jget('/api/fs/list?path='+encodeURIComponent(target)).then(function(d){
+    if(!d.ok){ toast(d.error||'Cannot open folder','bad'); $id('fspath').value=fsCur; return; }
+    fsCur=d.path; $id('fspath').value=fsCur; fsMarkBm();
+    var box=$id('fslist'); box.innerHTML=''; $id('fssearchres').innerHTML='';
+    if(d.parent && d.parent!==d.path){
+      var up=document.createElement('div'); up.className='frow fsrow'; up.style.cursor='pointer';
+      up.innerHTML='<span class="fic dir">'+ic('folder')+'</span><span class="fn"><b title="..">..</b><small title="'+esc(d.parent)+'">'+esc(d.parent)+'</small></span>';
+      up.onclick=function(){ fsGo(d.parent); }; box.appendChild(up);
+    }
+    var items=d.items||[];
+    if(!items.length){ var e=document.createElement('p'); e.className='sub'; e.style.padding='12px 4px'; e.textContent='Empty folder.'; box.appendChild(e); }
+    for(var i=0;i<items.length;i++){
+      (function(it){
+        var full=fsJoin(fsCur,it.name);
+        var row=document.createElement('div'); row.className='frow fsrow';
+        row.innerHTML='<span class="fic'+(it.isDir?' dir':'')+'">'+ic(it.isDir?'folder':extIcon(it.ext))+'</span>'
+          +'<span class="fn"><b title="'+esc(it.name)+'">'+esc(it.name)+'</b><small>'+(it.isDir?'folder':fmtSize(it.size)+' \u00b7 '+(it.mod||''))+'</small></span>';
+        row.style.cursor='pointer';
+        row.onclick=function(ev){ if(ev.target.closest('.fa')) return; if(it.isDir) fsGo(full); else fsPreview(full); };
+        var acts=document.createElement('span'); acts.className='fa fs-acts';
+        function ab(icon,label,fn,tip){ var b=document.createElement('button'); b.className='btn xs'; b.innerHTML=ic(icon)+(label?'<span>'+label+'</span>':''); b.title=tip||''; b.onclick=function(ev){ ev.stopPropagation(); fn(); }; return b; }
+        if(it.isDir){
+          acts.appendChild(ab('open','Open PC',function(){ fetch('/api/fs/open?path='+encodeURIComponent(full)); }));
+          acts.appendChild(ab('copy','Copy',function(){ setClip(full,false); }));
+        } else {
+          acts.appendChild(ab('eye','Preview',function(){ fsPreview(full); }));
+          acts.appendChild(ab('dl','DL',function(){ location.href='/api/fs/download?path='+encodeURIComponent(full); },'Download'));
+          var ext=(it.ext||'').toLowerCase();
+          if(['.txt','.md','.ps1','.cs','.html','.json','.log','.ini','.bat','.vbs','.cfg','.xml','.yml'].indexOf(ext)>=0)
+            acts.appendChild(ab('edit','Edit',function(){ fsEdit(full); }));
+        }
+        acts.appendChild(ab('cut','Cut',function(){ setClip(full,true); },'Cut \u2014 move into current folder'));
+        row.appendChild(acts); box.appendChild(row);
+      })(items[i]);
+    }
+  }).catch(function(){ toast('File list failed','bad'); });
+}
+function setClip(path,move){ fsClip={path:path,move:!!move}; var bar=$id('fsclipbar'); bar.style.display='inline';
+  bar.innerHTML=(move?'Cut':'Copy')+' <code class="mono">'+esc(path)+'</code> ';
+  var pb=document.createElement('button'); pb.className='btn xs acc'; pb.innerHTML=ic('paste')+'<span>Paste here</span>';
+  pb.onclick=function(){ fetch((move?'/api/fs/move':'/api/fs/copy')+'?from='+encodeURIComponent(fsClip.path)+'&to='+encodeURIComponent(fsCur),{method:'POST',credentials:'same-origin',headers:csrfHeaders()}).then(function(r){ if(r.status===401) pgClearAuth(); return r.json(); }).then(function(j){ toast(j.ok?('Pasted'+(move?' (moved)':' (copied)')):(j.error||'failed'), j.ok?'ok':'bad'); fsLoad(); }); };
+  bar.appendChild(pb); }
+$id('fsmkdir').onclick=function(){ var n=prompt('Folder name?'); if(!n) return; fetch('/api/fs/mkdir?path='+encodeURIComponent(fsJoin(fsCur,n)),{method:'POST',credentials:'same-origin',headers:csrfHeaders()}).then(function(r){ if(r.status===401) pgClearAuth(); return r.json(); }).then(function(j){ if(!j.ok) toast(j.error||'mkdir failed','bad'); else fsLoad(); }); };
+$id('fsnewfile').onclick=function(){ var n=prompt('File name?'); if(!n) return; post('/api/fs/write',{path:fsJoin(fsCur,n),text:''}).then(function(j){ if(!j.ok) toast(j.error||'create failed','bad'); else fsLoad(); }); };
+$id('fsuppick').onclick=function(){ $id('fsupinput').click(); };
+$id('fsupinput').onchange=function(){ uploadFs(this.files); this.value=''; };
+function uploadFs(files){ for(var i=0;i<files.length;i++){ (function(file){ var xhr=new XMLHttpRequest();
+    xhr.open('POST','/api/fs/upload?dir='+encodeURIComponent(fsCur)+'&name='+encodeURIComponent(file.name));
+    xhr.onload=function(){ toast((xhr.status<300?'Uploaded ':'Upload failed: ')+file.name, xhr.status<300?'ok':'bad'); };
+    xhr.send(file); })(files[i]); } setTimeout(fsLoad,700); }
+
+/* ================= preview modal ================= */
+var fsEditPath='';
+function openModal(title){ $id('modaltitle').textContent=title; $id('msave').style.display='none'; fsEditPath=''; $id('modalbody').innerHTML=''; $id('modal').classList.add('on'); }
+$id('mclose').onclick=function(){ $id('modal').classList.remove('on'); };
+$id('modal').onclick=function(e){ if(e.target===this) this.classList.remove('on'); };
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') $id('modal').classList.remove('on'); });
+var TEXT_EXT=['.txt','.md','.ps1','.cs','.html','.json','.log','.ini','.bat','.vbs','.cfg','.xml','.yml'];
+function fsPreview(full){
+  var ext=(full.match(/\.[^.]+$/)||[''])[0].toLowerCase(), name=full.split('\\').pop();
+  if(['.png','.jpg','.jpeg','.gif','.bmp','.webp'].indexOf(ext)>=0){ openModal(name); $id('modalbody').innerHTML='<img src="/api/fs/download?path='+encodeURIComponent(full)+'" alt="'+esc(name)+'">'; return; }
+  if(['.mp4','.mkv','.mov','.webm','.avi'].indexOf(ext)>=0){ openModal(name); $id('modalbody').innerHTML='<video controls src="/api/fs/download?path='+encodeURIComponent(full)+'"></video>'; return; }
+  if(['.mp3','.wav','.flac','.ogg','.m4a','.wma'].indexOf(ext)>=0){ openModal(name); $id('modalbody').innerHTML='<audio controls src="/api/fs/download?path='+encodeURIComponent(full)+'"></audio>'; return; }
+  if(TEXT_EXT.indexOf(ext)>=0){ fetchTextPreview(full,name); return; }
+  toast('No preview for '+name+' \u2014 downloading'); location.href='/api/fs/download?path='+encodeURIComponent(full);
+}
+function fetchTextPreview(full,name){
+  openModal(name);
+  fetch('/api/fs/preview?path='+encodeURIComponent(full)).then(function(r){ return r.text(); }).then(function(txt){
+    var ta=document.createElement('textarea'); ta.id='modaltext'; ta.value=txt; ta.spellcheck=false;
+    $id('modalbody').appendChild(ta); fsEditPath=full; $id('msave').style.display='inline-flex';
+  }).catch(function(){ toast('Preview failed','bad'); });
+}
+function fsEdit(full){ fetchTextPreview(full, full.split('\\').pop()); }
+$id('msave').onclick=function(){ if(!fsEditPath) return; post('/api/fs/write',{path:fsEditPath,text:$id('modaltext').value}).then(function(j){ toast(j.ok?('Saved '+fsEditPath):(j.error||'save failed'), j.ok?'ok':'bad'); }); };
+
+/* token viewer */
+$id('pm-token').onclick=function(){ openModal('portal-token.txt'); fetch('/api/fs/preview?path='+encodeURIComponent('C:\\ADMIN\\logs\\portal-token.txt')).then(function(r){return r.text();}).then(function(t){ var ta=document.createElement('textarea'); ta.id='modaltext'; ta.value=t; $id('modalbody').appendChild(ta); }).catch(function(){ toast('Token read failed','bad'); }); };
+
+/* ================= LAN remote control (relay on :8080) ================= */
+var RC_PORT = 8080;
+var RC_BASE = (location.protocol === 'https:' ? 'https://' : 'http://') + location.hostname + ':' + RC_PORT;
+var rcLoaded = false, rcProbing = false, rcOnline = false, rcStarting = false, rcTimer = null, rcAutoTried = false;
+var rcFrameLoaded = false, rcFrameLoadTimer = null, rcLastProbeAt = 0, rcFrameLoadedAt = 0, rcRelayDropped = false;
+var actualHasFrame = false, actualError = false, actualFirstAt = 0, actualRetryTimer = null;
+var actualLastFrameAt = 0, actualFrameCount = 0, actualFrameTimes = [];
+var actualReader = null, actualNativeMode = false, actualStale = false, actualObjectUrl = '';
+var ACTUAL_STALE_MS = 3500;
+
+/* Viewer state row + overlay. The default path parses the same MJPEG endpoint
+   with fetch/ReadableStream so per-frame timestamps are real; a native <img>
+   multipart fallback is kept for browsers without stream support (freshness
+   is explicitly labelled unverified there). */
+var viewerState = 'connecting';
+function viewerSet(state, label, overlayTitle, overlayMsg, canRetry, overlayMode){
+  viewerState = state;
+  var st = $id('rc-view-state');
+  if (st){
+    st.textContent = rcMode === 'both' ? 'Both sessions · use either pane independently' : label;
+    st.className = state === 'stale' ? 'st-warn' : (state === 'error' || state === 'offline' ? 'st-bad' : (state === 'streaming' || state === 'online' ? 'st-ok' : ''));
+  }
+  var ov = $id('rc-overlay');
+  if (ov){
+    var show = !!overlayTitle;
+    ov.classList.toggle('on', show);
+    ov.classList.toggle('banner', show && overlayMode === 'banner');
+    ov.classList.toggle('err', show && overlayMode === 'banner' && state === 'error');
+    ov.setAttribute('aria-hidden', show ? 'false' : 'true');
+    if (show){
+      $id('rc-overlay-title').textContent = overlayTitle;
+      $id('rc-overlay-msg').textContent = overlayMsg || '';
+    }
+  }
+  var rb = $id('rc-retry');
+  if (rb) rb.style.display = canRetry ? 'inline-flex' : 'none';
+  updateViewerStatusRow();
+}
+function viewerSetAge(text){ var a = $id('rc-view-age'); if (a) a.textContent = text || ''; }
+function fmtClock(ms){ if (!ms) return '\u2014'; try { return new Date(ms).toLocaleTimeString(); } catch(e){ return '\u2014'; } }
+function setStat(id, text, cls){ var el = $id(id); if (!el) return; el.textContent = text; if (cls != null) el.className = cls; }
+function actualFps(){
+  var now = Date.now(), h = actualFrameTimes;
+  while (h.length && now - h[0] > 2000) h.shift();
+  if (h.length < 2) return 0;
+  var span = (h[h.length-1] - h[0]) / 1000;
+  return span > 0 ? (h.length - 1) / span : 0;
+}
+function updateViewerStatusRow(){
+  var isRdp = rcMode === 'rdp';
+  var isBoth = rcMode === 'both';
+  setStat('rc-st-session', isBoth ? 'Session 1 + Virtual Desktop' : (isRdp ? 'Virtual Desktop (RDP)' : 'Actual Screen (Session 1)'), '');
+  setStat('rc-st-preset', (actPreset.name === 'game' ? 'Gaming' : 'Readability') + ' \u00b7 ' + actPreset.fps + ' FPS requested', '');
+  setStat('rc-st-interact', actInteract ? 'ON' : 'OFF', actInteract ? 'ok' : 'warn');
+  if (portalReachable === false){
+    setStat('rc-st-link', 'portal offline', 'bad');
+    setStat('rc-st-frame', isRdp ? '\u2014' : (actualLastFrameAt ? fmtClock(actualLastFrameAt) : '\u2014'), 'mono');
+    return;
+  }
+  if (isBoth){
+    var a = actualError ? 'Live disconnected' : (actualStale ? 'Live stale' : (actualHasFrame ? 'Live streaming' : 'Live connecting'));
+    var r = !rcOnline ? (rcStarting ? 'RDP starting' : 'RDP offline') : (rcFrameLoaded ? 'RDP connected' : 'RDP loading');
+    setStat('rc-st-link', a + ' · ' + r, actualError || actualStale || !rcOnline ? 'warn' : 'ok');
+    setStat('rc-st-frame', (actualLastFrameAt ? 'Live ' + fmtClock(actualLastFrameAt) : 'Live —') + (rcLastProbeAt ? ' · RDP ' + fmtClock(rcLastProbeAt) : ''), 'mono');
+    return;
+  }
+  if (isRdp){
+    var link, cls;
+    if (!rcOnline){
+      if (rcStarting){ link = 'starting relay'; cls = 'warn'; }
+      else if (rcLastProbeAt){ link = 'relay offline'; cls = 'bad'; }
+      else { link = 'checking relay'; cls = 'warn'; }
+    }
+    else if (rcFrameLoaded){ link = 'relay view loaded'; cls = 'ok'; }
+    else { link = 'relay online \u00b7 view loading'; cls = 'warn'; }
+    setStat('rc-st-link', link, cls);
+    setStat('rc-st-frame', rcFrameLoaded && rcFrameLoadedAt ? fmtClock(rcFrameLoadedAt) : (rcLastProbeAt ? 'heartbeat ' + fmtClock(rcLastProbeAt) : '\u2014'), 'mono');
+    return;
+  }
+  var ltext, lcls;
+  if (actualError){ ltext = 'disconnected'; lcls = 'bad'; }
+  else if (actualStale){ ltext = 'stale'; lcls = 'warn'; }
+  else if (actualHasFrame){
+    if (actualNativeMode){ ltext = 'streaming (unverified)'; lcls = 'warn'; }
+    else { var f = actualFps(); ltext = 'streaming' + (f > 0 ? ' \u00b7 ' + f.toFixed(1) + ' fps' : ''); lcls = 'ok'; }
+  } else { ltext = 'connecting'; lcls = 'warn'; }
+  setStat('rc-st-link', ltext, lcls);
+  setStat('rc-st-frame', actualLastFrameAt ? fmtClock(actualLastFrameAt) : '\u2014', 'mono');
+}
+
+function applyActualViewerState(){
+  var last = fmtClock(actualLastFrameAt);
+  var hasLast = actualLastFrameAt > 0;
+  if (portalReachable === false){
+    viewerSet('offline', 'Actual Screen \u00b7 portal offline', 'Portal unreachable', 'Lost contact with the portal server at ' + location.host + '. Retrying automatically.', false, hasLast ? 'banner' : 'cover');
+    viewerSetAge(hasLast ? 'last frame ' + last : '');
+    return;
+  }
+  if (actualError){
+    var emsg = hasLast
+      ? ('Last successful frame ' + last + '. The MJPEG connection to /api/screen/stream.jpg stopped or was refused. Press Retry stream to reconnect.')
+      : 'The MJPEG connection to /api/screen/stream.jpg was refused or stopped before a frame arrived. Press Retry stream to reconnect.';
+    viewerSet('error', 'Actual Screen \u00b7 disconnected', 'Screen stream disconnected', emsg, true, hasLast ? 'banner' : 'cover');
+    viewerSetAge(hasLast ? 'last frame ' + last + ' \u00b7 disconnected' : '');
+    return;
+  }
+  if (actualStale){
+    var staleS = Math.max(1, Math.round((Date.now() - actualLastFrameAt) / 1000));
+    viewerSet('stale', 'Actual Screen \u00b7 STALE', 'Feed stale \u2014 last frame ' + last,
+      'No new frame for ' + staleS + ' s. The last frame stays visible above; press Retry stream to reconnect.', true, 'banner');
+    viewerSetAge('last frame ' + last + ' \u00b7 stale for ' + staleS + ' s');
+    return;
+  }
+  if (actualHasFrame){
+    viewerSet('streaming', 'Actual Screen \u00b7 streaming', '', '', false);
+    if (actualNativeMode){
+      viewerSetAge('last frame ' + last + ' \u00b7 freshness unverified (native MJPEG fallback)');
+    } else {
+      var fps = actualFps();
+      viewerSetAge('last frame ' + last + (fps > 0 ? ' \u00b7 ' + fps.toFixed(1) + ' fps measured' : '') + ' \u00b7 ' + actualFrameCount + ' frame' + (actualFrameCount === 1 ? '' : 's'));
+    }
+    return;
+  }
+  viewerSet('connecting', 'Actual Screen \u00b7 connecting\u2026',
+    hasLast ? 'Reconnecting to live screen\u2026' : 'Connecting to live screen\u2026',
+    hasLast ? 'Waiting for the next frame from Session 1. The last frame stays visible until new frames arrive.' : 'Waiting for the first frame from Session 1.',
+    false, hasLast ? 'banner' : 'cover');
+  viewerSetAge(hasLast ? 'last frame ' + last + ' \u00b7 reconnecting\u2026' : '');
+}
+function mjpegReaderSupported(){
+  return typeof window.fetch === 'function' && typeof window.ReadableStream === 'function' &&
+    typeof window.AbortController === 'function' && typeof window.TextDecoder === 'function' &&
+    typeof window.Blob === 'function' && typeof window.URL !== 'undefined' && typeof URL.createObjectURL === 'function';
+}
+function actualAbortReader(){
+  if (actualReader){ try { actualReader.ctrl.abort(); } catch(e){} actualReader = null; }
+}
+function actualMarkError(){
+  actualError = true; actualStale = false;
+  if (actualRetryTimer){ clearTimeout(actualRetryTimer); actualRetryTimer = null; }
+  if (rcHasActual()) applyActualViewerState();
+}
+function onActualJpeg(token, jpeg){
+  if (actualReader !== token) return;
+  var now = Date.now();
+  var first = !actualHasFrame;
+  var wasStale = actualStale || viewerState === 'stale';
+  if (!actualFirstAt) actualFirstAt = now;
+  actualHasFrame = true; actualError = false; actualStale = false;
+  actualLastFrameAt = now; actualFrameCount++;
+  actualFrameTimes.push(now);
+  while (actualFrameTimes.length && now - actualFrameTimes[0] > 2000) actualFrameTimes.shift();
+  if (actualRetryTimer){ clearTimeout(actualRetryTimer); actualRetryTimer = null; }
+  var url = null;
+  try { url = URL.createObjectURL(new Blob([jpeg], {type:'image/jpeg'})); } catch(e){ actualMarkError(); return; }
+  var prev = actualObjectUrl; actualObjectUrl = url;
+  var img = $id('rc-actual-img');
+  if (img) img.src = url;
+  if (prev){
+    setTimeout(function(){
+      if (actualObjectUrl !== prev){ try { URL.revokeObjectURL(prev); } catch(e){} }
+    }, 1500);
+  }
+  if (rcHasActual() && (first || wasStale)) applyActualViewerState();
+}
+function actualStartReader(){
+  var ctrl = new AbortController();
+  var token = {ctrl: ctrl};
+  actualReader = token;
+  var streamUrl = '/api/screen/stream.jpg?fps=' + actPreset.fps + '&q=' + actPreset.q + '&_=' + Date.now();
+  fetch(streamUrl, {cache:'no-store', signal: ctrl.signal}).then(function(res){
+    if (actualReader !== token) return;
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.body || typeof res.body.getReader !== 'function') throw new Error('ReadableStream unavailable');
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder('latin1');
+    var buf = new Uint8Array(0);
+    function append(chunk){
+      if (!chunk || !chunk.length) return;
+      var nb = new Uint8Array(buf.length + chunk.length);
+      nb.set(buf); nb.set(chunk, buf.length); buf = nb;
+    }
+    function headerEnd(b){
+      for (var i = 0; i + 3 < b.length; i++){
+        if (b[i] === 13 && b[i+1] === 10 && b[i+2] === 13 && b[i+3] === 10) return i;
+      }
+      return -1;
+    }
+    function drain(){
+      while (actualReader === token){
+        var he = headerEnd(buf);
+        if (he < 0){
+          if (buf.length > 65536) throw new Error('Invalid MJPEG frame header');
+          return;
+        }
+        var header = decoder.decode(buf.subarray(0, he));
+        var m = /Content-Length:\s*(\d+)/i.exec(header);
+        if (!m) throw new Error('MJPEG frame length missing');
+        var len = parseInt(m[1], 10);
+        if (!(len > 0) || len > 4 * 1024 * 1024) throw new Error('Invalid MJPEG frame length');
+        var start = he + 4;
+        if (buf.length < start + len) return;
+        var jpeg = buf.slice(start, start + len);
+        var rest = buf.subarray(start + len);
+        var skip = 0;
+        while (skip < rest.length && skip < 2 && (rest[skip] === 13 || rest[skip] === 10)) skip++;
+        buf = rest.slice(skip);
+        onActualJpeg(token, jpeg);
+        if (buf.length === 0) return;
+      }
+    }
+    function pump(){
+      return reader.read().then(function(step){
+        if (actualReader !== token) return;
+        if (step.done) throw new Error('Screen stream ended');
+        append(step.value);
+        drain();
+        if (actualReader !== token) return;
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(function(err){
+    if (actualReader !== token || ctrl.signal.aborted) return;
+    actualReader = null;
+    actualMarkError();
+  });
+}
+function actualStartNativeStream(){
+  actualNativeMode = true;
+  var img = $id('rc-actual-img');
+  if (img) img.src = '/api/screen/stream.jpg?fps=' + actPreset.fps + '&q=' + actPreset.q + '&_=' + Date.now();
+}
+function actualStartStream(){
+  actualAbortReader();
+  if (actualRetryTimer){ clearTimeout(actualRetryTimer); actualRetryTimer = null; }
+  actualFirstAt = 0; actualHasFrame = false; actualError = false; actualStale = false;
+  actualFrameCount = 0; actualFrameTimes = []; actualNativeMode = false;
+  if (rcHasActual()) applyActualViewerState();
+  actualRetryTimer = setTimeout(function(){
+    if (rcHasActual() && !actualHasFrame && portalReachable !== false && !actualError){
+      actualAbortReader();
+      actualMarkError();
+    }
+  }, 10000);
+  if (mjpegReaderSupported()) actualStartReader();
+  else actualStartNativeStream();
+}
+function viewerPortalChanged(up){
+  if (up){
+    if (rcHasActual()) actualStartStream();
+    else rcProbe();
+  } else if (rcHasActual()){
+    applyActualViewerState();
+  }
+}
+(function(){
+  var img = $id('rc-actual-img');
+  if (img){
+    img.addEventListener('load', function(){
+      if (!actualNativeMode || !img.getAttribute('src')) return;
+      var now = Date.now();
+      if (!actualFirstAt) actualFirstAt = now;
+      actualHasFrame = true; actualError = false; actualLastFrameAt = now; actualFrameCount = 1;
+      if (actualRetryTimer){ clearTimeout(actualRetryTimer); actualRetryTimer = null; }
+      if (rcHasActual()) applyActualViewerState();
+    });
+    img.addEventListener('error', function(){
+      if (!img.getAttribute('src')) return;
+      if (actualReader){ actualAbortReader(); actualMarkError(); return; }
+      if (!actualNativeMode) return;
+      actualHasFrame = false; actualError = true;
+      if (actualRetryTimer){ clearTimeout(actualRetryTimer); actualRetryTimer = null; }
+      if (rcHasActual()) applyActualViewerState();
+    });
+  }
+  var cf = $id('rc-frame');
+  if (cf) cf.addEventListener('load', function(){
+    if (!rcHasRdp()) return;
+    rcFrameLoaded = true; rcFrameLoadedAt = Date.now();
+    if (rcFrameLoadTimer){ clearTimeout(rcFrameLoadTimer); rcFrameLoadTimer = null; }
+    rcShowCover(false);
+    viewerSet('online', 'Virtual Desktop \u00b7 view loaded', '', '', false);
+    viewerSetAge('relay view loaded ' + fmtClock(rcFrameLoadedAt));
+  });
+})();
+
+(function(){
+  function applyRdpRes(w, h){
+    var f = $id('rc-frame'), wrap = $id('rc-rdp-wrap');
+    if (!f || !wrap) return;
+    if (!w || !h){
+      f.style.width = '';
+      f.style.height = '';
+      wrap.style.overflow = 'hidden';
+    } else {
+      f.style.width = w + 'px';
+      f.style.height = h + 'px';
+      wrap.style.overflow = 'auto';
+    }
+  }
+  var sel = $id('rc-res'), cust = $id('rc-res-custom'), rw = $id('rc-res-w'), rh = $id('rc-res-h'), ap = $id('rc-res-apply');
+  if (sel){
+    sel.onchange = function(){
+      var v = sel.value;
+      if (v === 'custom'){
+        if (cust) cust.style.display = 'inline-flex';
+        return;
+      }
+      if (cust) cust.style.display = 'none';
+      if (v === 'fit'){ applyRdpRes(0, 0); return; }
+      var parts = v.split('x');
+      if (parts.length === 2) applyRdpRes(parseInt(parts[0], 10), parseInt(parts[1], 10));
+    };
+  }
+  if (ap){
+    ap.onclick = function(){
+      var w = Math.max(320, Math.min(3840, parseInt(rw && rw.value || '1280', 10) || 1280));
+      var h = Math.max(240, Math.min(2160, parseInt(rh && rh.value || '720', 10) || 720));
+      if (rw) rw.value = w;
+      if (rh) rh.value = h;
+      applyRdpRes(w, h);
+      toast('Remote Desktop size: ' + w + '×' + h, 'ok');
+    };
+  }
+})();
+
+function rcSetPill(ok, text){
+  if (ok) rcLastProbeAt = Date.now();
+  var dot = $id('rc-dot');
+  dot.style.background = ok ? 'var(--ok)' : 'var(--dim)';
+  dot.style.animation = ok ? 'pulse 2.4s infinite' : 'none';
+  $id('rc-stat').textContent = text;
+  $id('rc-start').disabled = ok || rcStarting;
+  if (rcHasRdp()){
+    viewerSet(ok ? 'streaming' : (rcStarting ? 'connecting' : 'offline'), 'Virtual Desktop \u00b7 ' + text, '', '', false);
+    viewerSetAge(ok ? 'relay heartbeat ' + fmtClock(rcLastProbeAt) : '');
+  }
+}
+function rcShowCover(show, html){
+  $id('rc-cover').style.display = show ? 'flex' : 'none';
+  if (html) $id('rc-msg').innerHTML = html;
+}
+function rcLoadFrame(force){
+  if (!rcOnline) return;
+  rcShowCover(false);
+  if (force || !rcLoaded){
+    rcLoaded = true; rcFrameLoaded = false;
+    updateViewerStatusRow();
+    if (rcFrameLoadTimer){ clearTimeout(rcFrameLoadTimer); rcFrameLoadTimer = null; }
+    var f = $id('rc-frame');
+    if (force) f.src = RC_BASE + '/?r=' + Date.now();
+    else if (!f.getAttribute('src')) f.src = RC_BASE + '/';
+    rcFrameLoadTimer = setTimeout(function(){
+      if (rcHasRdp() && rcOnline && !rcFrameLoaded){
+        rcShowCover(true, 'Relay is answering at <code class="mono">' + esc(RC_BASE) + '/</code> but the view did not finish loading. Press <b>Reload view</b> or check <code class="mono">C:\\ADMIN\\logs\\rc-relay.log</code>.');
+        viewerSet('error', 'Virtual Desktop \u00b7 view not loaded', '', '', false);
+      }
+    }, 12000);
+  }
+}
+function rcProbe(){
+  if (!rcHasRdp() || rcProbing) return Promise.resolve();
+  rcProbing = true;
+  var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var to = ctl ? setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 1500) : null;
+  return fetch(RC_BASE + '/health', {cache:'no-store', signal: ctl ? ctl.signal : undefined})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (!j || !j.ok) throw new Error('bad health');
+      rcOnline = true;
+      var n = j.operators || 0;
+      var tail = (j.guacd ? '' : ' \u00b7 guacd offline') + (j.rdpwrap_installed ? '' : ' \u00b7 rdpwrap not loaded');
+      if (rcHasRdp()){
+        rcSetPill(true, 'relay online \u00b7 ' + n + ' operator' + (n === 1 ? '' : 's') + tail);
+        if (rcRelayDropped){ rcRelayDropped = false; rcLoadFrame(true); }
+        else rcLoadFrame(false);
+      }
+    })
+    .catch(function(){
+      rcOnline = false;
+      if (!rcHasRdp()) return;
+      rcSetPill(false, 'relay offline');
+      if (!rcLoaded) rcShowCover(true, 'Relay is not answering at <code class="mono">' + esc(RC_BASE) + '/</code>. Press <b>Start relay</b> (or run <code class="mono">python server.py</code> on this machine) and the remote console loads here automatically.');
+      else if (rcFrameLoaded){
+        rcRelayDropped = true;
+        viewerSet('stale', 'Virtual Desktop \u00b7 DISCONNECTED', 'Relay offline \u2014 last view ' + fmtClock(rcFrameLoadedAt),
+          'The relay at ' + esc(RC_BASE) + ' stopped answering. The last view stays visible above; press Retry stream once the relay is back.', true, 'banner');
+        viewerSetAge('last view ' + fmtClock(rcFrameLoadedAt) + ' \u00b7 relay offline');
+      } else {
+        viewerSet('error', 'Virtual Desktop \u00b7 view not loaded', '', '', false);
+      }
+    })
+    .then(function(){ rcProbing = false; if (to) clearTimeout(to); });
+}
+function rcStartRelay(auto){
+  if (rcStarting || rcOnline) return;
+  rcStarting = true;
+  rcSetPill(false, 'starting relay\u2026');
+  post('/api/run', {mode:'prog', prog:'pythonw.exe', args:'C:\\ADMIN\\rc\\server.py', wd:'C:\\ADMIN\\rc'})
+    .then(function(j){
+      if (!j || !j.ok) throw new Error((j && j.error) || 'launch failed');
+      rcStarting = false;
+      if (!auto) toast('Relay starting (pid ' + j.pid + ')', 'ok');
+      setTimeout(function(){ rcProbe(); }, 1200);
+      setTimeout(function(){
+        rcProbe().then(function(){
+          if (rcHasRdp() && !rcOnline) rcShowCover(true, 'Relay was launched (pid ' + j.pid + ') but is not answering at <code class="mono">' + esc(RC_BASE) + '/</code> yet. Check <code class="mono">C:\\ADMIN\\logs\\rc-relay.log</code> &mdash; usually another relay already holds port 8080/443, or Windows Firewall is blocking the port.');
+        });
+      }, 3500);
+    })
+    .catch(function(e){
+      rcStarting = false;
+      rcSetPill(false, 'relay offline');
+      toast('Could not start relay: ' + e.message, 'bad');
+    });
+}
+var rcMode = 'actual', actInteract = true, actPreset = {name:'read', fps:12, q:92};
+function rcHasActual(){ return rcMode === 'actual' || rcMode === 'both'; }
+function rcHasRdp(){ return rcMode === 'rdp' || rcMode === 'both'; }
+function setActPreset(name){
+  actPreset = (name === 'game') ? {name:'game', fps:30, q:45} : {name:'read', fps:12, q:92};
+  $id('act-mode-read').className = 'btn xs' + (name === 'read' ? ' acc' : '');
+  $id('act-mode-game').className = 'btn xs' + (name === 'game' ? ' acc' : '');
+  updateViewerStatusRow();
+  if (rcHasActual()) actualStartStream();
+}
+$id('act-mode-read').onclick = function(){ setActPreset('read'); };
+$id('act-mode-game').onclick = function(){ setActPreset('game'); };
+function setRcMode(m){
+  rcMode = m;
+  var isAct = (m === 'actual');
+  var isRdp = (m === 'rdp');
+  var isBoth = (m === 'both');
+  var hasAct = isAct || isBoth;
+  var hasRdp = isRdp || isBoth;
+  $id('rc-stage').classList.toggle('both', isBoth);
+  $id('rc-mode-actual').className = 'btn xs' + (isAct ? ' acc' : '');
+  $id('rc-mode-rdp').className = 'btn xs' + (isRdp ? ' acc' : '');
+  $id('rc-mode-both').className = 'btn xs' + (isBoth ? ' acc' : '');
+  $id('rc-both-note').style.display = isBoth ? 'inline' : 'none';
+  $id('rc-actual-wrap').style.display = hasAct ? 'flex' : 'none';
+  $id('rc-act-btns').style.display = hasAct ? 'flex' : 'none';
+  $id('rc-act-bar').style.display = hasAct ? 'flex' : 'none';
+  $id('rc-rdp-wrap').style.display = hasRdp ? 'block' : 'none';
+  $id('rc-rdp-btns').style.display = hasRdp ? 'flex' : 'none';
+  $id('rc-rdp-pill').style.display = hasRdp ? 'inline-flex' : 'none';
+  $id('rc-rdp-desc').style.display = hasRdp ? 'block' : 'none';
+  var resSelect = $id('rc-res');
+  if (resSelect){
+    resSelect.disabled = isBoth;
+    if (isBoth){
+      resSelect.value = 'fit';
+      $id('rc-res-custom').style.display = 'none';
+      $id('rc-frame').style.width = '';
+      $id('rc-frame').style.height = '';
+      $id('rc-rdp-wrap').style.overflow = 'hidden';
+    }
+  }
+  syncHdrH();
+  updateViewerStatusRow();
+  if (hasAct){
+    actualStartStream();
+  } else {
+    /* Stop the hidden capture reader when the Actual Screen pane is disabled. */
+    actualAbortReader();
+    if (actualRetryTimer){ clearTimeout(actualRetryTimer); actualRetryTimer = null; }
+    fetch('/api/releaseall').catch(function(){});
+  }
+  if (!hasRdp){
+    /* Navigating away from the RDP pane closes its browser tunnel and releases held input. */
+    var frame = $id('rc-frame');
+    if (rcLoaded && frame) frame.src = 'about:blank';
+    rcLoaded = false; rcFrameLoaded = false; rcRelayDropped = false;
+    if (rcFrameLoadTimer){ clearTimeout(rcFrameLoadTimer); rcFrameLoadTimer = null; }
+    return;
+  }
+  actualError = false; actualStale = false;
+  viewerSet('connecting', isBoth ? 'Both sessions \u00b7 checking Virtual Desktop relay\u2026' : 'Virtual Desktop \u00b7 checking relay\u2026', '', '', false);
+  if (!rcFrameLoaded) rcShowCover(true, 'Checking relay\u2026');
+  if (!rcTimer) rcTimer = setInterval(rcProbe, 3000);
+  rcProbe();
+  if (!rcAutoTried){
+    rcAutoTried = true;
+    setTimeout(function(){ if (rcHasRdp() && !rcOnline && !rcStarting) rcStartRelay(true); }, 1500);
+  }
+}
+$id('rc-mode-actual').onclick = function(){ setRcMode('actual'); };
+$id('rc-mode-rdp').onclick = function(){ setRcMode('rdp'); };
+$id('rc-mode-both').onclick = function(){ setRcMode('both'); };
+$id('act-interact').onclick = function(){
+  actInteract = !actInteract;
+  this.textContent = 'Interactive: ' + (actInteract ? 'ON' : 'OFF');
+  this.className = 'btn xs' + (actInteract ? ' acc' : '');
+  updateViewerStatusRow();
+};
+$id('act-release').onclick = function(){ fetch('/api/releaseall').then(function(){ toast('Keys released'); }); };
+$id('act-full').onclick = function(){
+  var el = $id('rc-actual-wrap');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen();
+};
+$id('act-pop').onclick = function(){
+  var pop = window.open('', 'PlaygroundLiveScreen', 'popup,width=1100,height=700,resizable=yes,scrollbars=no');
+  if (!pop){ toast('Allow pop-ups to detach the Live screen', 'bad'); return; }
+  var stream = location.origin + '/api/screen/stream.jpg?fps=' + encodeURIComponent(actPreset.fps) + '&q=' + encodeURIComponent(actPreset.q) + '&_=' + Date.now();
+  pop.document.open();
+  pop.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live Screen · Session 1</title><style>html,body{margin:0;width:100%;height:100%;background:#080b12;color:#e5e7eb;font:14px Segoe UI,Arial,sans-serif}body{display:flex;flex-direction:column}.bar{padding:9px 12px;background:#111827;border-bottom:1px solid #273244}.screen{flex:1;min-height:0;display:grid;place-items:center}img{max-width:100%;max-height:100%;object-fit:contain}button{float:right;color:#e5e7eb;background:#1f2937;border:1px solid #374151;border-radius:6px;padding:4px 10px;cursor:pointer}</style></head><body><div class="bar">Live Screen · Session 1 <button onclick="window.close()">Close</button></div><div class="screen"><img alt="Live Screen · Session 1"></div><script>document.querySelector("img").src=' + JSON.stringify(stream) + '<\/script></body></html>');
+  pop.document.close();
+  pop.focus();
+};
+$id('act-snap').onclick = function(){
+  var img = $id('rc-actual-img');
+  if (!img || !img.naturalWidth || !img.naturalHeight){
+    toast('No frame to snapshot yet', 'bad');
+    return;
+  }
+  try {
+    var cv = document.createElement('canvas');
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(function(blob){
+      if (!blob){ toast('Snapshot failed', 'bad'); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'screen-' + Date.now() + '.jpg';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 2000);
+      toast('Snapshot saved', 'ok');
+    }, 'image/jpeg', 0.92);
+  } catch(e){ toast('Snapshot failed: ' + (e && e.message ? e.message : 'canvas error'), 'bad'); }
+};
+$id('act-type-btn').onclick = function(){
+  var v = $id('act-type-in').value;
+  if (!v) return;
+  fetch('/api/rc/key?text=' + encodeURIComponent(v));
+  $id('act-type-in').value = '';
+};
+document.querySelectorAll('#rc-act-bar [data-hk]').forEach(function(b){
+  b.onclick = function(){
+    var vks = b.getAttribute('data-hk').split(',');
+    vks.forEach(function(k){ fetch('/api/rc/key?act=down&vk=' + k); });
+    setTimeout(function(){ vks.slice().reverse().forEach(function(k){ fetch('/api/rc/key?act=up&vk=' + k); }); }, 60);
+  };
+});
+(function(){
+  var img = $id('rc-actual-img');
+  if (!img) return;
+  function norm(e){
+    var r = img.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))), y: Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height))) };
+  }
+  function btnName(b){ return b === 2 ? 'right' : (b === 1 ? 'middle' : 'left'); }
+  var lastMove = 0;
+  img.addEventListener('mousemove', function(e){
+    if (!actInteract) return;
+    var now = Date.now(); if (now - lastMove < 35) return; lastMove = now;
+    var p = norm(e); fetch('/api/rc/mouse?act=move&x=' + p.x.toFixed(4) + '&y=' + p.y.toFixed(4));
+  });
+  img.addEventListener('mousedown', function(e){
+    if (!actInteract) return; e.preventDefault(); img.focus();
+    var p = norm(e); fetch('/api/rc/mouse?act=down&btn=' + btnName(e.button) + '&x=' + p.x.toFixed(4) + '&y=' + p.y.toFixed(4));
+  });
+  img.addEventListener('mouseup', function(e){
+    if (!actInteract) return; e.preventDefault();
+    var p = norm(e); fetch('/api/rc/mouse?act=up&btn=' + btnName(e.button) + '&x=' + p.x.toFixed(4) + '&y=' + p.y.toFixed(4));
+  });
+  img.addEventListener('contextmenu', function(e){ if (actInteract) e.preventDefault(); });
+  img.addEventListener('wheel', function(e){
+    if (!actInteract) return; e.preventDefault();
+    var p = norm(e); fetch('/api/rc/mouse?act=wheel&delta=' + (e.deltaY < 0 ? 120 : -120) + '&x=' + p.x.toFixed(4) + '&y=' + p.y.toFixed(4));
+  }, {passive:false});
+  img.addEventListener('keydown', function(e){
+    if (!actInteract) return; e.preventDefault();
+    fetch('/api/rc/key?act=down&vk=' + (e.keyCode || 0));
+  });
+  img.addEventListener('keyup', function(e){
+    if (!actInteract) return; e.preventDefault();
+    fetch('/api/rc/key?act=up&vk=' + (e.keyCode || 0));
+  });
+})();
+$id('rc-start').onclick = function(){ rcStartRelay(false); };
+$id('rc-reload').onclick = function(){ if (rcOnline) rcLoadFrame(true); else { rcProbe(); toast('Relay is offline','bad'); } };
+$id('rc-open').onclick = function(){ window.open(RC_BASE + '/', '_blank', 'noopener'); };
+$id('rc-retry').onclick = function(){
+  if (rcHasActual()) actualStartStream();
+  if (rcHasRdp()) rcProbe().then(function(){ if (rcHasRdp() && rcOnline) rcLoadFrame(true); });
+};
+$id('rc-url').textContent = RC_BASE + '/';
+
+/* ================= viewer freshness / status ticks ================= */
+setInterval(function(){
+  if (!rcHasActual() || actualNativeMode || !actualReader || document.hidden) return;
+  if (!actualHasFrame || actualError) return;
+  if (Date.now() - actualLastFrameAt > ACTUAL_STALE_MS && !actualStale){
+    actualStale = true;
+    applyActualViewerState();
+  }
+}, 500);
+setInterval(function(){
+  updateViewerStatusRow();
+  if (rcHasActual() && viewerState === 'streaming' && !actualNativeMode && actualHasFrame){
+    var fps = actualFps();
+    viewerSetAge('last frame ' + fmtClock(actualLastFrameAt) + (fps > 0 ? ' \u00b7 ' + fps.toFixed(1) + ' fps measured' : '') + ' \u00b7 ' + actualFrameCount + ' frame' + (actualFrameCount === 1 ? '' : 's'));
+  } else if (rcHasActual() && viewerState === 'stale' && actualHasFrame){
+    var staleS = Math.max(1, Math.round((Date.now() - actualLastFrameAt) / 1000));
+    viewerSetAge('last frame ' + fmtClock(actualLastFrameAt) + ' \u00b7 stale for ' + staleS + ' s');
+    var sm = $id('rc-overlay-msg');
+    if (sm && $id('rc-overlay').classList.contains('on')) sm.textContent = 'No new frame for ' + staleS + ' s. The last frame stays visible above; press Retry stream to reconnect.';
+  }
+}, 1000);
+window.addEventListener('beforeunload', function(){ actualAbortReader(); });
+
+/* ================= boot + intervals ================= */
+buildKb();
+var savedTab=(function(){ try{ return localStorage.getItem('ps-tab'); }catch(e){ return null; } })();
+showTab(savedTab && ['dash','kb','media','proc','files','tools','remote'].indexOf(savedTab)>=0 ? savedTab : 'dash');
+syncHdrH();
+setRcMode('both'); /* keep both desktop sessions visible across category navigation */
+refresh().catch(function(){ $id('hdr-stat-txt').textContent='offline'; });
+refreshSys(); refreshMedia(); refreshProcs(); refreshPerf(); refreshRemaps();
+jget('/api/fs/roots').then(function(d){
+  fsRenderRoots(d);
+  var firstRoot = (d && d.roots && d.roots.length && d.roots[0])
+    || (d && d.drives && d.drives.length && d.drives[0].path)
+    || (d && d.places && d.places.length && d.places[0].path)
+    || '';
+  if (firstRoot) fsGo(firstRoot);
+}).catch(function(){});
+setInterval(function(){ refresh().catch(function(){ $id('hdr-stat-txt').textContent='offline'; }); },600);
+setInterval(function(){ if(!perfFrozen) refreshPerf(); },1000); setInterval(refreshMedia,1500); setInterval(refreshSys,3000);
+setInterval(function(){ if(!procFrozen && procViewActive()) refreshProcs(); },2000); setInterval(refreshRemaps,2000);
+</script>
+</body>
+</html>

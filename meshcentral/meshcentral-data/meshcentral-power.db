@@ -1,0 +1,6 @@
+{"time":{"$$date":1798495693671},"nodeid":"*","power":0,"s":1,"_id":"RR2tEQl8apzSAGau"}
+{"$$indexCreated":{"fieldName":"nodeid","unique":false,"sparse":false}}
+{"$$indexCreated":{"fieldName":"time","unique":false,"sparse":false}}
+{"$$indexCreated":{"fieldName":"nodeid"}}
+{"time":{"$$date":1798496035096},"nodeid":"*","power":0,"s":1,"_id":"lQCnVieuWXIzuIaN"}
+{"$$indexCreated":{"fieldName":"time","expireAfterSeconds":864000}}

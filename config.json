@@ -1,0 +1,8 @@
+{
+  "max_duration": 180,
+  "countdown": true,
+  "default_show": "rickroll10",
+  "allow_network": false,
+  "lock_max_seconds": 30,
+  "note": "Shows live in shows\\*.json, effects in modules\\*.ps1. Edit those; the engine picks them up."
+}

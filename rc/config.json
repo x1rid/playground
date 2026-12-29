@@ -1,0 +1,58 @@
+{
+  "listen_https": 443,
+  "listen_http": 8080,
+  "max_operators": 2,
+  "view_only_second": true,
+  "logoff_on_disconnect": true,
+  "cert": "certs/cert.pem",
+  "key": "certs/key.pem",
+  "guacd": {
+    "host": "127.0.0.1",
+    "port": 4822,
+    "autostart": true,
+    "cmd": [
+      "C:\\cygwin64\\bin\\bash.exe",
+      "-lc",
+      "export PATH=/usr/local/sbin:/usr/local/bin:/usr/local/lib:/usr/lib/freerdp2:/usr/bin:/bin; exec /usr/local/sbin/guacd -f -b 127.0.0.1 -l 4822"
+    ],
+    "discover": [
+      "C:\\Program Files\\guacd\\guacd.exe",
+      "C:\\Program Files\\Apache Guacamole\\guacd.exe",
+      "C:\\guacd\\guacd.exe",
+      "C:\\guacd\\sbin\\guacd.exe",
+      "C:\\ADMIN\\rc\\guacd\\guacd.exe",
+      "C:\\cygwin64\\usr\\local\\sbin\\guacd.exe"
+    ]
+  },
+  "rdp": {
+    "hostname": "127.0.0.1",
+    "port": 3389,
+    "username": "RID",
+    "password": "",
+    "password_file": "C:\\ADMIN\\rc\\rdp_password.txt",
+    "domain": "",
+    "security": "any",
+    "width": 1600,
+    "height": 900,
+    "color-depth": 32,
+    "disable-audio": "true",
+    "ignore-cert": "true",
+    "dpi": 96,
+    "resize-method": "display-update",
+    "server-layout": "en-us-qwerty",
+    "timezone": "UTC",
+    "disable-copy": "false",
+    "disable-paste": "false",
+    "disable-download": "true",
+    "disable-upload": "true",
+    "enable-drive": "false",
+    "create-drive-path": "false",
+    "enable-printing": "false",
+    "enable-wallpaper": "true",
+    "enable-theming": "true",
+    "enable-font-smoothing": "true",
+    "enable-full-window-drag": "true",
+    "enable-desktop-composition": "true",
+    "enable-menu-animations": "true"
+  }
+}

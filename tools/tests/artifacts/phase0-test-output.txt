@@ -1,0 +1,53 @@
+C:\ADMIN\tools\tests\phase0-stream.py:146: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  px = list(g.getdata())
+=== T1  stream fps=3 (6.0s window) ===
+   status : HTTP/1.1 200 OK
+   hdr    : cache-control: no-store
+   hdr    : connection: close
+   hdr    : content-type: multipart/x-mixed-replace; boundary=portalframe
+   bytes  : 5636830 (5504.7 KB)
+   frames : 16
+   frame bytes min/avg/max: 352200 / 352200 / 352200
+   magic  : FFD8 16/16  FFD9 16/16
+   decode first: {'size': (1280, 720), 'mode': 'RGB', 'mean_luma': 77.8, 'luma_var': 1537.5, 'uniq_luma_64x36': 194}
+   decode last : {'size': (1280, 720), 'mode': 'RGB', 'mean_luma': 77.8, 'luma_var': 1537.5, 'uniq_luma_64x36': 194}
+  PASS                     T1 stream fps=3   frames=16 FFD8=16/16 bytes=5505KB firstframe=352200B
+
+=== T2  stream fps=30 (clamp + timing) ===
+   frames in 4s: 25
+   inter-frame ms: min=143 avg=159 max=175
+  PASS                     T2 fps=30 clamp   frames=25/4s; Portal.cs clamps fps>10 to 10 (L3261)
+
+=== T3  concurrency: /api/state while stream open ===
+   /api/state latency ms: [23.6, 0.5, 0.0, 1.0, 0.0]
+   stream frames during probes: 0 -> 7 (+7)
+  PASS                     T3 no pool starvation   lat=[24,1,0,1,0]ms frames_during_probe=+7
+
+=== T4  client disconnect mid-stream ===
+   frames before close: 4 ; socket closed
+  PASS                     T4 disconnect recovery   attempt 1 -> 5 frames after reconnect
+
+=== T5  victim mode (?src=victim) ===
+   status : HTTP/1.1 200 OK
+   hdr    : cache-control: no-store
+   hdr    : connection: close
+   hdr    : content-type: multipart/x-mixed-replace; boundary=portalframe
+   frames : 0 (expect 0 while no victim connected)
+  PASS                     T5 victim stream   HTTP/1.1 200 OK ; frames=0
+
+=== T6  regression sweep ===
+   /                    200   95555 B   23.7 ms | <!doctype html> <html lang="en"> <head> <meta charset="
+   /api/state           200     293 B   23.5 ms | {"keys":[],"mouse":{"left":false,"right":false,"middle":fa
+   /api/perf            200     830 B  109.5 ms | {"ready":true,"ts":1797451634196,"osd":false,"sources":{"r
+   /api/media           200     454 B    0.0 ms | {"playing":"","kind":"","loop":true,"files":[{"name":"1cea
+   /api/procs           200   48071 B   24.0 ms | [{"pid":4740,"name":"warp-svc","title":"","session":0,"mem
+   /api/remaps          200     137 B    1.0 ms | {"keys":[],"mouse":[]}
+   /api/keylog/state    200     205 B   12.4 ms | {"ok":true,"running":false,"sink":"C:\\ADMIN\\logs\\keystr
+   /api/dsp/victims     200     158 B   25.6 ms | {"listening":true,"port":5001,"victims":[]}
+
+=== SUMMARY ===
+   T1 stream fps=3          PASS
+   T2 fps=30 clamp          PASS
+   T3 no pool starvation    PASS
+   T4 disconnect recovery   PASS
+   T5 victim stream         PASS

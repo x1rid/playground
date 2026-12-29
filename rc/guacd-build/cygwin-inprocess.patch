@@ -1,0 +1,158 @@
+--- a/src/guacd/proc.c
++++ b/src/guacd/proc.c
+@@ -109,6 +109,17 @@
+     guac_user_free(user);
+     guac_mem_free(params);
+ 
++#ifdef __CYGWIN__
++    /* In-process mode: free the client once the last user has gone. */
++    if (client->connected_users == 0 && proc->pid == 0 && proc->client != NULL) {
++        guacd_log(GUAC_LOG_DEBUG, "In-process client for connection \"%s\" "
++                "terminated; freeing client.", client->connection_id);
++        guac_client_stop(client);
++        guac_client_free(client);
++        proc->client = NULL;
++    }
++#endif
++
+     return NULL;
+ 
+ }
+@@ -143,6 +154,11 @@
+ 
+ }
+ 
++/* Exposed for single-process (Cygwin) mode: add a user without forking. */
++void guacd_proc_add_user_inproc(guacd_proc* proc, int fd, int owner) {
++    guacd_proc_add_user(proc, fd, owner);
++}
++
+ /**
+  * Forcibly kills all processes within the current process group, including the
+  * current process and all child processes. This function is only safe to call
+@@ -450,6 +466,31 @@
+     /* Init logging */
+     proc->client->log_handler = guacd_client_log;
+ 
++#ifdef __CYGWIN__
++    /* Cygwin cannot pass file descriptors over sockets (no SCM_RIGHTS),
++     * so all client handling happens in-process instead of forking. */
++    close(parent_socket);
++    close(child_socket);
++    proc->pid = 0;
++    proc->fd_socket = -1;
++    if (guac_client_load_plugin(proc->client, protocol)) {
++        if (guac_error == GUAC_STATUS_NOT_FOUND)
++            guacd_log(GUAC_LOG_WARNING,
++                    "Support for protocol \"%s\" is not installed", protocol);
++        else
++            guacd_log_guac_error(GUAC_LOG_ERROR, "Unable to load client plugin");
++        guac_client_free(proc->client);
++        guac_mem_free(proc);
++        return NULL;
++    }
++    if (setpgid(0, 0)) {
++        guacd_log(GUAC_LOG_DEBUG, "Cannot set PGID for in-process client: %s",
++                strerror(errno));
++    }
++    guac_socket_require_keep_alive(proc->client->socket);
++    return proc;
++#endif
++
+     /* Fork */
+     proc->pid = fork();
+     if (proc->pid < 0) {
+@@ -526,6 +567,13 @@
+     /* Signal client to stop */
+     guac_client_stop(proc->client);
+ 
++#ifdef __CYGWIN__
++    /* In-process mode: there is no fd_socket and the calling user thread
++     * performs client cleanup once all users have left. */
++    if (proc->fd_socket < 0)
++        return;
++#endif
++
+     /* Shutdown socket - in-progress recvmsg() will not fail otherwise */
+     if (shutdown(proc->fd_socket, SHUT_RDWR) == -1)
+         guacd_log(GUAC_LOG_ERROR, "Unable to shutdown internal socket for "
+--- a/src/guacd/proc.h
++++ b/src/guacd/proc.h
+@@ -105,5 +105,7 @@
+  */
+ void guacd_proc_stop(guacd_proc* proc);
+ 
++void guacd_proc_add_user_inproc(guacd_proc* proc, int fd, int owner);
++
+ #endif
+ 
+--- a/src/guacd/connection.c
++++ b/src/guacd/connection.c
+@@ -181,7 +181,7 @@
+  * @return
+  *     Zero if the user was added successfully, non-zero if an error occurred.
+  */
+-static int guacd_add_user(guacd_proc* proc, guac_parser* parser, guac_socket* socket) {
++static int guacd_add_user(guacd_proc* proc, guac_parser* parser, guac_socket* socket, int owner) {
+ 
+     int sockets[2];
+ 
+@@ -194,14 +194,24 @@
+     int user_fd = sockets[0];
+     int proc_fd = sockets[1];
+ 
+-    /* Send user file descriptor to process */
+-    if (!guacd_send_fd(proc->fd_socket, proc_fd)) {
+-        guacd_log(GUAC_LOG_ERROR, "Unable to add user.");
+-        return 1;
+-    }
++#ifdef __CYGWIN__
++    /* In-process mode: hand the socket directly to the client's user thread
++     * (Cygwin has no SCM_RIGHTS support, so fork/fd-passing cannot be used). */
++    if (proc->pid == 0) {
++        guacd_proc_add_user_inproc(proc, proc_fd, owner);
++    }
++    else
++#endif
++    {
++        /* Send user file descriptor to process */
++        if (!guacd_send_fd(proc->fd_socket, proc_fd)) {
++            guacd_log(GUAC_LOG_ERROR, "Unable to add user.");
++            return 1;
++        }
+ 
+-    /* Close our end of the process file descriptor */
+-    close(proc_fd);
++        /* Close our end of the process file descriptor */
++        close(proc_fd);
++    }
+ 
+     guacd_connection_io_thread_params* params = guac_mem_alloc(sizeof(guacd_connection_io_thread_params));
+     params->parser = parser;
+@@ -313,11 +323,25 @@
+     }
+ 
+     /* Add new user (in the case of a new process, this will be the owner */
+-    int add_user_failed = guacd_add_user(proc, parser, socket);
++    int add_user_failed = guacd_add_user(proc, parser, socket, new_process ? 1 : 0);
+ 
+     /* If new process was created, manage that process */
+     if (new_process) {
+ 
++#ifdef __CYGWIN__
++        /* In-process mode: no child to wait for. Register the connection and
++         * let the user thread manage it until all users disconnect. */
++        if (!add_user_failed) {
++            guacd_log(GUAC_LOG_INFO, "Connection ID is \"%s\"",
++                    proc->client->connection_id);
++            if (guacd_proc_map_add(map, proc) != 0)
++                guacd_log(GUAC_LOG_ERROR, "Internal failure adding "
++                        "connection \"%s\" to map.", proc->client->connection_id);
++        }
++        return add_user_failed;
++#endif
++
++
+         /* The new process will only be active if the user was added */
+         if (!add_user_failed) {
+ 

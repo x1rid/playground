@@ -1,0 +1,9 @@
+{
+  "name": "catlaugh5",
+  "duration": 5,
+  "timeline": [
+    { "at": 0,   "module": "video",     "args": { "file": "media/catlaugh5.mp4" } },
+    { "at": 0,   "module": "audio",     "args": { "level": 1.0 } },
+    { "at": 0.3, "module": "inputlock", "args": { "seconds": 4 } }
+  ]
+}

@@ -1,0 +1,702 @@
+[
+  {
+    "name": "desktop-1920x1080",
+    "req": "1920x1080",
+    "innerWidth": 1920,
+    "innerHeight": 1080,
+    "clientWidth": 1905,
+    "scrollWidth": 1905,
+    "overflow": false,
+    "vvWidth": 1905,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 399,
+        "right": 1493,
+        "width": 1094,
+        "clientWidth": 1092,
+        "scrollWidth": 1092,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 400,
+        "right": 1492,
+        "width": 1092,
+        "clientWidth": 1092,
+        "scrollWidth": 1092,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 400,
+        "right": 1492,
+        "width": 1092,
+        "clientWidth": 1092,
+        "scrollWidth": 1092,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 400,
+        "right": 1492,
+        "width": 1092,
+        "clientWidth": 1092,
+        "scrollWidth": 1092,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 400,
+        "right": 1492,
+        "width": 1092,
+        "clientWidth": 1092,
+        "scrollWidth": 1092,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 73,
+        "right": 1833,
+        "width": 1760,
+        "clientWidth": 1760,
+        "scrollWidth": 1760,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 73,
+        "right": 1833,
+        "width": 1760,
+        "clientWidth": 1760,
+        "scrollWidth": 1760,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 181589
+  },
+  {
+    "name": "laptop-1440x900",
+    "req": "1440x900",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "clientWidth": 1425,
+    "scrollWidth": 1425,
+    "overflow": false,
+    "vvWidth": 1425,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 297,
+        "right": 1114,
+        "width": 817,
+        "clientWidth": 815,
+        "scrollWidth": 815,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 298,
+        "right": 1113,
+        "width": 815,
+        "clientWidth": 815,
+        "scrollWidth": 815,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 298,
+        "right": 1113,
+        "width": 815,
+        "clientWidth": 815,
+        "scrollWidth": 815,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 298,
+        "right": 1113,
+        "width": 815,
+        "clientWidth": 815,
+        "scrollWidth": 815,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 298,
+        "right": 1113,
+        "width": 815,
+        "clientWidth": 815,
+        "scrollWidth": 815,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 1425,
+        "width": 1425,
+        "clientWidth": 1425,
+        "scrollWidth": 1425,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 1425,
+        "width": 1425,
+        "clientWidth": 1425,
+        "scrollWidth": 1425,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 164787
+  },
+  {
+    "name": "laptop-1366x768",
+    "req": "1366x768",
+    "innerWidth": 1366,
+    "innerHeight": 768,
+    "clientWidth": 1351,
+    "scrollWidth": 1351,
+    "overflow": false,
+    "vvWidth": 1351,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 281,
+        "right": 1056,
+        "width": 775,
+        "clientWidth": 773,
+        "scrollWidth": 773,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 282,
+        "right": 1055,
+        "width": 773,
+        "clientWidth": 773,
+        "scrollWidth": 773,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 282,
+        "right": 1055,
+        "width": 773,
+        "clientWidth": 773,
+        "scrollWidth": 773,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 282,
+        "right": 1055,
+        "width": 773,
+        "clientWidth": 773,
+        "scrollWidth": 773,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 282,
+        "right": 1055,
+        "width": 773,
+        "clientWidth": 773,
+        "scrollWidth": 773,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 1351,
+        "width": 1351,
+        "clientWidth": 1351,
+        "scrollWidth": 1351,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 1351,
+        "width": 1351,
+        "clientWidth": 1351,
+        "scrollWidth": 1351,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 150983
+  },
+  {
+    "name": "small-laptop-1280x720",
+    "req": "1280x720",
+    "innerWidth": 1280,
+    "innerHeight": 720,
+    "clientWidth": 1265,
+    "scrollWidth": 1265,
+    "overflow": false,
+    "vvWidth": 1265,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 264,
+        "right": 989,
+        "width": 725,
+        "clientWidth": 723,
+        "scrollWidth": 723,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 265,
+        "right": 988,
+        "width": 723,
+        "clientWidth": 723,
+        "scrollWidth": 723,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 265,
+        "right": 988,
+        "width": 723,
+        "clientWidth": 723,
+        "scrollWidth": 723,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 265,
+        "right": 988,
+        "width": 723,
+        "clientWidth": 723,
+        "scrollWidth": 723,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 265,
+        "right": 988,
+        "width": 723,
+        "clientWidth": 723,
+        "scrollWidth": 723,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 1265,
+        "width": 1265,
+        "clientWidth": 1265,
+        "scrollWidth": 1265,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 1265,
+        "width": 1265,
+        "clientWidth": 1265,
+        "scrollWidth": 1265,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 143816
+  },
+  {
+    "name": "tablet-landscape-1024x768",
+    "req": "1024x768",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "clientWidth": 1009,
+    "scrollWidth": 1009,
+    "overflow": false,
+    "vvWidth": 1009,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 16,
+        "right": 993,
+        "width": 977,
+        "clientWidth": 975,
+        "scrollWidth": 975,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 17,
+        "right": 992,
+        "width": 975,
+        "clientWidth": 975,
+        "scrollWidth": 975,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 17,
+        "right": 992,
+        "width": 975,
+        "clientWidth": 975,
+        "scrollWidth": 975,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 17,
+        "right": 992,
+        "width": 975,
+        "clientWidth": 975,
+        "scrollWidth": 975,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 17,
+        "right": 992,
+        "width": 975,
+        "clientWidth": 975,
+        "scrollWidth": 975,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 1009,
+        "width": 1009,
+        "clientWidth": 1009,
+        "scrollWidth": 1009,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 1009,
+        "width": 1009,
+        "clientWidth": 1009,
+        "scrollWidth": 1009,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 83687
+  },
+  {
+    "name": "tablet-portrait-768x1024",
+    "req": "768x1024",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "clientWidth": 768,
+    "scrollWidth": 768,
+    "overflow": false,
+    "vvWidth": 768,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 16,
+        "right": 752,
+        "width": 736,
+        "clientWidth": 734,
+        "scrollWidth": 734,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 17,
+        "right": 751,
+        "width": 734,
+        "clientWidth": 734,
+        "scrollWidth": 734,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 17,
+        "right": 751,
+        "width": 734,
+        "clientWidth": 734,
+        "scrollWidth": 734,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 17,
+        "right": 751,
+        "width": 734,
+        "clientWidth": 734,
+        "scrollWidth": 734,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 17,
+        "right": 751,
+        "width": 734,
+        "clientWidth": 734,
+        "scrollWidth": 734,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 768,
+        "width": 768,
+        "clientWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 768,
+        "width": 768,
+        "clientWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 89499
+  },
+  {
+    "name": "mobile-390x844",
+    "req": "390x844",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "overflow": false,
+    "vvWidth": 390,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 12,
+        "right": 378,
+        "width": 366,
+        "clientWidth": 364,
+        "scrollWidth": 364,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 13,
+        "right": 377,
+        "width": 364,
+        "clientWidth": 364,
+        "scrollWidth": 364,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 13,
+        "right": 377,
+        "width": 364,
+        "clientWidth": 364,
+        "scrollWidth": 364,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 13,
+        "right": 377,
+        "width": 364,
+        "clientWidth": 364,
+        "scrollWidth": 364,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 13,
+        "right": 377,
+        "width": 364,
+        "clientWidth": 364,
+        "scrollWidth": 364,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 390,
+        "width": 390,
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 390,
+        "width": 390,
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 75245
+  },
+  {
+    "name": "mobile-375x812",
+    "req": "375x812",
+    "innerWidth": 375,
+    "innerHeight": 812,
+    "clientWidth": 375,
+    "scrollWidth": 375,
+    "overflow": false,
+    "vvWidth": 375,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 12,
+        "right": 363,
+        "width": 351,
+        "clientWidth": 349,
+        "scrollWidth": 349,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 13,
+        "right": 362,
+        "width": 349,
+        "clientWidth": 349,
+        "scrollWidth": 349,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 13,
+        "right": 362,
+        "width": 349,
+        "clientWidth": 349,
+        "scrollWidth": 349,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 13,
+        "right": 362,
+        "width": 349,
+        "clientWidth": 349,
+        "scrollWidth": 349,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 13,
+        "right": 362,
+        "width": 349,
+        "clientWidth": 349,
+        "scrollWidth": 349,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 375,
+        "width": 375,
+        "clientWidth": 375,
+        "scrollWidth": 375,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 375,
+        "width": 375,
+        "clientWidth": 375,
+        "scrollWidth": 375,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 65518
+  },
+  {
+    "name": "mobile-360x800",
+    "req": "360x800",
+    "innerWidth": 360,
+    "innerHeight": 800,
+    "clientWidth": 360,
+    "scrollWidth": 360,
+    "overflow": false,
+    "vvWidth": 360,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 12,
+        "right": 348,
+        "width": 336,
+        "clientWidth": 334,
+        "scrollWidth": 334,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 13,
+        "right": 347,
+        "width": 334,
+        "clientWidth": 334,
+        "scrollWidth": 334,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 13,
+        "right": 347,
+        "width": 334,
+        "clientWidth": 334,
+        "scrollWidth": 334,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 13,
+        "right": 347,
+        "width": 334,
+        "clientWidth": 334,
+        "scrollWidth": 334,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 13,
+        "right": 347,
+        "width": 334,
+        "clientWidth": 334,
+        "scrollWidth": 334,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 360,
+        "width": 360,
+        "clientWidth": 360,
+        "scrollWidth": 360,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 360,
+        "width": 360,
+        "clientWidth": 360,
+        "scrollWidth": 360,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 65195
+  },
+  {
+    "name": "mobile-320x720",
+    "req": "320x720",
+    "innerWidth": 320,
+    "innerHeight": 720,
+    "clientWidth": 320,
+    "scrollWidth": 320,
+    "overflow": false,
+    "vvWidth": 320,
+    "dpr": 1,
+    "rects": {
+      ".viewer-dock": {
+        "left": 12,
+        "right": 308,
+        "width": 296,
+        "clientWidth": 294,
+        "scrollWidth": 294,
+        "overflowX": "hidden"
+      },
+      ".vd-head": {
+        "left": 13,
+        "right": 307,
+        "width": 294,
+        "clientWidth": 294,
+        "scrollWidth": 294,
+        "overflowX": "visible"
+      },
+      ".vd-status": {
+        "left": 13,
+        "right": 307,
+        "width": 294,
+        "clientWidth": 294,
+        "scrollWidth": 294,
+        "overflowX": "visible"
+      },
+      ".vd-tools": {
+        "left": 13,
+        "right": 307,
+        "width": 294,
+        "clientWidth": 294,
+        "scrollWidth": 294,
+        "overflowX": "visible"
+      },
+      ".vd-overlay": {
+        "left": 13,
+        "right": 307,
+        "width": 294,
+        "clientWidth": 294,
+        "scrollWidth": 294,
+        "overflowX": "visible"
+      },
+      ".hdr-in": {
+        "left": 0,
+        "right": 320,
+        "width": 320,
+        "clientWidth": 320,
+        "scrollWidth": 320,
+        "overflowX": "visible"
+      },
+      "#cr-shell": {
+        "left": 0,
+        "right": 320,
+        "width": 320,
+        "clientWidth": 320,
+        "scrollWidth": 320,
+        "overflowX": "visible"
+      }
+    },
+    "bytes": 63404
+  }
+]

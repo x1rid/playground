@@ -1,0 +1,9 @@
+time=1798496037748
+state=running
+server-pid=23324
+server-parent-pid=29328
+redirect-port=8080
+mps-port=4433
+mps-name=192.168.10.172
+servername=192.168.10.172
+https-port=4430

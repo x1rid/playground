@@ -1,0 +1,8 @@
+{
+  "name": "wblock30",
+  "duration": 31,
+  "timeline": [
+    { "at": 0, "module": "keyblock", "args": { "keys": "W", "seconds": 30 } },
+    { "at": 0, "module": "countdown", "args": { "seconds": 31 } }
+  ]
+}

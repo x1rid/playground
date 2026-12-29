@@ -1,0 +1,8 @@
+{
+  "name": "catfull7",
+  "duration": 7.5,
+  "timeline": [
+    { "at": 0, "module": "video", "args": { "file": "media/cat_source.mp4" } },
+    { "at": 0, "module": "audio", "args": { "level": 1.0 } }
+  ]
+}

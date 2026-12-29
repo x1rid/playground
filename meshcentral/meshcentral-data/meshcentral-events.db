@@ -1,0 +1,11 @@
+{"etype":"server","action":"started","msg":"Server started","time":{"$$date":1798495721946},"ids":["*"],"_id":"pX63eXpa02poL7fF"}
+{"action":"servertimelinestats","data":{"time":{"$$date":1798496021962},"expire":{"$$date":1798524821962},"mem":{"rss":122605568,"heapTotal":36024320,"heapUsed":31476384,"external":41755058,"arrayBuffers":37062777},"conn":{"ca":0,"cu":0,"us":0,"rs":0,"am":0,"amc":0},"traffic":{"httpRequestCount":0,"httpWebSocketCount":0,"httpIn":0,"httpOut":0,"relayCount":{},"relayIn":{},"relayOut":{},"localRelayCount":{},"localRelayIn":{},"localRelayOut":{},"AgentCtrlIn":0,"AgentCtrlOut":0,"LMSIn":0,"LMSOut":0,"CIRAIn":0,"CIRAOut":0,"time":1798496021962,"delta":300043},"cpu":[3.85,4.01,0],"first":true},"time":{"$$date":1798496021963},"ids":["*"],"_id":"ubYKBJxwc19fUl34"}
+{"$$indexCreated":{"fieldName":"ids","unique":false,"sparse":false}}
+{"$$indexCreated":{"fieldName":"nodeid","unique":false,"sparse":true}}
+{"$$indexCreated":{"fieldName":"time","unique":false,"sparse":false}}
+{"$$indexCreated":{"fieldName":"ids"}}
+{"$$indexCreated":{"fieldName":"nodeid","sparse":true}}
+{"$$indexCreated":{"fieldName":"time","expireAfterSeconds":1728000}}
+{"etype":"server","action":"started","msg":"Server started","time":{"$$date":1798496037717},"ids":["*"],"_id":"KFJ4Ktbfksz2WwDE"}
+{"etype":"user","userid":"user//rid","username":"rid","account":{"_id":"user//rid","name":"rid","email":"ridoanulislam0@gmail.com","creation":1798496230,"login":1798496230,"access":1798496230,"siteadmin":4294967295},"action":"accountcreate","msg":"Account created, email is ridoanulislam0@gmail.com","domain":"","time":{"$$date":1798496230691},"ids":["*","server-users"],"_id":"GGFzh2PEmpqFgmDn"}
+{"action":"servertimelinestats","data":{"time":{"$$date":1798496337729},"expire":{"$$date":1798582737729},"mem":{"rss":126132224,"heapTotal":38453248,"heapUsed":35098136,"external":43050205,"arrayBuffers":36791966},"conn":{"ca":0,"cu":1,"us":1,"rs":0,"am":0,"amc":0},"traffic":{"httpRequestCount":0,"httpWebSocketCount":0,"httpIn":0,"httpOut":0,"relayCount":{},"relayIn":{},"relayOut":{},"localRelayCount":{},"localRelayIn":{},"localRelayOut":{},"AgentCtrlIn":0,"AgentCtrlOut":0,"LMSIn":0,"LMSOut":0,"CIRAIn":0,"CIRAOut":0,"time":1798496337729,"delta":300040},"cpu":[3.26,3.71,0],"first":true},"time":{"$$date":1798496337729},"ids":["*"],"_id":"ETBDvPv6AJHDp5fL"}

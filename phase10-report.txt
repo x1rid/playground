@@ -1,0 +1,84 @@
+Phase 10 Report — Re-home Files
+
+### Phase completed
+**Phase 10 — UI work complete; backend boundary requirement NOT met (pre-existing gap).** The file explorer now sits in an expandable full-width drawer, long names/paths truncate or wrap cleanly, large lists scroll internally, and every existing file workflow is preserved and reachable. Two long-standing frontend bugs that broke navigation and search were fixed. The backend was **not** modified: inspection and read-only probes show it does **not** enforce path normalization, traversal protection, or allowed-root restrictions. That requirement is therefore reported as unmet rather than claimed.
+
+### Files changed
+- `C:\ADMIN\portal.html`: 
+  - Pre-Phase 10: 2,124 lines, 142,652 bytes, SHA256 prefix `000EE0FCD0BF30E2` (after drawer/layout changes; Phase 9 final was `D1E857ADF6BA571E`)
+  - Now: 2,130 lines, 142,994 bytes, SHA256 prefix `E334FAD6059FD7A0`
+- `C:\ADMIN\backup\portal-pre-phase10-20261220\portal.html` — rollback backup (`D1E857ADF6BA571E`).
+- `C:\ADMIN\backup\portal-pre-phase10-20261220\Portal.cs` — backup copy; `Portal.cs` untouched (`3F6B76A0E0098D6D`).
+
+### What changed
+- **Expandable full-width Files drawer**: `#tab-files` content wrapped in `<details id="files-drawer" class="card rail-card files-detail" open>` with "File explorer" summary (caret, rule line) in existing full-width `#drawer-zone`. All controls and IDs stay inside; collapsing hides the body and preserves state.
+- **Long paths / names**: filenames and search-result paths now carry `title` tooltips and truncate with ellipsis (`display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap`); clipboard path in `#fsclipbar` wraps instead of overflowing; file rows gained `fsrow`/`fs-acts` classes.
+- **Large lists**: `#fslist` capped at `min(62vh, 640px)` and `#fssearchres` at `min(50vh, 520px)` with internal scrolling and `overscroll-behavior:contain`, so a 150-item folder scrolls in place instead of stretching the page.
+- **Mobile file rows**: below 640 px, `fsrow` wraps action buttons onto a second line under the filename (`.fn` keeps full remaining width, actions right-aligned, 44 px buttons) instead of crushing the filename column to near-zero width.
+- **Bugfix — navigation actually applies the target path**: `fsGo(path)` now passes `path` to `fsLoad(path)`, and `fsLoad` requests/assigns that target on success; on failure it shows the error and restores `#fspath` to the current folder. Previously `fsGo` only changed the input and `fsLoad` always requested the stale `fsCur`, so bookmarks, roots, typed paths, folder clicks, and boot navigation did not change folders.
+- **Bugfix — search results render**: `fsRenderSearch()` now reads `d.results || d.items` (backend returns `items`); previously it only read `d.results` and always displayed "No results".
+- **Preserved controls**: roots select, path Go/Enter, search, 9 bookmark chips with active state, parent `..`, folder/file rows with Preview/Open PC/DL/Edit/Cut/Copy, clipboard bar with Paste here, New folder, New file, Upload here, modal preview/edit/save, Escape/backdrop close, and existing file-type rules.
+
+### Functionality preserved
+- **222 → 223 unique IDs** (only `files-drawer` added); none removed, zero duplicates.
+- 42 API literals unchanged (no new endpoints or backend calls).
+- Existing `/api/fs/*` request shapes preserved: `list?path=`, `search?dir=&q=`, `preview?path=`, `mkdir?path=`, `open?path=`, `copy|move?from=&to=`, `upload?dir=&name=`, `POST write {path,text}`, downloads via `/api/fs/download?path=`.
+- **No new filesystem access was added.** Frontend path entry, roots, and bookmarks already existed; the `fsGo` fix makes the already-present path input/bookmarks functional rather than adding new server capability.
+
+### Tests run
+Headless Chrome/CDP at 1600 px with `/api/fs/roots|list|search|preview|open|mkdir|write|copy|move` fetch-intercepted, `/api/fs/upload` XHR-intercepted, and real read-only `/api/fs/download` only for existing `uploads` files:
+- **Boot/Files tab**: `#files-drawer` inside `#tab-files`, open, summary "File explorer"; roots populated (`OS C:\`, `└ ADMIN`, `└ Deep folder`); boot landed on `C:\ADMIN` with `ADMIN` bookmark active; rows listed dirs/files/parent `..`.
+- **Drawer**: collapse reduced drawer height to 79 px (header only) and controls remained in DOM; re-expand restored them.
+- **Navigation**: folder row click → `C:\ADMIN\shows` (`lastList C:\ADMIN\shows`); `..` → back to `C:\ADMIN`; Uploads bookmark → `C:\ADMIN\uploads` with only Uploads chip active; Path Go → `C:\ADMIN\big`; Path Enter → `C:\ADMIN\shows`; root select `C:\` → root listing.
+- **Large list**: 151 rows in `C:\ADMIN\big`, `#fslist` clientHeight 620 vs scrollHeight 7819, internal scrolling active, page height 1982, zero horizontal overflow.
+- **Search**: `report` called `/api/fs/search?dir=C:\ADMIN&q=report`, rendered 2 rows with "Open path"; long name and path truncated with `text-overflow: ellipsis` and titles present; file result opened text preview modal; directory result navigated to the deep folder and cleared search results.
+- **Create**: prompt cancel → 0 calls for both New folder/New file; prompt accept → `/api/fs/mkdir?path=C:\ADMIN\newfolder-test` and `POST write {path:"C:\ADMIN\newfile-test.txt",text:""}`; list refetched.
+- **Upload**: Upload here triggered the hidden file input; picker selection sent `/api/fs/upload?dir=C:\ADMIN&name=uploaded-test.txt`, reset input value, showed "Uploaded uploaded-test.txt", refetched; simulated HTTP 500 showed "Upload failed: fail.bin".
+- **Preview/Edit/Save**: row click on `notes.txt` opened modal with textarea content and Save visible; Save posted `{path:"C:\ADMIN\notes.txt",text:"edited text line"}` and showed "Saved …"; Escape closed modal. Real `uploads` image preview loaded (`naturalWidth 1254`); real `uploads\rickroll10.mp4` video preview showed controls and `readyState 4`; backdrop click closed modal. Edit button present on `.html/.txt`, absent on `.bin/.bin`-type and folders as before.
+- **Clipboard/Open PC**: folder Open PC fetched `/api/fs/open?path=C:\ADMIN\shows`; Copy → clipboard bar "Copy C:\ADMIN\shows" + Paste here → `/api/fs/copy?from=C:\ADMIN\shows&to=C:\ADMIN`, toast "Pasted (copied)"; Cut on long-named `.txt` → bar wrapped within card at all widths, Paste here → `/api/fs/move?from=…&to=C:\ADMIN`, toast "Pasted (moved)".
+- **Layout sweep** 1600/1366/1280/1024/900/768/390/360: `scrollWidth == clientWidth` at every width; no tested control or row outside viewport; long filename column 1081 px at 1600 → 193 px at 390 → 163 px at 360 with ellipsis; clipboard bar fits card (`scrollWidth == clientWidth`, height grows 27 → 121 px at 360); action buttons 27 px desktop / 44 px on mobile.
+- **Console / safety**: 0 JS exceptions, 0 console errors; **0 real** mutating `/api/fs/*` requests (list/search/open/mkdir/write/copy/move/upload all mocked); real network only 2 read-only `/api/fs/download` GETs for the existing image/video previews. Screenshots reviewed: `phase10-1600-files.png`, `phase10-1600-files-search.png`, `phase10-1280-files.png`, `phase10-390-files.png`, `phase10-390-files-list.png`, `phase10-1600-clipbar.png`.
+- **Backend boundary probes (read-only, direct to `127.0.0.1:5225`)**:
+  - `GET /api/fs/list?path=C:\Windows` → `200 {"ok":true,"path":"C:\\Windows",…}` — listing outside `C:\ADMIN` succeeds.
+  - `GET /api/fs/list?path=C:\ADMIN\..\Windows` → `200 {"ok":true,"path":"C:\\Windows",…}` — `..` traversal resolves and is served.
+  - `GET /api/fs/preview?path=C:\ADMIN\..\Windows\win.ini` → `200`, 92 bytes returned — content outside `C:\ADMIN` is readable.
+  - `GET /api/fs/list?path=relative` → `200 {"ok":false,"error":"folder not found"}`.
+  - `GET /api/fs/roots` → lists all local drives (`C:\`, `D:\`, `E:\`, …).
+  - Static inspection of `Portal.cs`: `FsServeFile`, `FsUpload`, `FsMkdir`, `FsWriteText`, `FsDelete`, `FsCopyOrMove`, `FsOpenOnPc`, `FsSearchJson`, `FsListJson` all take caller paths directly with only `File.Exists`/`Directory.Exists` or similar checks; no allowlist, no `..` rejection, no base-path containment. `FsUpload`/`FsRename` sanitize the leaf name with `SafeName`; `FsOpenOnPc` runs shell-open on any existing path. Loopback peers bypass the token gate (lines 411–436).
+
+### Not tested / blocked
+- **Task 5 (backend enforcement) is not satisfied**: there is no allowed-root restriction or explicit path-normalization/traversal check in `Portal.cs`; Windows APIs implicitly collapse `..`. I did not "confirm" enforcement that is absent.
+- Real mkdir/new file/upload/copy/move/delete/open-PC operations were mocked to avoid mutating the machine.
+- Audio preview and the DL button were not clicked (`DL` navigates the page; no real audio file exists in `uploads`); their code paths are unchanged.
+- Real-time progress for the file-explorer upload was not added (existing toast-only behavior preserved; media-tab upload progress from Phase 8 is separate).
+- Non-loopback token/auth flow not exercised.
+
+### Risks / decisions needed
+1. **Backend filesystem boundary is arbitrary by design today.** Any authenticated or loopback caller can list, read, write, move, delete, and shell-open paths across all drives. Fixing this needs a separate approved backend phase (canonicalize with `Path.GetFullPath`, reject `..` escapes, allowlist roots, decide whether drives/DuplexSpy/Keylogger bookmarks remain accessible). I did not change `Portal.cs` unilaterally because it alters existing workflows and the approved plan already listed this as a "known gap (not changed here)".
+2. **`fsGo` fix**: restores navigation that was broken; it makes the already-present path input/bookmarks functional rather than adding new server capability. Please confirm this is acceptable given risk 1.
+3. **Search fix**: frontend now accepts `items` from the backend response, making folder search actually display results.
+4. Unrelated earlier items remain open: token exposure in LAN chip/log, hidden covert controls in Tools tab (next phase target), snapshot backend gap, D1–D6 pending decisions.
+
+### 10-point checkpoint
+1. **Objective**: put file management in an expandable full-width drawer without displacing the viewer, preserve all file workflows, handle long paths/large lists, and verify backend boundaries honestly.
+2. **Inspected**: `portal.html` `#tab-files`, file-explorer JS (`fsGo`, `fsLoad`, `fsRenderSearch`, `fsPreview`, clipboard/upload handlers), CSS rows/drawer styles, `Portal.cs` `/api/fs/*` routing/auth and all `Fs*` handlers, `portalroad.md` Phase 10, prior backups.
+3. **Modified**: `portal.html` only; backups created; `Portal.cs` untouched.
+4. **Changes**: `#files-drawer` expandable wrapper + summary, panel/grid CSS, `fslist`/`fssearchres` scroll caps, path/name truncation + titles, clipboard wrapping, mobile `fsrow` wrap layout, fixed `fsGo`/`fsLoad` path application, fixed search `items` handling.
+5. **Preserved**: all prior IDs (1 added), 42 API literals, request shapes, bookmarks/roots/path/search/mkdir/new file/upload/download/preview/edit/save/copy/cut/paste/open-in-Explorer, modal behavior and file-type rules.
+6. **Tests**: mocked UI flow suite (navigation, search, create, upload success/failure, previews, edit/save, clipboard, large list, long-name truncation, 8-width layout sweep, screenshots, console/network audit) plus read-only backend boundary probes.
+7. **Results**: all UI workflow and layout checks passed with the mock backend; zero real mutating calls; console clean; backend probes confirmed unrestricted path access and traversal rather than enforcement.
+8. **Known problems**: backend path/traversal/allowed-root checks do not exist (task 5 unmet); audio preview and DL click untested; filesystem mutations mocked.
+9. **Remaining work**: backend boundary hardening (needs approval/scope), earlier pending decisions, Phase 11 only after approval.
+10. **Acceptance confirmation**: file workflows are preserved and now actually navigate/search correctly; layout handles long names/paths and 150-row lists at 1600–360; backend was not weakened or strengthened — it remains as it was, with **no** security boundary to confirm. **Phase 10 UI complete — backend boundary gap flagged; awaiting approval before Phase 11.**
+
+### Next phase
+**Phase 11 — Re-home Tools and add visible consent boundaries** (not started; awaiting approval)
+- Move maintenance and launcher actions into an Advanced Tools drawer.
+- Preserve portal maintenance, logs, token viewer, autostart, and relay controls as supported by existing backend.
+- Clearly label any feature that collects input, screen, or audio data.
+- Require explicit operator opt-in before starting collection or capture.
+- Show a persistent recording/collection indicator while active.
+- Provide a prominent Stop action and verify it stops the relevant process/service.
+- Do not conceal the indicator, auto-start collection, capture passwords, or send captured content to an undisclosed destination.
+- Keep tokens and secrets out of ordinary status text, URLs, logs, and screenshots. Mask them by default.
+- If the existing keylogger/C2 implementation is covert, lacks clear consent, or cannot be reliably stopped, do not expand it. Report the issue and ask for owner approval to replace it with a transparent, session-scoped diagnostic tool.

@@ -1,0 +1,9 @@
+{
+  "name": "rickroll10-noinput",
+  "duration": 14,
+  "timeline": [
+    { "at": 0,   "module": "video",  "args": { "file": "media/rickroll10.mp4" } },
+    { "at": 0,   "module": "audio",  "args": { "level": 1.0 } },
+    { "at": 10,  "module": "reveal", "args": { "text": "YOU HAVE BEEN RICKROLLED", "seconds": 4 } }
+  ]
+}

@@ -1,0 +1,18 @@
+attempt1:
+2026-12-15 03:11:15 action show desktop
+2026-12-15 03:11:17 action lock workstation
+2026-12-15 03:11:59 monitor on
+2026-12-15 03:11:59 quit requested
+2026-12-15 03:14:18 port 5225 busy; opening existing portal
+2026-12-15 03:23:37 port 5225 busy; opening existing portal
+-- port busy: bouncing network adapters --
+disabling ethernet_32769
+attempt2:
+2026-12-15 03:11:17 action lock workstation
+2026-12-15 03:11:59 monitor on
+2026-12-15 03:11:59 quit requested
+2026-12-15 03:14:18 port 5225 busy; opening existing portal
+2026-12-15 03:23:37 port 5225 busy; opening existing portal
+2026-12-15 03:23:53 port 5225 busy; opening existing portal
+http: FAILED (The operation has timed out.)
+

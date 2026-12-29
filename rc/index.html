@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAN RC — Session 2 (RDP)</title>
+<style>
+  :root{
+    --bg:#070b14; --panel:#0f1626; --line:#1e2a3f; --txt:#dbe4f3; --mut:#7f8ea8;
+    --acc:#3b82f6; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--txt);font:13px/1.45 ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  .wrap{display:flex;flex-direction:column;height:100vh}
+  header{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,#0e1626,#0a101c);border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+  body.embedded .wrap>header,body.embedded .wrap>footer{display:none}
+  .brand{font-weight:700;letter-spacing:.2px;font-size:14px;white-space:nowrap}
+  .brand small{color:var(--mut);font-weight:500;margin-left:6px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:#0b1220;color:var(--mut);font-size:12px;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}
+  .dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.warn{background:var(--warn)}
+  .dot.bad{background:var(--bad)}
+  .pill.ctrl{color:#bbf7d0;border-color:#14532d}
+  .pill.view{color:#fde68a;border-color:#78350f}
+  .hspace{flex:1 1 auto}
+  button.btn{appearance:none;border:1px solid var(--line);background:#111a2c;color:var(--txt);border-radius:8px;padding:6px 11px;font:inherit;cursor:pointer;white-space:nowrap}
+  button.btn:hover{background:#17233a;border-color:#2c3d5c}
+  button.btn:disabled{opacity:.45;cursor:default}
+  button.btn.acc{background:var(--acc);border-color:#2563eb;color:#fff}
+  button.btn.acc:hover{background:#2563eb}
+  button.btn.bad{border-color:#7f1d1d;color:#fecaca}
+  .note{font-size:11.5px;color:var(--mut);white-space:nowrap}
+  #stage{position:relative;flex:1 1 auto;min-height:0;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none}
+  #screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:none;outline:none;touch-action:none}
+  #screen > div{transform-origin:0 0 !important}
+  #screen canvas{display:block;image-rendering:auto}
+  #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(4,8,15,.88);z-index:5}
+  #overlay.hidden{display:none}
+  #overlay .box{max-width:560px}
+  #overlay h2{margin:0 0 8px;font-size:17px}
+  #overlay p{margin:0 0 14px;color:var(--mut)}
+  #overlay code{color:#bfdbfe;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  #vo-banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;background:rgba(120,53,15,.92);border:1px solid #b45309;color:#fde68a;padding:5px 12px;border-radius:999px;font-size:12px;display:none;pointer-events:none}
+  footer{flex:0 0 auto;display:flex;gap:14px;align-items:center;padding:5px 14px;border-top:1px solid var(--line);background:#080d17;color:var(--mut);font-size:11.5px;flex-wrap:wrap}
+  footer .k{color:#a9b7cf}
+  .mono{font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">LAN RC <small>session 2 &middot; RDP via Guacamole</small></div>
+    <span class="pill"><span class="dot" id="dot"></span><span id="status">starting&hellip;</span></span>
+    <span class="pill" id="rolePill">operator slot&hellip;</span>
+    <span class="pill" id="resPill">1600&times;900 &middot; 16-bit</span>
+    <span class="hspace"></span>
+    <button class="btn" id="btnFull" title="Fullscreen">Fullscreen</button>
+    <button class="btn" id="btnRelease" title="Release all keys and mouse buttons">Release all</button>
+    <button class="btn" id="btnRead" title="Sharp text, 32-bit color, font smoothing">Readability</button>
+    <button class="btn" id="btnGame" title="Low latency, 16-bit color, minimal effects">Gaming</button>
+    <button class="btn bad" id="btnDisc" disabled>Disconnect</button>
+  </header>
+  <div id="stage">
+    <div id="screen" tabindex="0" aria-label="Remote session"></div>
+    <div id="vo-banner">View only &mdash; another operator has control</div>
+    <div id="overlay">
+      <div class="box">
+        <h2 id="ovTitle">Connecting&hellip;</h2>
+        <p id="ovMsg">Requesting an operator slot and opening the Guacamole RDP tunnel.</p>
+        <div id="rdpPwBox" style="display:none;margin:12px 0;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
+          <input id="rdpPwInput" type="password" placeholder="Windows password for RDP" style="padding:7px 10px;border-radius:6px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:13px;width:210px">
+          <button class="btn" id="btnSavePw" type="button">Save &amp; Reconnect</button>
+        </div>
+        <button class="btn acc" id="btnReconnect" style="display:none">Reconnect</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span id="note">Session 2 shares the GPU and RAM with session 1.</span>
+    <span class="k">Keyboard: <span class="mono">event.code</span></span>
+    <span class="k">Pointer: normalized &rarr; canvas</span>
+    <span class="hspace"></span>
+    <span>Release-all fires on blur, tab hide, disconnect and tunnel close.</span>
+  </footer>
+</div>
+<script src="/vendor/guacamole-common.min.js"></script>
+<script>
+"use strict";
+(function(){
+  if (window.self !== window.top) document.body.classList.add('embedded');
+  var $ = function(id){ return document.getElementById(id); };
+  var screenEl = $('screen'), overlay = $('overlay');
+  var statusEl = $('status'), dotEl = $('dot'), rolePill = $('rolePill'), voBanner = $('vo-banner');
+  var NOTE = 'Session 2 shares the GPU and RAM with session 1.';
+
+  var client = null, tunnel = null, display = null;
+  var session = null;            // /api/session response
+  var viewOnly = false;
+  var connected = false;
+  var controlWs = null, controlRetry = null, controlTimer = null;
+  var pressed = new Set();       // keysyms currently held
+  var btn = { left:false, middle:false, right:false };
+  var mouseX = 0, mouseY = 0, mouseDirty = false;
+  var wheelTimer = null;
+  var reconnectTimer = null;
+
+  /* ---------- event.code -> X11 keysym ---------- */
+  var CODE_MAP = {
+    KeyA:0x61, KeyB:0x62, KeyC:0x63, KeyD:0x64, KeyE:0x65, KeyF:0x66, KeyG:0x67,
+    KeyH:0x68, KeyI:0x69, KeyJ:0x6a, KeyK:0x6b, KeyL:0x6c, KeyM:0x6d, KeyN:0x6e,
+    KeyO:0x6f, KeyP:0x70, KeyQ:0x71, KeyR:0x72, KeyS:0x73, KeyT:0x74, KeyU:0x75,
+    KeyV:0x76, KeyW:0x77, KeyX:0x78, KeyY:0x79, KeyZ:0x7a,
+    Digit0:0x30, Digit1:0x31, Digit2:0x32, Digit3:0x33, Digit4:0x34,
+    Digit5:0x35, Digit6:0x36, Digit7:0x37, Digit8:0x38, Digit9:0x39,
+    Backquote:0x60, Minus:0x2d, Equal:0x3d,
+    BracketLeft:0x5b, BracketRight:0x5d, Backslash:0x5c,
+    Semicolon:0x3b, Quote:0x27, Comma:0x2c, Period:0x2e, Slash:0x2f,
+    Space:0x20, Enter:0xff0d, NumpadEnter:0xff8d, Backspace:0xff08, Tab:0xff09,
+    Escape:0xff1b, Delete:0xffff, Insert:0xff63,
+    Home:0xff50, End:0xff57, PageUp:0xff55, PageDown:0xff56,
+    ArrowLeft:0xff51, ArrowUp:0xff52, ArrowRight:0xff53, ArrowDown:0xff54,
+    ShiftLeft:0xffe1, ShiftRight:0xffe2, ControlLeft:0xffe3, ControlRight:0xffe4,
+    AltLeft:0xffe9, AltRight:0xffea, MetaLeft:0xffeb, MetaRight:0xffec,
+    OSLeft:0xffeb, OSRight:0xffec,
+    CapsLock:0xffe5, NumLock:0xff7f, ScrollLock:0xff14, Pause:0xff13,
+    PrintScreen:0xff61, ContextMenu:0xff67,
+    F1:0xffbe, F2:0xffbf, F3:0xffc0, F4:0xffc1, F5:0xffc2, F6:0xffc3,
+    F7:0xffc4, F8:0xffc5, F9:0xffc6, F10:0xffc7, F11:0xffc8, F12:0xffc9,
+    Numpad0:0xffb0, Numpad1:0xffb1, Numpad2:0xffb2, Numpad3:0xffb3, Numpad4:0xffb4,
+    Numpad5:0xffb5, Numpad6:0xffb6, Numpad7:0xffb7, Numpad8:0xffb8, Numpad9:0xffb9,
+    NumpadMultiply:0xffaa, NumpadAdd:0xffab, NumpadSubtract:0xffad,
+    NumpadDecimal:0xffae, NumpadDivide:0xffaf, NumpadEqual:0xffbd,
+    IntlBackslash:0x5c, IntlRo:0xa7, IntlYen:0xa5,
+    MediaPlayPause:0x1008ff14, AudioVolumeMute:0x1008ff12,
+    AudioVolumeDown:0x1008ff11, AudioVolumeUp:0x1008ff13,
+    MediaTrackNext:0x1008ff17, MediaTrackPrevious:0x1008ff16, MediaStop:0x1008ff15,
+    BrowserBack:0x1008ff26, BrowserForward:0x1008ff27, BrowserRefresh:0x1008ff29,
+    BrowserHome:0x1008ff18
+  };
+
+  /* ---------- status UI ---------- */
+  function setStatus(kind, text){
+    dotEl.className = 'dot ' + (kind || '');
+    statusEl.textContent = text;
+  }
+  function setRole(view){
+    viewOnly = !!view;
+    rolePill.textContent = viewOnly ? 'view only' : 'control';
+    rolePill.className = 'pill ' + (viewOnly ? 'view' : 'ctrl');
+    voBanner.style.display = viewOnly ? 'block' : 'none';
+    if (viewOnly) releaseAll();
+  }
+  function showOverlay(title, msg, canReconnect){
+    $('ovTitle').textContent = title;
+    $('ovMsg').innerHTML = msg || '';
+    $('btnReconnect').style.display = canReconnect ? '' : 'none';
+    overlay.classList.remove('hidden');
+  }
+  function hideOverlay(){ overlay.classList.add('hidden'); }
+
+  /* ---------- normalized coordinate mapping on the Guacamole canvas ---------- */
+  function displaySize(){
+    if (!display) return { w: 1600, h: 900 };
+    var w = display.getWidth(), h = display.getHeight();
+    if (!w || !h) return { w: 1600, h: 900 };
+    return { w: w, h: h };
+  }
+  function boundsEl(){
+    return display ? display.getElement() : null;
+  }
+  function fit(){
+    if (!display) return;
+    var stage = $('stage');
+    var s = displaySize();
+    var cw = stage.clientWidth, ch = stage.clientHeight;
+    if (!cw || !ch) return;
+    var scale = Math.min(cw / s.w, ch / s.h);
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+    display.scale(scale);
+    $('resPill').textContent = s.w + '\u00d7' + s.h + ' \u00b7 16-bit';
+  }
+  function normPoint(ev){
+    // Normalized [0,1] coordinates against the displayed canvas, then mapped
+    // to the Guacamole display's native framebuffer coordinates.
+    var el = boundsEl();
+    if (!el) return { x: 0, y: 0 };
+    var r = el.getBoundingClientRect();
+    var s = displaySize();
+    var nx = r.width > 0 ? (ev.clientX - r.left) / r.width : 0;
+    var ny = r.height > 0 ? (ev.clientY - r.top) / r.height : 0;
+    nx = Math.max(0, Math.min(1, nx));
+    ny = Math.max(0, Math.min(1, ny));
+    return {
+      x: Math.max(0, Math.min(s.w - 1, Math.round(nx * s.w))),
+      y: Math.max(0, Math.min(s.h - 1, Math.round(ny * s.h)))
+    };
+  }
+
+  /* ---------- input sending ---------- */
+  function isConnected(){ return connected && client && !viewOnly; }
+  function sendMouse(){
+    if (!client || !connected) return;
+    client.sendMouseState({
+      x: mouseX, y: mouseY,
+      left: btn.left, middle: btn.middle, right: btn.right,
+      up: false, down: false
+    });
+  }
+  function sendKey(pressedDown, keysym){
+    if (!client || !connected) return;
+    client.sendKeyEvent(!!pressedDown, keysym);
+  }
+  function releaseAll(){
+    if (client && connected) {
+      pressed.forEach(function(ks){
+        try { client.sendKeyEvent(false, ks); } catch (e) {}
+      });
+      // Also release modifiers defensively.
+      [0xffe1,0xffe2,0xffe3,0xffe4,0xffe9,0xffea,0xffeb,0xffec].forEach(function(ks){
+        if (pressed.has(ks)) { try { client.sendKeyEvent(false, ks); } catch (e) {} }
+      });
+      if (btn.left || btn.middle || btn.right) {
+        btn.left = btn.middle = btn.right = false;
+        try { sendMouse(); } catch (e) {}
+      }
+    }
+    pressed.clear();
+    btn.left = btn.middle = btn.right = false;
+    mouseDirty = false;
+  }
+
+  /* ---------- keyboard: uses event.code ---------- */
+  window.addEventListener('keydown', function(e){
+    if (!isConnected()) return;
+    // let browser shortcuts that manage the session itself work only in view-only mode
+    var code = e.code;
+    var ks = CODE_MAP[code];
+    if (ks === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    if (pressed.has(ks)) return;
+    pressed.add(ks);
+    sendKey(true, ks);
+  }, true);
+
+  window.addEventListener('keyup', function(e){
+    if (!client || !connected) return;
+    var ks = CODE_MAP[e.code];
+    if (ks === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (pressed.has(ks)) {
+      pressed.delete(ks);
+      sendKey(false, ks);
+    } else if (viewOnly) {
+      // never forward an input in view-only mode, even a stale release
+    }
+  }, true);
+
+  /* ---------- mouse / touch pointer ---------- */
+  screenEl.addEventListener('pointermove', function(e){
+    if (!isConnected()) return;
+    var p = normPoint(e);
+    mouseX = p.x; mouseY = p.y;
+    sendMouse();
+  });
+  screenEl.addEventListener('pointerdown', function(e){
+    if (!isConnected()) return;
+    if (e.button > 2) return;
+    e.preventDefault();
+    screenEl.focus();
+    try { screenEl.setPointerCapture(e.pointerId); } catch (err) {}
+    var p = normPoint(e);
+    mouseX = p.x; mouseY = p.y;
+    if (e.button === 0) btn.left = true;
+    else if (e.button === 1) btn.middle = true;
+    else if (e.button === 2) btn.right = true;
+    sendMouse();
+  });
+  function endButton(e){
+    if (!client || !connected) return;
+    if (e.button === 0) btn.left = false;
+    else if (e.button === 1) btn.middle = false;
+    else if (e.button === 2) btn.right = false;
+    var p = normPoint(e);
+    mouseX = p.x; mouseY = p.y;
+    sendMouse();
+    try { screenEl.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+  screenEl.addEventListener('pointerup', endButton);
+  screenEl.addEventListener('pointercancel', function(e){
+    btn.left = btn.middle = btn.right = false;
+    if (client && connected) sendMouse();
+  });
+  screenEl.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  screenEl.addEventListener('wheel', function(e){
+    if (!isConnected()) return;
+    e.preventDefault();
+    var p = normPoint(e);
+    mouseX = p.x; mouseY = p.y;
+    var delta = e.deltaY;
+    if (!delta) return;
+    var up = delta < 0;
+    client.sendMouseState({
+      x: mouseX, y: mouseY,
+      left: btn.left, middle: btn.middle, right: btn.right,
+      up: up, down: !up
+    });
+    if (wheelTimer) clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(function(){
+      wheelTimer = null;
+      if (!client || !connected) return;
+      client.sendMouseState({
+        x: mouseX, y: mouseY,
+        left: btn.left, middle: btn.middle, right: btn.right,
+        up: false, down: false
+      });
+    }, 40);
+  }, { passive: false });
+
+  /* ---------- release-all on blur / hide / unload / tunnel close ---------- */
+  function blurRelease(){
+    if (pressed.size || btn.left || btn.middle || btn.right) releaseAll();
+  }
+  window.addEventListener('blur', blurRelease);
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) blurRelease();
+  });
+  window.addEventListener('pagehide', function(){
+    releaseAll();
+    try { if (controlWs) controlWs.close(); } catch (e) {}
+    try { if (client) client.disconnect(); } catch (e) {}
+  });
+  window.addEventListener('beforeunload', function(){
+    releaseAll();
+  });
+
+  /* ---------- control WebSocket (/ws) for role updates ---------- */
+  function connectControl(){
+    if (!session) return;
+    var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    try { if (controlWs) controlWs.close(); } catch (e) {}
+    var ws = new WebSocket(proto + location.host + '/ws');
+    controlWs = ws;
+    ws.onopen = function(){
+      ws.send(JSON.stringify({ type:'hello', role:'operator', token: session.token }));
+    };
+    ws.onmessage = function(ev){
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === 'welcome' || m.type === 'roles') {
+        if (m.token === session.token && typeof m.view_only === 'boolean') {
+          if (m.view_only !== viewOnly) setRole(m.view_only);
+        }
+      } else if (m.type === 'release' || m.type === 'released') {
+        releaseAll();
+      } else if (m.type === 'error') {
+        setStatus('bad', m.reason || 'control error');
+      }
+    };
+    ws.onclose = function(){
+      if (controlWs === ws) {
+        controlWs = null;
+        if (session && !disposed) {
+          controlRetry = setTimeout(connectControl, 1500);
+        }
+      }
+    };
+    ws.onerror = function(){ try { ws.close(); } catch (e) {} };
+  }
+
+  /* ---------- Guacamole client ---------- */
+  var disposed = false;
+  function teardown(){
+    releaseAll();
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (controlRetry) { clearTimeout(controlRetry); controlRetry = null; }
+    if (wheelTimer) { clearTimeout(wheelTimer); wheelTimer = null; }
+    try { if (controlWs) controlWs.close(); } catch (e) {}
+    controlWs = null;
+    try { if (client) client.disconnect(); } catch (e) {}
+    client = null; tunnel = null; display = null;
+    connected = false;
+    $('btnDisc').disabled = true;
+    while (screenEl.firstChild) screenEl.removeChild(screenEl.firstChild);
+  }
+
+  function fail(title, msg){
+    if (disposed) return;
+    connected = false;
+    setStatus('bad', 'disconnected');
+    $('btnDisc').disabled = true;
+    showOverlay(title, msg, true);
+  }
+
+  function startClient(){
+    if (disposed) return;
+    hideOverlay();
+    var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    try {
+      tunnel = new Guacamole.WebSocketTunnel(proto + location.host + '/guacamole');
+      client = new Guacamole.Client(tunnel);
+    } catch (e) {
+      fail('Could not start Guacamole client', String(e && e.message || e));
+      return;
+    }
+    display = client.getDisplay();
+    display.onresize = function(){ fit(); };
+    var el = display.getElement();
+    screenEl.appendChild(el);
+    fit();
+
+    client.onstatechange = function(state){
+      // 0 idle, 1 connecting, 2 waiting, 3 connected, 4 disconnecting, 5 disconnected
+      if (state === 1 || state === 2) {
+        setStatus('warn', state === 1 ? 'connecting…' : 'waiting for desktop…');
+      } else if (state === 3) {
+        connected = true;
+        setStatus('ok', 'session 2 connected');
+        $('btnDisc').disabled = false;
+        hideOverlay();
+        fit();
+        screenEl.focus();
+      } else if (state === 4) {
+        setStatus('warn', 'disconnecting…');
+      } else if (state === 5) {
+        connected = false;
+        releaseAll();
+        $('btnDisc').disabled = true;
+        setStatus('bad', 'disconnected');
+        showOverlay('Session ended', 'The RDP tunnel closed (if Windows password changed, update it below). Reconnect to open a new operator slot.', true);
+        if ($('rdpPwBox')) $('rdpPwBox').style.display = 'flex';
+      }
+    };
+    client.onerror = function(status){
+      var code = status && status.code;
+      var msg = (status && status.message) || 'Guacamole tunnel error';
+      fail('Connection error', 'Guacamole status <code>' + (code || '?') + '</code>: ' + escapeHtml(msg));
+    };
+    tunnel.onerror = function(status){
+      var msg = (status && status.message) || 'tunnel error';
+      fail('Tunnel error', escapeHtml(msg));
+    };
+
+    // Connect with the operator token; the tunnel server performs select/connect
+    // with guacd using the RDP connection params.
+    client.connect('token=' + encodeURIComponent(session.token));
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+
+  function boot(){
+    disposed = false;
+    teardown();
+    showOverlay('Connecting…', 'Requesting an operator slot and opening the Guacamole RDP tunnel.');
+    setStatus('warn', 'requesting slot…');
+    $('btnReconnect').style.display = 'none';
+    fetch('/api/session', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' })
+      .then(function(r){ return r.json().then(function(j){ return { status:r.status, body:j }; }); })
+      .then(function(res){
+        if (disposed) return;
+        var j = res.body;
+        if (!j || !j.ok) {
+          fail('No operator slot', escapeHtml((j && j.error) || ('HTTP ' + res.status)) + '. Close another operator session and try again.');
+          return;
+        }
+        session = j;
+        setRole(!!j.view_only);
+        $('resPill').textContent = (j.rdp.width || 1600) + '\u00d7' + (j.rdp.height || 900) + ' \u00b7 ' + (j.rdp['color-depth'] || 16) + '-bit';
+        connectControl();
+        startClient();
+      })
+      .catch(function(e){
+        fail('Relay unreachable', escapeHtml(String(e && e.message || e)));
+      });
+  }
+
+  /* ---------- controls ---------- */
+  $('btnDisc').onclick = function(){
+    if (!client) return;
+    releaseAll();
+    try { client.disconnect(); } catch (e) {}
+    connected = false;
+    $('btnDisc').disabled = true;
+    setStatus('warn', 'disconnected');
+    showOverlay('Disconnected', 'Keys and mouse buttons were released. Reconnect when ready.', true);
+  };
+  $('btnReconnect').onclick = function(){ if ($('rdpPwBox')) $('rdpPwBox').style.display = 'none'; boot(); };
+  function setPreset(mode){
+    fetch('/api/rdp-preset', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mode: mode})
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if (j && j.ok) {
+        if (client) { try { client.disconnect(); } catch (e) {} }
+        boot();
+      }
+    });
+  }
+  if ($('btnRead')) $('btnRead').onclick = function(){ setPreset('readability'); };
+  if ($('btnGame')) $('btnGame').onclick = function(){ setPreset('gaming'); };
+  if ($('btnSavePw')) {
+    $('btnSavePw').onclick = function(){
+      var pw = $('rdpPwInput').value;
+      if (!pw) return;
+      $('btnSavePw').disabled = true;
+      fetch('/api/rdp-password', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({password: pw})
+      }).then(function(r){ return r.json(); }).then(function(j){
+        $('btnSavePw').disabled = false;
+        if (j && j.ok) {
+          $('rdpPwBox').style.display = 'none';
+          boot();
+        }
+      }).catch(function(){ $('btnSavePw').disabled = false; });
+    };
+  }
+  $('btnRelease').onclick = function(){ releaseAll(); };
+  $('btnFull').onclick = function(){
+    var el = $('stage');
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen();
+      return;
+    }
+    if (el.requestFullscreen) el.requestFullscreen();
+  };
+  document.addEventListener('fullscreenchange', function(){ setTimeout(fit, 60); });
+  window.addEventListener('resize', fit);
+  if (window.ResizeObserver) {
+    new ResizeObserver(function(){ fit(); }).observe($('stage'));
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

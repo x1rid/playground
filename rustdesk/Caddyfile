@@ -1,0 +1,13 @@
+{
+	auto_https disable_redirects
+}
+
+https://192.168.10.172:21120 {
+	tls internal
+	reverse_proxy 127.0.0.1:21118
+}
+
+https://192.168.10.172:21121 {
+	tls internal
+	reverse_proxy 127.0.0.1:21119
+}
