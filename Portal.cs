@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.MemoryMappedFiles;
 using System.Management;
+using Microsoft.Win32;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -79,6 +80,33 @@ class Program
     static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX lpBuffer);
+    [DllImport("psapi.dll", SetLastError = true)]
+    static extern bool GetPerformanceInfo(out PERFORMANCE_INFORMATION pPerformanceInformation, uint cb);
+    [DllImport("kernel32.dll")]
+    static extern ulong GetTickCount64();
+    [DllImport("ntdll.dll")]
+    static extern int NtSuspendProcess(IntPtr processHandle);
+    [DllImport("ntdll.dll")]
+    static extern int NtResumeProcess(IntPtr processHandle);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct PERFORMANCE_INFORMATION
+    {
+        public uint cb;
+        public UIntPtr CommitTotal;
+        public UIntPtr CommitLimit;
+        public UIntPtr CommitPeak;
+        public UIntPtr PhysicalTotal;
+        public UIntPtr PhysicalAvailable;
+        public UIntPtr SystemCache;
+        public UIntPtr KernelTotal;
+        public UIntPtr KernelPaged;
+        public UIntPtr KernelNonpaged;
+        public UIntPtr PageSize;
+        public uint HandleCount;
+        public uint ProcessCount;
+        public uint ThreadCount;
+    }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
     class MEMORYSTATUSEX
@@ -726,6 +754,23 @@ class Program
                     WriteResp(s, 200, "application/json", StateJson());
                     return;
                 }
+                if (route == "/api/panic" && method == "POST")
+                {
+                    KeylogStop();
+                    StopMedia("panic");
+                    ReleaseAll();
+                    lock (gate)
+                    {
+                        keyRemap.Clear(); mouseRemap.Clear(); remapDown.Clear(); mouseRemapDown.Clear();
+                    }
+                    osdVisible = false;
+                    UpdateOsdWindow();
+                    MonitorPower(true);
+                    SetTaskbarVisible(true);
+                    Log("PANIC: key capture stopped, media stopped, input released, remaps cleared, screen and taskbar restored");
+                    WriteResp(s, 200, "application/json", "{\"ok\":true,\"panic\":true}");
+                    return;
+                }
                 if (route == "/api/media")
                 {
                     WriteResp(s, 200, "application/json", MediaJson());
@@ -746,6 +791,50 @@ class Program
                     int pid;
                     int.TryParse(Query(path, "pid"), out pid);
                     WriteResp(s, 200, "application/json", KillProc(pid, Query(path, "tree") == "1"));
+                    return;
+                }
+                if (route == "/api/tm/proc")
+                {
+                    int tpid;
+                    int.TryParse(Query(path, "pid"), out tpid);
+                    WriteResp(s, 200, "application/json", ProcDetailsJson(tpid));
+                    return;
+                }
+                if (route == "/api/tm/proc-action")
+                {
+                    if (method != "POST") { WriteResp(s, 405, "application/json", "{\"ok\":false,\"error\":\"method_not_allowed\"}"); return; }
+                    string body = ReadBody(s, buf, bodyStart, n, lines);
+                    int tpid; int.TryParse(JsonStr(body, "pid"), out tpid);
+                    WriteResp(s, 200, "application/json", ProcActionJson(tpid, JsonStr(body, "action"), JsonStr(body, "value")));
+                    return;
+                }
+                if (route == "/api/tm/startup")
+                {
+                    if (method == "POST")
+                    {
+                        string body = ReadBody(s, buf, bodyStart, n, lines);
+                        bool en = JsonStr(body, "enabled") == "true" || JsonStr(body, "enabled") == "1";
+                        WriteResp(s, 200, "application/json", StartupSet(JsonStr(body, "id"), en));
+                        return;
+                    }
+                    WriteResp(s, 200, "application/json", StartupJson());
+                    return;
+                }
+                if (route == "/api/tm/services")
+                {
+                    WriteResp(s, 200, "application/json", ServicesJson());
+                    return;
+                }
+                if (route == "/api/tm/service")
+                {
+                    if (method != "POST") { WriteResp(s, 405, "application/json", "{\"ok\":false,\"error\":\"method_not_allowed\"}"); return; }
+                    string body = ReadBody(s, buf, bodyStart, n, lines);
+                    WriteResp(s, 200, "application/json", ServiceActionJson(JsonStr(body, "name"), JsonStr(body, "action")));
+                    return;
+                }
+                if (route == "/api/tm/users")
+                {
+                    WriteResp(s, 200, "application/json", UsersJson());
                     return;
                 }
                 if (route == "/api/run" && method == "POST")
@@ -1082,6 +1171,16 @@ class Program
                     ServeFont(s, route);
                     return;
                 }
+                if (route == "/api/media/thumb")
+                {
+                    if (method != "GET")
+                    {
+                        WriteResp(s, 405, "application/json", "{\"ok\":false,\"error\":\"method_not_allowed\"}");
+                        return;
+                    }
+                    ServeMediaThumb(s, Query(path, "name"));
+                    return;
+                }
                 if (route == "/media")
                 {
                     ServeMedia(s, lines, SafeName(Query(path, "name")));
@@ -1245,6 +1344,110 @@ class Program
         }
         int len = clen > 0 ? Math.Min(bytes.Count, clen) : bytes.Count;
         return Encoding.UTF8.GetString(bytes.ToArray(), 0, len);
+    }
+
+    static readonly object thumbGate = new object();
+
+    static void ServeMediaThumb(NetworkStream s, string rawName)
+    {
+        string name = SafeName(rawName);
+        if (name.Length == 0)
+        {
+            WriteResp(s, 404, "text/plain; charset=utf-8", "missing");
+            return;
+        }
+        string src = Path.Combine(uploadsDir, name);
+        if (!File.Exists(src))
+        {
+            WriteResp(s, 404, "text/plain; charset=utf-8", "missing");
+            return;
+        }
+        string ext = Path.GetExtension(name).ToLowerInvariant();
+        bool isImage = ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".gif" ||
+            ext == ".webp" || ext == ".bmp" || ext == ".avif";
+        string thumbs = Path.Combine(uploadsDir, ".thumbs");
+        string dst = Path.Combine(thumbs, name + ".jpg");
+        try
+        {
+            lock (thumbGate)
+            {
+                Directory.CreateDirectory(thumbs);
+                bool need = !File.Exists(dst) ||
+                    File.GetLastWriteTimeUtc(dst) < File.GetLastWriteTimeUtc(src);
+                if (need)
+                {
+                    string ff = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "ffmpeg.exe");
+                    if (!File.Exists(ff))
+                    {
+                        WriteResp(s, 404, "text/plain; charset=utf-8", "ffmpeg missing");
+                        return;
+                    }
+                    string tmp = Path.Combine(thumbs, name + "." + Guid.NewGuid().ToString("N") + ".jpg");
+                    try
+                    {
+                        if (isImage)
+                        {
+                            RunThumbFfmpeg(ff, src, tmp, "");
+                        }
+                        else
+                        {
+                            RunThumbFfmpeg(ff, src, tmp, "00:00:01.000");
+                            if (!File.Exists(tmp) || new FileInfo(tmp).Length < 64)
+                                RunThumbFfmpeg(ff, src, tmp, "00:00:00.000");
+                        }
+                        if (File.Exists(tmp) && new FileInfo(tmp).Length >= 64)
+                        {
+                            if (File.Exists(dst)) File.Delete(dst);
+                            File.Move(tmp, dst);
+                        }
+                    }
+                    finally
+                    {
+                        try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                    }
+                }
+            }
+            if (!File.Exists(dst))
+            {
+                WriteResp(s, 404, "text/plain; charset=utf-8", "no thumbnail");
+                return;
+            }
+            byte[] bytes = File.ReadAllBytes(dst);
+            string head = "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " +
+                bytes.Length + "\r\nCache-Control: private, max-age=60\r\nConnection: close\r\n\r\n";
+            var hb = Encoding.ASCII.GetBytes(head);
+            s.Write(hb, 0, hb.Length);
+            s.Write(bytes, 0, bytes.Length);
+        }
+        catch (Exception ex)
+        {
+            Log("thumb failed " + name + ": " + ex.Message);
+            WriteResp(s, 500, "text/plain; charset=utf-8", "thumb failed");
+        }
+    }
+
+    static void RunThumbFfmpeg(string ff, string src, string dst, string seek)
+    {
+        try
+        {
+            string args = "-y -hide_banner -loglevel error " +
+                (seek.Length > 0 ? ("-ss " + seek + " ") : "") +
+                "-i \"" + src + "\" -frames:v 1 -vf \"scale=320:-2:force_original_aspect_ratio=decrease\" -q:v 4 \"" + dst + "\"";
+            var psi = new ProcessStartInfo(ff, args);
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            using (var p = Process.Start(psi))
+            {
+                if (p == null) return;
+                if (!p.WaitForExit(15000))
+                {
+                    try { p.Kill(); } catch { }
+                }
+            }
+        }
+        catch { }
     }
 
     static void ServeMedia(NetworkStream s, string[] headers, string name)
@@ -1530,7 +1733,7 @@ class Program
     // Rates need a previous sample, kept here keyed by PID. First sighting of a
     // PID (or after a backwards jump, e.g. PID reuse) reports 0; the next poll
     // (~2s later) has a real rate. Entries for dead PIDs are pruned each pass.
-    struct ProcSample { public long CpuTicks; public long IoBytes; public long WallTicks; }
+    struct ProcSample { public long CpuTicks; public long IoBytes; public long WallTicks; public string Path; }
     static readonly Dictionary<int, ProcSample> _procSamples = new Dictionary<int, ProcSample>();
     static readonly object _procGate = new object();
 
@@ -1547,6 +1750,48 @@ class Program
     static extern bool CloseHandle(IntPtr h);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool SetHandleInformation(IntPtr hObject, uint dwHandleInformationMask, uint dwHandleInformation);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool GetTokenInformation(IntPtr tokenHandle, int tokenInformationClass, IntPtr tokenInformation, int tokenInformationLength, out int returnLength);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern bool LookupAccountSid(string systemName, IntPtr sid, StringBuilder name, ref int cchName, StringBuilder referencedDomainName, ref int cchReferencedDomainName, out int use);
+
+    static void ProcOwner(int pid, out string owner, out string domain)
+    {
+        owner = ""; domain = "";
+        IntPtr h = OpenProcess(0x1000, false, pid);
+        if (h == IntPtr.Zero) return;
+        IntPtr tok = IntPtr.Zero;
+        try
+        {
+            if (!OpenProcessToken(h, 0x0008, out tok) || tok == IntPtr.Zero) return;
+            int len = 0;
+            GetTokenInformation(tok, 1, IntPtr.Zero, 0, out len);
+            if (len <= 0) return;
+            IntPtr buf = Marshal.AllocHGlobal(len);
+            try
+            {
+                if (!GetTokenInformation(tok, 1, buf, len, out len)) return;
+                IntPtr sid = Marshal.ReadIntPtr(buf);
+                int nlen = 256, dlen = 256, use;
+                var nb = new StringBuilder(nlen);
+                var db = new StringBuilder(dlen);
+                if (LookupAccountSid(null, sid, nb, ref nlen, db, ref dlen, out use))
+                {
+                    owner = nb.ToString();
+                    domain = db.ToString();
+                }
+            }
+            finally { Marshal.FreeHGlobal(buf); }
+        }
+        catch { }
+        finally
+        {
+            if (tok != IntPtr.Zero) CloseHandle(tok);
+            CloseHandle(h);
+        }
+    }
 
     static long ProcIoBytes(int pid)
     {
@@ -1593,7 +1838,8 @@ class Program
 
                     double cpuPct = 0, diskMbs = 0;
                     ProcSample prev;
-                    if (_procSamples.TryGetValue(pid, out prev) && prev.WallTicks > 0 && now > prev.WallTicks)
+                    bool hadPrev = _procSamples.TryGetValue(pid, out prev);
+                    if (hadPrev && prev.WallTicks > 0 && now > prev.WallTicks)
                     {
                         double dtSec = (now - prev.WallTicks) / 10000000.0;
                         if (dtSec > 0.05 && dtSec < 120)
@@ -1606,7 +1852,18 @@ class Program
                     }
                     if (cpuPct < 0) cpuPct = 0; if (cpuPct > 100) cpuPct = 100;
                     if (diskMbs < 0) diskMbs = 0;
-                    _procSamples[pid] = new ProcSample { CpuTicks = cpuTicks, IoBytes = ioBytes, WallTicks = now };
+                    string exePath = hadPrev ? (prev.Path ?? "") : "";
+                    if (exePath.Length == 0) { try { exePath = p.MainModule.FileName ?? ""; } catch { } }
+                    _procSamples[pid] = new ProcSample { CpuTicks = cpuTicks, IoBytes = ioBytes, WallTicks = now, Path = exePath };
+
+                    long handles = 0, commit = 0, paged = 0, peak = 0, startMs = 0;
+                    try { handles = p.HandleCount; } catch { }
+                    try { commit = p.PrivateMemorySize64; } catch { }
+                    try { paged = p.PagedMemorySize64; } catch { }
+                    try { peak = p.PeakWorkingSet64; } catch { }
+                    try { startMs = (long)(p.StartTime.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; } catch { }
+                    string prio = "";
+                    try { prio = p.PriorityClass.ToString(); } catch { }
 
                     var sb = new StringBuilder();
                     sb.Append("{\"pid\":").Append(pid);
@@ -1617,6 +1874,13 @@ class Program
                     sb.Append(",\"cpu\":").Append(cpuPct.ToString("F1", CultureInfo.InvariantCulture));
                     sb.Append(",\"disk\":").Append(diskMbs.ToString("F2", CultureInfo.InvariantCulture));
                     sb.Append(",\"threads\":").Append(threads);
+                    sb.Append(",\"handles\":").Append(handles);
+                    sb.Append(",\"commit\":").Append(commit);
+                    sb.Append(",\"paged\":").Append(paged);
+                    sb.Append(",\"peak\":").Append(peak);
+                    sb.Append(",\"start\":").Append(startMs);
+                    sb.Append(",\"path\":").Append(Quote(exePath));
+                    sb.Append(",\"priority\":").Append(Quote(prio));
                     sb.Append(",\"fg\":").Append((uint)pid == fg ? "true" : "false");
                     sb.Append(",\"window\":").Append(title.Length > 0 ? "true" : "false");
                     sb.Append(",\"gui\":").Append(title.Length > 0 ? "true" : "false");
@@ -1669,6 +1933,785 @@ class Program
         }
         Log("killed " + name + " pid=" + pid + (tree ? " (tree)" : ""));
         return "{\"ok\":true,\"pid\":" + pid + "}";
+    }
+
+    static string ProcDetailsJson(int pid)
+    {
+        if (pid <= 0) return "{\"ok\":false,\"error\":\"bad pid\"}";
+        try
+        {
+            using (var p = Process.GetProcessById(pid))
+            {
+                var sb = new StringBuilder();
+                sb.Append("{\"ok\":true,\"pid\":").Append(pid);
+                sb.Append(",\"name\":").Append(Quote(p.ProcessName));
+                string title = ""; try { title = p.MainWindowTitle ?? ""; } catch { }
+                sb.Append(",\"title\":").Append(Quote(title));
+                string path = "";
+                try { path = p.MainModule.FileName ?? ""; } catch { }
+                sb.Append(",\"path\":").Append(Quote(path));
+                int session = 0; try { session = p.SessionId; } catch { }
+                sb.Append(",\"session\":").Append(session);
+                long startMs = 0;
+                try { startMs = (long)(p.StartTime.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; } catch { }
+                sb.Append(",\"start\":").Append(startMs);
+                long mem = 0, peak = 0, commit = 0, paged = 0, pagedSys = 0, nonpaged = 0, virt = 0;
+                try { mem = p.WorkingSet64; } catch { }
+                try { peak = p.PeakWorkingSet64; } catch { }
+                try { commit = p.PrivateMemorySize64; } catch { }
+                try { paged = p.PagedMemorySize64; } catch { }
+                try { pagedSys = p.PagedSystemMemorySize64; } catch { }
+                try { nonpaged = p.NonpagedSystemMemorySize64; } catch { }
+                try { virt = p.VirtualMemorySize64; } catch { }
+                sb.Append(",\"mem\":").Append(mem).Append(",\"peak\":").Append(peak).Append(",\"commit\":").Append(commit)
+                  .Append(",\"paged\":").Append(paged).Append(",\"pagedSys\":").Append(pagedSys)
+                  .Append(",\"nonpaged\":").Append(nonpaged).Append(",\"virtual\":").Append(virt);
+                long handles = 0; try { handles = p.HandleCount; } catch { }
+                sb.Append(",\"handles\":").Append(handles);
+                int threads = 0; try { threads = p.Threads.Count; } catch { }
+                sb.Append(",\"threads\":").Append(threads);
+                string prio = ""; try { prio = p.PriorityClass.ToString(); } catch { }
+                sb.Append(",\"priority\":").Append(Quote(prio));
+                long affinity = 0; try { affinity = p.ProcessorAffinity.ToInt64(); } catch { }
+                sb.Append(",\"affinity\":").Append(affinity);
+                long cpuTicks = -1; try { cpuTicks = p.TotalProcessorTime.Ticks; } catch { }
+                sb.Append(",\"cpuTicks\":").Append(cpuTicks);
+
+                // IO counters
+                long ioRead = 0, ioWrite = 0, ioOther = 0, ioReadOps = 0, ioWriteOps = 0, ioOtherOps = 0;
+                try
+                {
+                    IntPtr h = OpenProcess(0x1400, false, pid);
+                    if (h != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            IoCounters c;
+                            if (GetProcessIoCounters(h, out c))
+                            {
+                                ioRead = (long)c.ReadBytes; ioWrite = (long)c.WriteBytes; ioOther = (long)c.OtherBytes;
+                                ioReadOps = (long)c.ReadOps; ioWriteOps = (long)c.WriteOps; ioOtherOps = (long)c.OtherOps;
+                            }
+                        }
+                        finally { CloseHandle(h); }
+                    }
+                }
+                catch { }
+                sb.Append(",\"ioRead\":").Append(ioRead).Append(",\"ioWrite\":").Append(ioWrite).Append(",\"ioOther\":").Append(ioOther)
+                  .Append(",\"ioReadOps\":").Append(ioReadOps).Append(",\"ioWriteOps\":").Append(ioWriteOps).Append(",\"ioOtherOps\":").Append(ioOtherOps);
+
+                string cmdLine = "", owner = "", domain = "", wmiPath = "";
+                long parentPid = 0;
+                try
+                {
+                    using (var s = new ManagementObjectSearcher("SELECT ProcessId,ParentProcessId,CommandLine,ExecutablePath FROM Win32_Process WHERE ProcessId=" + pid))
+                    using (var r = s.Get())
+                    {
+                        foreach (ManagementObject mo in r)
+                        {
+                            cmdLine = (mo["CommandLine"] as string) ?? "";
+                            wmiPath = (mo["ExecutablePath"] as string) ?? "";
+                            if (mo["ParentProcessId"] != null) { try { parentPid = Convert.ToInt64(mo["ParentProcessId"]); } catch { } }
+                            break;
+                        }
+                    }
+                }
+                catch { }
+                try { ProcOwner(pid, out owner, out domain); } catch { }
+                if (path.Length == 0) path = wmiPath;
+                sb.Append(",\"cmdline\":").Append(Quote(cmdLine));
+                sb.Append(",\"owner\":").Append(Quote(owner));
+                sb.Append(",\"domain\":").Append(Quote(domain));
+                sb.Append(",\"parentPid\":").Append(parentPid);
+                sb.Append(",\"exePath\":").Append(Quote(path));
+
+                var tlist = new List<string>();
+                try
+                {
+                    foreach (ProcessThread t in p.Threads)
+                    {
+                        try
+                        {
+                            tlist.Add("{\"id\":" + t.Id + ",\"state\":" + Quote(t.ThreadState.ToString()) +
+                                ",\"wait\":" + Quote(t.WaitReason.ToString()) + ",\"priority\":" + t.CurrentPriority + "}");
+                        }
+                        catch { }
+                        if (tlist.Count >= 256) break;
+                    }
+                }
+                catch { }
+                sb.Append(",\"threadList\":[").Append(string.Join(",", tlist.ToArray())).Append("]}");
+                return sb.ToString();
+            }
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+    }
+
+    static string ProcActionJson(int pid, string action, string value)
+    {
+        if (pid <= 4) return "{\"ok\":false,\"error\":\"protected system process\"}";
+        string name = "";
+        try { using (var p = Process.GetProcessById(pid)) name = p.ProcessName; }
+        catch { return "{\"ok\":false,\"error\":\"process not found\"}"; }
+        if (SafeMode) return "{\"ok\":false,\"error\":\"disabled_in_safe_mode\"}";
+        if (IsCriticalProc(name)) return "{\"ok\":false,\"error\":\"protected system process\"}";
+        action = (action ?? "").Trim().ToLowerInvariant();
+        try
+        {
+            if (action == "suspend" || action == "resume")
+            {
+                IntPtr h = OpenProcess(0x1800, false, pid);
+                if (h == IntPtr.Zero) return "{\"ok\":false,\"error\":\"access denied\"}";
+                try
+                {
+                    int st = action == "suspend" ? NtSuspendProcess(h) : NtResumeProcess(h);
+                    if (st != 0) return "{\"ok\":false,\"error\":\"ntstatus_" + st + "\"}";
+                }
+                finally { CloseHandle(h); }
+                Log("proc " + action + " " + name + " pid=" + pid);
+                return "{\"ok\":true,\"pid\":" + pid + ",\"action\":\"" + action + "\"}";
+            }
+            if (action == "priority")
+            {
+                ProcessPriorityClass pc;
+                string v = (value ?? "").Trim().ToLowerInvariant();
+                if (v == "idle") pc = ProcessPriorityClass.Idle;
+                else if (v == "belownormal") pc = ProcessPriorityClass.BelowNormal;
+                else if (v == "normal" || v == "") pc = ProcessPriorityClass.Normal;
+                else if (v == "abovenormal") pc = ProcessPriorityClass.AboveNormal;
+                else if (v == "high") pc = ProcessPriorityClass.High;
+                else if (v == "realtime") pc = ProcessPriorityClass.RealTime;
+                else return "{\"ok\":false,\"error\":\"bad priority\"}";
+                using (var p = Process.GetProcessById(pid)) p.PriorityClass = pc;
+                Log("proc priority " + name + " pid=" + pid + " -> " + pc);
+                return "{\"ok\":true,\"pid\":" + pid + ",\"priority\":" + Quote(pc.ToString()) + "}";
+            }
+            if (action == "affinity")
+            {
+                string s = (value ?? "").Trim();
+                long mask;
+                bool ok = s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                    ? long.TryParse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out mask)
+                    : long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out mask);
+                if (!ok || mask <= 0) return "{\"ok\":false,\"error\":\"bad affinity mask\"}";
+                using (var p = Process.GetProcessById(pid)) p.ProcessorAffinity = new IntPtr(mask);
+                Log("proc affinity " + name + " pid=" + pid + " -> 0x" + mask.ToString("X", CultureInfo.InvariantCulture));
+                return "{\"ok\":true,\"pid\":" + pid + ",\"affinity\":" + mask + "}";
+            }
+            if (action == "select")
+            {
+                string path = "";
+                try { using (var p = Process.GetProcessById(pid)) path = p.MainModule.FileName ?? ""; } catch { }
+                if (path.Length == 0) return "{\"ok\":false,\"error\":\"no executable path\"}";
+                var psi = new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"");
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+                return "{\"ok\":true}";
+            }
+            return "{\"ok\":false,\"error\":\"unknown action\"}";
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+    }
+
+    // ---- Task Manager: startup entries (Run keys + Startup folders) ----
+    const string StartupBackupSubKey = @"Software\PrankShowPortal\StartupBackup";
+    static readonly string[] StartupRunSubKeys = {
+        @"Software\Microsoft\Windows\CurrentVersion\Run",
+        @"Software\Microsoft\Windows\CurrentVersion\RunOnce",
+        @"Software\Wow6432Node\Microsoft\Windows\CurrentVersion\Run",
+        @"Software\Wow6432Node\Microsoft\Windows\CurrentVersion\RunOnce"
+    };
+    static string StartupBackupName(string id) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(id)); }
+    static string StartupEncodeValue(RegistryValueKind kind, object val)
+    {
+        if (kind == RegistryValueKind.String || kind == RegistryValueKind.ExpandString)
+            return ((int)kind) + "|" + Convert.ToBase64String(Encoding.UTF8.GetBytes(Convert.ToString(val) ?? ""));
+        if (kind == RegistryValueKind.DWord)
+            return ((int)kind) + "|" + Convert.ToInt32(val, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
+        if (kind == RegistryValueKind.MultiString)
+        {
+            string[] arr = val as string[];
+            return ((int)kind) + "|" + Convert.ToBase64String(Encoding.UTF8.GetBytes(arr != null ? string.Join("\n", arr) : ""));
+        }
+        byte[] b = val as byte[];
+        return ((int)kind) + "|" + Convert.ToBase64String(b ?? new byte[0]);
+    }
+    static bool StartupDecodeValue(string enc, out RegistryValueKind kind, out object val)
+    {
+        kind = RegistryValueKind.String; val = null;
+        int bar = enc.IndexOf('|');
+        if (bar <= 0) return false;
+        int k;
+        if (!int.TryParse(enc.Substring(0, bar), out k)) return false;
+        kind = (RegistryValueKind)k;
+        string data = enc.Substring(bar + 1);
+        try
+        {
+            if (kind == RegistryValueKind.String || kind == RegistryValueKind.ExpandString)
+                val = Encoding.UTF8.GetString(Convert.FromBase64String(data));
+            else if (kind == RegistryValueKind.DWord)
+                val = int.Parse(data, CultureInfo.InvariantCulture);
+            else if (kind == RegistryValueKind.MultiString)
+                val = Encoding.UTF8.GetString(Convert.FromBase64String(data)).Split('\n');
+            else
+                val = Convert.FromBase64String(data);
+            return true;
+        }
+        catch { return false; }
+    }
+    static Microsoft.Win32.RegistryKey StartupHive(string hive)
+    {
+        return hive == "HKCU" ? Microsoft.Win32.Registry.CurrentUser : Microsoft.Win32.Registry.LocalMachine;
+    }
+
+    static string StartupJson()
+    {
+        var rows = new List<string>();
+        foreach (string hive in new[] { "HKCU", "HKLM" })
+        {
+            var root = StartupHive(hive);
+            foreach (string sub in StartupRunSubKeys)
+            {
+                try
+                {
+                    using (var key = root.OpenSubKey(sub))
+                    {
+                        if (key == null) continue;
+                        string[] names = key.GetValueNames();
+                        foreach (string vn in names)
+                        {
+                            if (string.IsNullOrEmpty(vn)) continue;
+                            string command = "";
+                            try { command = Convert.ToString(key.GetValue(vn)) ?? ""; } catch { }
+                            string id = hive + "|" + sub + "|" + vn;
+                            var sb = new StringBuilder();
+                            sb.Append("{\"id\":").Append(Quote(id))
+                              .Append(",\"name\":").Append(Quote(vn))
+                              .Append(",\"command\":").Append(Quote(command))
+                              .Append(",\"location\":").Append(Quote(hive + "\\" + sub))
+                              .Append(",\"source\":\"Registry\"")
+                              .Append(",\"enabled\":true,\"canToggle\":true}");
+                            rows.Add(sb.ToString());
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+        // Disabled entries backed up by this portal
+        try
+        {
+            using (var bk = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(StartupBackupSubKey))
+            {
+                if (bk != null)
+                {
+                    foreach (string bn in bk.GetValueNames())
+                    {
+                        try
+                        {
+                            string rec = Convert.ToString(bk.GetValue(bn));
+                            string id = Encoding.UTF8.GetString(Convert.FromBase64String(bn));
+                            int us = rec.IndexOf('\u001f');
+                            string command = us > 0 ? rec.Substring(0, us) : "";
+                            string[] parts = id.Split(new[] { '|' }, 3);
+                            if (parts.Length < 3) continue;
+                            var sb = new StringBuilder();
+                            sb.Append("{\"id\":").Append(Quote(id))
+                              .Append(",\"name\":").Append(Quote(parts[2]))
+                              .Append(",\"command\":").Append(Quote(command))
+                              .Append(",\"location\":").Append(Quote(parts[0] + "\\" + parts[1]))
+                              .Append(",\"source\":\"Registry (disabled)\"")
+                              .Append(",\"enabled\":false,\"canToggle\":true}");
+                            rows.Add(sb.ToString());
+                        }
+                        catch { }
+                    }
+                }
+            }
+        }
+        catch { }
+        // Startup folders
+        foreach (string folder in new[] { Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup) })
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) continue;
+                foreach (string f in Directory.GetFiles(folder))
+                {
+                    string id = "folder|" + f;
+                    string fn = Path.GetFileName(f);
+                    var sb = new StringBuilder();
+                    sb.Append("{\"id\":").Append(Quote(id))
+                      .Append(",\"name\":").Append(Quote(fn))
+                      .Append(",\"command\":").Append(Quote(f))
+                      .Append(",\"location\":").Append(Quote(folder))
+                      .Append(",\"source\":\"Startup folder\"")
+                      .Append(",\"enabled\":true,\"canToggle\":false}");
+                    rows.Add(sb.ToString());
+                }
+            }
+            catch { }
+        }
+        return "{\"ok\":true,\"items\":[" + string.Join(",", rows.ToArray()) + "]}";
+    }
+
+    static string StartupSet(string id, bool enabled)
+    {
+        if (string.IsNullOrEmpty(id) || id.StartsWith("folder|", StringComparison.Ordinal))
+            return "{\"ok\":false,\"error\":\"not toggleable\"}";
+        string[] parts = id.Split(new[] { '|' }, 3);
+        if (parts.Length < 3) return "{\"ok\":false,\"error\":\"bad id\"}";
+        string hive = parts[0], sub = parts[1], vn = parts[2];
+        if (hive != "HKCU" && hive != "HKLM") return "{\"ok\":false,\"error\":\"bad hive\"}";
+        try
+        {
+            var root = StartupHive(hive);
+            using (var bk = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(StartupBackupSubKey))
+            {
+                string bn = StartupBackupName(id);
+                if (enabled)
+                {
+                    string rec = bk != null ? Convert.ToString(bk.GetValue(bn)) : null;
+                    if (string.IsNullOrEmpty(rec)) return "{\"ok\":false,\"error\":\"no backup for entry\"}";
+                    int us = rec.IndexOf('\u001f');
+                    if (us < 0) return "{\"ok\":false,\"error\":\"corrupt backup\"}";
+                    string enc = rec.Substring(us + 1);
+                    RegistryValueKind kind; object val;
+                    if (!StartupDecodeValue(enc, out kind, out val)) return "{\"ok\":false,\"error\":\"corrupt backup value\"}";
+                    using (var key = root.CreateSubKey(sub))
+                    {
+                        if (key == null) return "{\"ok\":false,\"error\":\"cannot open key\"}";
+                        key.SetValue(vn, val, kind);
+                    }
+                    if (bk != null) bk.DeleteValue(bn, false);
+                    Log("startup enabled: " + id);
+                    return "{\"ok\":true}";
+                }
+                else
+                {
+                    string command = "";
+                    using (var key = root.OpenSubKey(sub, true))
+                    {
+                        if (key == null) return "{\"ok\":false,\"error\":\"key not found\"}";
+                        object raw = key.GetValue(vn);
+                        if (raw == null) return "{\"ok\":false,\"error\":\"entry not found\"}";
+                        command = Convert.ToString(raw) ?? "";
+                        RegistryValueKind kind = key.GetValueKind(vn);
+                        string enc = StartupEncodeValue(kind, raw);
+                        if (bk == null) return "{\"ok\":false,\"error\":\"cannot create backup\"}";
+                        bk.SetValue(bn, command + "\u001f" + enc, RegistryValueKind.String);
+                        key.DeleteValue(vn, false);
+                    }
+                    Log("startup disabled: " + id);
+                    return "{\"ok\":true}";
+                }
+            }
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+    }
+
+    static string ServicesJson()
+    {
+        var rows = new List<string>();
+        try
+        {
+            using (var s = new ManagementObjectSearcher("SELECT Name,DisplayName,State,StartMode,ProcessId,Description,PathName,StartName FROM Win32_Service"))
+            using (var r = s.Get())
+            {
+                foreach (ManagementObject mo in r)
+                {
+                    try
+                    {
+                        string nm = (mo["Name"] as string) ?? "";
+                        if (nm.Length == 0) continue;
+                        var sb = new StringBuilder();
+                        sb.Append("{\"name\":").Append(Quote(nm))
+                          .Append(",\"display\":").Append(Quote((mo["DisplayName"] as string) ?? ""))
+                          .Append(",\"state\":").Append(Quote((mo["State"] as string) ?? ""))
+                          .Append(",\"startMode\":").Append(Quote((mo["StartMode"] as string) ?? ""))
+                          .Append(",\"pid\":").Append(mo["ProcessId"] != null ? Convert.ToInt32(mo["ProcessId"]) : 0)
+                          .Append(",\"description\":").Append(Quote((mo["Description"] as string) ?? ""))
+                          .Append(",\"path\":").Append(Quote((mo["PathName"] as string) ?? ""))
+                          .Append(",\"account\":").Append(Quote((mo["StartName"] as string) ?? ""))
+                          .Append('}');
+                        rows.Add(sb.ToString());
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+        return "{\"ok\":true,\"services\":[" + string.Join(",", rows.ToArray()) + "]}";
+    }
+
+    static string ServiceActionJson(string name, string action)
+    {
+        if (string.IsNullOrEmpty(name) || !Regex.IsMatch(name, @"^[A-Za-z0-9_.\-]+$"))
+            return "{\"ok\":false,\"error\":\"bad service name\"}";
+        if (SafeMode) return "{\"ok\":false,\"error\":\"disabled_in_safe_mode\"}";
+        string method;
+        string a = (action ?? "").ToLowerInvariant();
+        if (a == "start") method = "StartService";
+        else if (a == "stop") method = "StopService";
+        else if (a == "pause") method = "PauseService";
+        else if (a == "resume") method = "ResumeService";
+        else if (a == "restart") method = "RestartService";
+        else return "{\"ok\":false,\"error\":\"unknown action\"}";
+        try
+        {
+            using (var s = new ManagementObjectSearcher("SELECT * FROM Win32_Service WHERE Name='" + name.Replace("'", "''") + "'"))
+            using (var r = s.Get())
+            {
+                foreach (ManagementObject mo in r)
+                {
+                    int code = -1;
+                    if (a == "restart")
+                    {
+                        var o1 = mo.InvokeMethod("StopService", null, null) as ManagementBaseObject;
+                        int c1 = o1 != null && o1["ReturnValue"] != null ? Convert.ToInt32(o1["ReturnValue"]) : -1;
+                        Thread.Sleep(600);
+                        var o2 = mo.InvokeMethod("StartService", null, null) as ManagementBaseObject;
+                        int c2 = o2 != null && o2["ReturnValue"] != null ? Convert.ToInt32(o2["ReturnValue"]) : -1;
+                        code = c2 == 0 || c2 == 10 ? 0 : c2;
+                    }
+                    else
+                    {
+                        var o = mo.InvokeMethod(method, null, null) as ManagementBaseObject;
+                        code = o != null && o["ReturnValue"] != null ? Convert.ToInt32(o["ReturnValue"]) : -1;
+                    }
+                    bool ok = code == 0 || code == 10;
+                    if (!ok) Log("service " + name + " " + a + " failed code=" + code);
+                    return "{\"ok\":" + (ok ? "true" : "false") + ",\"code\":" + code + (ok ? "" : ",\"error\":\"win32_" + code + "\"") + "}";
+                }
+            }
+            return "{\"ok\":false,\"error\":\"service not found\"}";
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+    }
+
+    static string UsersJson()
+    {
+        string raw = RunHidden("query", "user");
+        var rows = new List<string>();
+        try
+        {
+            string[] lines = raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 1; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (line.StartsWith(">", StringComparison.Ordinal)) line = line.TrimStart('>', ' ');
+                string[] p = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (p.Length < 3) continue;
+                int id;
+                if (!int.TryParse(p[2], out id)) continue;
+                string state = p.Length > 3 ? p[3] : "";
+                string idle = p.Length > 4 ? p[4] : "";
+                string logon = p.Length > 5 ? string.Join(" ", p, 5, p.Length - 5) : (p.Length > 4 ? p[4] : "");
+                var sb = new StringBuilder();
+                sb.Append("{\"user\":").Append(Quote(p[0]))
+                  .Append(",\"sessionName\":").Append(Quote(p[1]))
+                  .Append(",\"sessionId\":").Append(id)
+                  .Append(",\"state\":").Append(Quote(state))
+                  .Append(",\"idle\":").Append(Quote(idle))
+                  .Append(",\"logon\":").Append(Quote(logon)).Append('}');
+                rows.Add(sb.ToString());
+            }
+        }
+        catch { }
+        return "{\"ok\":true,\"current\":{\"user\":" + Quote(Environment.UserName) + ",\"domain\":" + Quote(Environment.UserDomainName) +
+            "},\"users\":[" + string.Join(",", rows.ToArray()) + "],\"raw\":" + Quote(raw) + "}";
+    }
+
+    // ---- Task Manager: storage reliability (temperatures, wear, hours) ----
+    static string QueryStorageJson()
+    {
+        try
+        {
+            string script =
+                "try { Get-PhysicalDisk | ForEach-Object { $d=$_; $c=$null; try { $c = $d | Get-StorageReliabilityCounter -ErrorAction Stop } catch {}; " +
+                "$t=''; $mt=''; $w=''; $h=''; $re=''; $we=''; " +
+                "if($c){ $t=$c.Temperature; $mt=$c.TemperatureMax; $w=$c.Wear; $h=$c.PowerOnHours; $re=$c.ReadErrorsTotal; $we=$c.WriteErrorsTotal }; " +
+                "Write-Output (($d.FriendlyName) + [char]9 + ($d.MediaType) + [char]9 + ($d.Size) + [char]9 + ($d.HealthStatus) + [char]9 + ($d.BusType) + [char]9 + ($d.OperationalStatus) + [char]9 + $t + [char]9 + $mt + [char]9 + $w + [char]9 + $h + [char]9 + $re + [char]9 + $we) } } catch { }";
+            var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + script + "\"");
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            using (var p = Process.Start(psi))
+            {
+                var tr = p.StandardOutput.ReadToEndAsync();
+                if (!p.WaitForExit(12000)) { try { p.Kill(); } catch { } return "[]"; }
+                string o = tr.Result;
+                var rows = new List<string>();
+                foreach (string rawLine in o.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string line = rawLine.Trim();
+                    if (line.Length == 0) continue;
+                    string[] f = line.Split('\t');
+                    if (f.Length < 6) continue;
+                    Func<string, string> numOrNull = delegate(string s)
+                    {
+                        double d;
+                        if (double.TryParse((s ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d))
+                            return d.ToString("0.##", CultureInfo.InvariantCulture);
+                        return "null";
+                    };
+                    var sb = new StringBuilder();
+                    sb.Append("{\"name\":").Append(Quote(f[0].Trim()))
+                      .Append(",\"media\":").Append(Quote(f[1].Trim()))
+                      .Append(",\"size\":").Append(numOrNull(f[2]))
+                      .Append(",\"health\":").Append(Quote(f[3].Trim()))
+                      .Append(",\"bus\":").Append(Quote(f[4].Trim()))
+                      .Append(",\"status\":").Append(Quote(f[5].Trim()))
+                      .Append(",\"temp\":").Append(numOrNull(f.Length > 6 ? f[6] : ""))
+                      .Append(",\"tempMax\":").Append(numOrNull(f.Length > 7 ? f[7] : ""))
+                      .Append(",\"wear\":").Append(numOrNull(f.Length > 8 ? f[8] : ""))
+                      .Append(",\"hours\":").Append(numOrNull(f.Length > 9 ? f[9] : ""))
+                      .Append(",\"readErrors\":").Append(numOrNull(f.Length > 10 ? f[10] : ""))
+                      .Append(",\"writeErrors\":").Append(numOrNull(f.Length > 11 ? f[11] : ""))
+                      .Append('}');
+                    rows.Add(sb.ToString());
+                }
+                return "[" + string.Join(",", rows.ToArray()) + "]";
+            }
+        }
+        catch { return "[]"; }
+    }
+
+    // ---- Task Manager: extra thermal/hardware sensors (ACPI, LHM/OHM, battery) ----
+    static List<string> PollExtraSensors()
+    {
+        var list = new List<string>();
+        // ACPI thermal zones
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\wmi");
+            scope.Connect();
+            using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT InstanceName,CurrentTemperature FROM MSAcpi_ThermalZoneTemperature")))
+            using (var r = s.Get())
+            {
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (ManagementObject mo in r)
+                {
+                    try
+                    {
+                        double raw = Convert.ToDouble(mo["CurrentTemperature"], CultureInfo.InvariantCulture);
+                        double c = raw / 10.0 - 273.15;
+                        if (c < -40 || c > 200) continue;
+                        string label = Convert.ToString(mo["InstanceName"]) ?? "Thermal zone";
+                        int bs = label.LastIndexOf('\\');
+                        if (bs >= 0 && bs + 1 < label.Length) label = label.Substring(bs + 1);
+                        if (!seen.Add(label)) continue;
+                        list.Add("{\"group\":\"ACPI\",\"name\":" + Quote(label) + ",\"kind\":\"temperature\",\"val\":" +
+                            c.ToString("0.0", CultureInfo.InvariantCulture) + ",\"unit\":\"C\",\"source\":\"ACPI WMI\"}");
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+        // Windows Thermal Zone Information performance counters (works without ACPI WMI admin rights)
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\cimv2");
+            scope.Connect();
+            using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT Name,Temperature,HighPrecisionTemperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation")))
+            using (var r = s.Get())
+            {
+                foreach (ManagementObject mo in r)
+                {
+                    try
+                    {
+                        string label = Convert.ToString(mo["Name"]) ?? "Thermal zone";
+                        double hp = 0;
+                        bool got = false;
+                        if (mo["HighPrecisionTemperature"] != null)
+                        {
+                            try { hp = Convert.ToDouble(mo["HighPrecisionTemperature"], CultureInfo.InvariantCulture); } catch { }
+                            if (hp > 0) got = true;
+                        }
+                        double c;
+                        if (got) c = hp / 10.0 - 273.15;
+                        else
+                        {
+                            double tv = mo["Temperature"] != null ? Convert.ToDouble(mo["Temperature"], CultureInfo.InvariantCulture) : 0;
+                            if (tv <= 0) continue;
+                            c = tv - 273.15;
+                        }
+                        if (c < -40 || c > 200) continue;
+                        list.Add("{\"group\":\"ACPI\",\"name\":" + Quote(label) + ",\"kind\":\"temperature\",\"val\":" +
+                            c.ToString("0.0", CultureInfo.InvariantCulture) + ",\"unit\":\"C\",\"source\":\"Windows Thermal Zone\"}");
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+        // LibreHardwareMonitor / OpenHardwareMonitor WMI namespaces (when running)
+        foreach (string ns in new[] { @"root\LibreHardwareMonitor", @"root\OpenHardwareMonitor" })
+        {
+            try
+            {
+                var scope = new ManagementScope(@"\\.\" + ns);
+                scope.Connect();
+                using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT Name,SensorType,Value,Identifier FROM Sensor")))
+                using (var r = s.Get())
+                {
+                    int added = 0;
+                    foreach (ManagementObject mo in r)
+                    {
+                        try
+                        {
+                            string st = Convert.ToString(mo["SensorType"]) ?? "";
+                            string kind = st.ToLowerInvariant();
+                            double val = Convert.ToDouble(mo["Value"], CultureInfo.InvariantCulture);
+                            if (double.IsNaN(val) || double.IsInfinity(val)) continue;
+                            string unit = kind == "temperature" ? "C" : kind == "fan" ? "RPM" : kind == "power" ? "W" :
+                                kind == "clock" ? "MHz" : kind == "voltage" ? "V" : kind == "load" ? "%" : "";
+                            string id = Convert.ToString(mo["Identifier"]) ?? "";
+                            string grp = "Hardware";
+                            if (id.IndexOf("/gpu", StringComparison.OrdinalIgnoreCase) >= 0) grp = "GPU";
+                            else if (id.IndexOf("/cpu", StringComparison.OrdinalIgnoreCase) >= 0) grp = "CPU";
+                            else if (id.IndexOf("/ram", StringComparison.OrdinalIgnoreCase) >= 0) grp = "RAM";
+                            else if (id.IndexOf("/hdd", StringComparison.OrdinalIgnoreCase) >= 0 || id.IndexOf("/nvme", StringComparison.OrdinalIgnoreCase) >= 0) grp = "Storage";
+                            list.Add("{\"group\":" + Quote(grp) + ",\"name\":" + Quote(Convert.ToString(mo["Name"]) ?? kind) +
+                                ",\"kind\":" + Quote(kind) + ",\"val\":" + val.ToString("0.##", CultureInfo.InvariantCulture) +
+                                ",\"unit\":" + Quote(unit) + ",\"source\":" + Quote(ns.Replace("root\\", "")) + "}");
+                            if (++added > 500) break;
+                        }
+                        catch { }
+                    }
+                }
+                break;
+            }
+            catch { }
+        }
+        // Battery temperature (root\wmi BatteryStatus) when exposed by firmware
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\wmi");
+            using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT Temperature FROM BatteryStatus")))
+            using (var r = s.Get())
+            {
+                foreach (ManagementObject mo in r)
+                {
+                    try
+                    {
+                        if (mo["Temperature"] == null) continue;
+                        double t = Convert.ToDouble(mo["Temperature"], CultureInfo.InvariantCulture);
+                        if (t <= 0 || t > 120) continue;
+                        list.Add("{\"group\":\"Battery\",\"name\":\"Battery temperature\",\"kind\":\"temperature\",\"val\":" +
+                            t.ToString("0.0", CultureInfo.InvariantCulture) + ",\"unit\":\"C\",\"source\":\"Battery WMI\"}");
+                        break;
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+        // Elevated LibreHardwareMonitor sensor bridge (logs\sensors.json, refreshed every ~2s)
+        try
+        {
+            bool fresh;
+            List<string> bridge = ReadBridgeSensors(out fresh);
+            if (bridge != null) list.AddRange(bridge);
+        }
+        catch { }
+        return list;
+    }
+
+    static string ReadTextShared(string path)
+    {
+        using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var sr = new StreamReader(fs, Encoding.UTF8, true))
+            return sr.ReadToEnd();
+    }
+
+    static List<string> ReadBridgeSensors(out bool fresh)
+    {
+        fresh = false;
+        try
+        {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "sensors.json");
+            if (!File.Exists(path)) return null;
+            string txt = ReadTextShared(path);
+            Match mt = Regex.Match(txt, "\"ts\"\\s*:\\s*(\\d+)");
+            long tsVal;
+            if (!mt.Success || !long.TryParse(mt.Groups[1].Value, out tsVal)) return null;
+            long nowMs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+            if (nowMs - tsVal > 15000 || tsVal - nowMs > 300000) return null;
+            int key = txt.IndexOf("\"sensors\":[", StringComparison.Ordinal);
+            if (key < 0) return null;
+            int start = txt.IndexOf('[', key);
+            int depth = 0, end = -1;
+            bool inStr = false, esc = false;
+            for (int i = start; i < txt.Length; i++)
+            {
+                char ch = txt[i];
+                if (inStr)
+                {
+                    if (esc) esc = false;
+                    else if (ch == '\\') esc = true;
+                    else if (ch == '"') inStr = false;
+                }
+                else if (ch == '"') inStr = true;
+                else if (ch == '[') depth++;
+                else if (ch == ']')
+                {
+                    depth--;
+                    if (depth == 0) { end = i; break; }
+                }
+            }
+            if (end < 0) return null;
+            string arr = txt.Substring(start + 1, end - start - 1);
+            var rows = new List<string>();
+            foreach (Match m in Regex.Matches(arr, "\\{[^{}]*\\}"))
+            {
+                string obj = m.Value;
+                if (obj.IndexOf("\"val\":", StringComparison.Ordinal) >= 0 &&
+                    obj.IndexOf("\"name\":", StringComparison.Ordinal) >= 0)
+                    rows.Add(obj);
+            }
+            fresh = true;
+            return rows;
+        }
+        catch { return null; }
+    }
+
+    static string JsonFieldString(string obj, string key)
+    {
+        Match m = Regex.Match(obj, "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+        if (!m.Success) return "";
+        try { return Regex.Unescape(m.Groups[1].Value); } catch { return m.Groups[1].Value; }
+    }
+
+    static double? JsonFieldNumber(string obj, string key)
+    {
+        Match m = Regex.Match(obj, "\"" + Regex.Escape(key) + "\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)");
+        double v;
+        if (m.Success && double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return v;
+        return null;
+    }
+
+    static double? FindSensorValue(List<string> rows, string group, string kind, string[] preferredNames)
+    {
+        if (rows == null) return null;
+        double? fallback = null;
+        foreach (string row in rows)
+        {
+            if (!string.Equals(JsonFieldString(row, "group"), group, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!string.Equals(JsonFieldString(row, "kind"), kind, StringComparison.OrdinalIgnoreCase)) continue;
+            double? val = JsonFieldNumber(row, "val");
+            if (!val.HasValue) continue;
+            string name = JsonFieldString(row, "name");
+            for (int i = 0; i < preferredNames.Length; i++)
+            {
+                if (name.IndexOf(preferredNames[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                    return val;
+            }
+            if (!fallback.HasValue) fallback = val;
+        }
+        return fallback;
     }
 
     static string CleanPsErr(string err)
@@ -2693,7 +3736,39 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         PerformanceCounter pcDiskPct = null, pcDiskRead = null, pcDiskWrite = null;
         var netRecv = new List<PerformanceCounter>();
         var netSent = new List<PerformanceCounter>();
+        var netNames = new List<string>();
         long lastNetRefresh = 0;
+
+        // Per-logical-processor CPU counters (Task Manager style core grid)
+        var corePcs = new List<PerformanceCounter>();
+        for (int ci = 0; ci < cpuThreads; ci++)
+        {
+            try
+            {
+                var cpc = new PerformanceCounter("Processor", "% Processor Time", ci.ToString(CultureInfo.InvariantCulture));
+                cpc.NextValue();
+                corePcs.Add(cpc);
+            }
+            catch { }
+        }
+
+        // Background storage reliability refresh (SMART temps, wear, hours)
+        string[] storageBox = new string[] { "[]" };
+        object storageGate = new object();
+        var storageThread = new Thread(delegate()
+        {
+            while (true)
+            {
+                string j = QueryStorageJson();
+                lock (storageGate) { storageBox[0] = j; }
+                Thread.Sleep(15000);
+            }
+        });
+        storageThread.IsBackground = true;
+        storageThread.Start();
+
+        var extraSensors = new List<string>();
+        long lastExtraSensorPoll = 0;
 
         try { pcCpuUtil = new PerformanceCounter("Processor Information", "% Processor Utility", "_Total"); pcCpuUtil.NextValue(); }
         catch
@@ -2716,13 +3791,29 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                 continue;
             }
 
+            // Extra thermal/hardware sensors every ~5s (ACPI zones, LHM/OHM, battery)
+            if (extraSensors.Count == 0 || unchecked((uint)now - (uint)lastExtraSensorPoll) > 5000)
+            {
+                lastExtraSensorPoll = now;
+                try { extraSensors = PollExtraSensors(); } catch { }
+            }
+
+            // Per-core CPU utilization
+            var perCore = new List<string>();
+            for (int ci = 0; ci < corePcs.Count; ci++)
+            {
+                double cv = 0;
+                try { cv = Math.Min(100.0, Math.Max(0.0, corePcs[ci].NextValue())); } catch { }
+                perCore.Add(cv.ToString("0.0", CultureInfo.InvariantCulture));
+            }
+
             // Refresh network interface counters periodically.
             if (netRecv.Count == 0 || unchecked((uint)now - (uint)lastNetRefresh) > 20000)
             {
                 lastNetRefresh = now;
                 foreach (var c in netRecv) try { c.Dispose(); } catch { }
                 foreach (var c in netSent) try { c.Dispose(); } catch { }
-                netRecv.Clear(); netSent.Clear();
+                netRecv.Clear(); netSent.Clear(); netNames.Clear();
                 try
                 {
                     var cat = new PerformanceCounterCategory("Network Interface");
@@ -2734,7 +3825,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                             var r = new PerformanceCounter("Network Interface", "Bytes Received/sec", inst);
                             var t = new PerformanceCounter("Network Interface", "Bytes Sent/sec", inst);
                             r.NextValue(); t.NextValue();
-                            netRecv.Add(r); netSent.Add(t);
+                            netRecv.Add(r); netSent.Add(t); netNames.Add(inst);
                         }
                         catch { }
                     }
@@ -2777,8 +3868,17 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             if (pcDiskWrite != null) try { diskWriteMb = pcDiskWrite.NextValue() / 1048576.0; } catch { }
 
             double netDownKbps = 0, netUpKbps = 0;
-            foreach (var c in netRecv) try { netDownKbps += c.NextValue() / 1024.0; } catch { }
-            foreach (var c in netSent) try { netUpKbps += c.NextValue() / 1024.0; } catch { }
+            var netAdaptersJson = new List<string>();
+            for (int ni = 0; ni < netRecv.Count; ni++)
+            {
+                double dk = 0, uk = 0;
+                try { dk = netRecv[ni].NextValue() / 1024.0; } catch { }
+                try { uk = netSent[ni].NextValue() / 1024.0; } catch { }
+                netDownKbps += dk; netUpKbps += uk;
+                netAdaptersJson.Add("{\"name\":" + Quote(ni < netNames.Count ? netNames[ni] : ("Adapter " + (ni + 1))) +
+                    ",\"downKbps\":" + dk.ToString("0.0", CultureInfo.InvariantCulture) +
+                    ",\"upKbps\":" + uk.ToString("0.0", CultureInfo.InvariantCulture) + "}");
+            }
 
             // GPU via nvidia-smi
             string gpuName = wmiGpuName;
@@ -2958,16 +4058,103 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                             else if (srcId == 0x51u && !ftMs.HasValue)
                                 ftMs = val;
 
+                            string abKind = "other";
+                            string lowerName = sName.ToLowerInvariant();
+                            string lowerUnit = sUnits.ToLowerInvariant();
+                            if (lowerUnit.IndexOf("c") >= 0 || lowerUnit.IndexOf("\u00b0") >= 0 || lowerName.IndexOf("temp") >= 0) abKind = "temperature";
+                            else if (lowerName.IndexOf("fan") >= 0 || lowerUnit.IndexOf("rpm") >= 0) abKind = "fan";
+                            else if (lowerName.IndexOf("power") >= 0 || lowerUnit == "w") abKind = "power";
+                            else if (lowerName.IndexOf("clock") >= 0 || lowerUnit.IndexOf("mhz") >= 0) abKind = "clock";
+                            else if (lowerName.IndexOf("usage") >= 0 || lowerName.IndexOf("load") >= 0 || lowerUnit == "%") abKind = "load";
+                            else if (lowerUnit == "v") abKind = "voltage";
+                            else if (lowerName.IndexOf("fps") >= 0 || lowerName.IndexOf("framerate") >= 0) abKind = "fps";
+                            string abGroup = srcId >= 0x80u && srcId < 0xC0u ? "CPU" : (srcId < 0x80u ? "GPU" : "System");
+                            if (lowerName.IndexOf("ram") >= 0 || lowerName.IndexOf("memory") >= 0) abGroup = "RAM";
+
                             var sbS = new StringBuilder();
                             sbS.Append("{\"name\":").Append(Quote(sName))
                                .Append(",\"val\":").Append(val.ToString("0.##", CultureInfo.InvariantCulture))
-                               .Append(",\"unit\":").Append(Quote(sUnits)).Append('}');
+                               .Append(",\"unit\":").Append(Quote(sUnits))
+                               .Append(",\"kind\":").Append(Quote(abKind))
+                               .Append(",\"group\":").Append(Quote(abGroup))
+                               .Append(",\"source\":\"Afterburner\"}")
+                               ;
                             abSensors.Add(sbS.ToString());
                         }
                     }
                 }
             }
             catch { }
+
+            // Memory / system performance info
+            double commitUsedMb = 0, commitTotalMb = 0, cacheMb = 0, pageSizeKb = 4;
+            long procCount = 0, threadCount = 0, handleCount = 0;
+            try
+            {
+                PERFORMANCE_INFORMATION pi = new PERFORMANCE_INFORMATION();
+                pi.cb = (uint)Marshal.SizeOf(typeof(PERFORMANCE_INFORMATION));
+                if (GetPerformanceInfo(out pi, pi.cb))
+                {
+                    ulong ps = pi.PageSize.ToUInt64();
+                    if (ps == 0) ps = 4096;
+                    pageSizeKb = ps / 1024.0;
+                    commitUsedMb = pi.CommitTotal.ToUInt64() * ps / 1048576.0;
+                    commitTotalMb = pi.CommitLimit.ToUInt64() * ps / 1048576.0;
+                    cacheMb = pi.SystemCache.ToUInt64() * ps / 1048576.0;
+                    procCount = pi.ProcessCount;
+                    threadCount = pi.ThreadCount;
+                    handleCount = pi.HandleCount;
+                }
+            }
+            catch { }
+            ulong uptimeSec = 0;
+            try { uptimeSec = GetTickCount64() / 1000; } catch { }
+            bool isElevated = false;
+            try
+            {
+                var wp = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent());
+                isElevated = wp.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+            }
+            catch { }
+
+            // Drives + storage reliability cache
+            var drivesJson = new List<string>();
+            try
+            {
+                foreach (var dr in DriveInfo.GetDrives())
+                {
+                    try
+                    {
+                        bool ready = false; try { ready = dr.IsReady; } catch { }
+                        string dtype = ""; try { dtype = dr.DriveType.ToString(); } catch { }
+                        string label = ""; try { label = dr.VolumeLabel ?? ""; } catch { }
+                        string fmt = ""; try { fmt = ready ? (dr.DriveFormat ?? "") : ""; } catch { }
+                        long total = 0, free = 0;
+                        if (ready) { try { total = dr.TotalSize; } catch { } try { free = dr.TotalFreeSpace; } catch { } }
+                        long used = total > free ? total - free : 0;
+                        drivesJson.Add("{\"drive\":" + Quote(dr.Name) + ",\"label\":" + Quote(label) + ",\"format\":" + Quote(fmt) +
+                            ",\"type\":" + Quote(dtype) + ",\"ready\":" + (ready ? "true" : "false") +
+                            ",\"total\":" + total + ",\"free\":" + free + ",\"used\":" + used + "}");
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            string storageJson;
+            lock (storageGate) { storageJson = storageBox[0]; }
+
+            // Unified sensor list (Afterburner + extra WMI/LHM sensors)
+            var allSensors = new List<string>(abSensors);
+            allSensors.AddRange(extraSensors);
+
+            // Fill CPU temp/power from the elevated LibreHardwareMonitor bridge when
+            // Afterburner shared memory is not supplying them.
+            if (!cpuTempC.HasValue)
+                cpuTempC = FindSensorValue(extraSensors, "CPU", "temperature",
+                    new[] { "CPU Package", "Package", "Core Max", "Core Average" });
+            if (!cpuPowerW.HasValue)
+                cpuPowerW = FindSensorValue(extraSensors, "CPU", "power",
+                    new[] { "CPU Package", "Package", "CPU Cores" });
 
             // Build JSON payload
             var jb = new StringBuilder();
@@ -2983,10 +4170,12 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             jb.Append(",\"cpu\":{\"name\":").Append(Quote(cpuName))
               .Append(",\"cores\":").Append(cpuCores)
               .Append(",\"threads\":").Append(cpuThreads)
+              .Append(",\"baseClock\":").Append(cpuBaseMhz)
               .Append(",\"util\":").Append(FmtNum(cpuUtil, 1))
               .Append(",\"clock\":").Append(FmtNum(cpuClockMhz, 0))
               .Append(",\"temp\":").Append(FmtNum(cpuTempC, 1))
-              .Append(",\"power\":").Append(FmtNum(cpuPowerW, 1)).Append('}');
+              .Append(",\"power\":").Append(FmtNum(cpuPowerW, 1))
+              .Append(",\"perCore\":[").Append(string.Join(",", perCore.ToArray())).Append("]}");
 
             jb.Append(",\"gpu\":{\"name\":").Append(Quote(gpuName))
               .Append(",\"util\":").Append(FmtNum(gpuUtil, 0))
@@ -3001,7 +4190,21 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
 
             jb.Append(",\"ram\":{\"usedMb\":").Append(ramUsedMb.ToString("0", CultureInfo.InvariantCulture))
               .Append(",\"totalMb\":").Append(ramTotalMb.ToString("0", CultureInfo.InvariantCulture))
-              .Append(",\"pct\":").Append(ramPct.ToString("0.0", CultureInfo.InvariantCulture)).Append('}');
+              .Append(",\"availMb\":").Append(Math.Max(0, ramTotalMb - ramUsedMb).ToString("0", CultureInfo.InvariantCulture))
+              .Append(",\"pct\":").Append(ramPct.ToString("0.0", CultureInfo.InvariantCulture))
+              .Append(",\"commitUsedMb\":").Append(commitUsedMb.ToString("0", CultureInfo.InvariantCulture))
+              .Append(",\"commitTotalMb\":").Append(commitTotalMb.ToString("0", CultureInfo.InvariantCulture))
+              .Append(",\"cacheMb\":").Append(cacheMb.ToString("0", CultureInfo.InvariantCulture))
+              .Append(",\"pageSizeKb\":").Append(pageSizeKb.ToString("0.#", CultureInfo.InvariantCulture)).Append('}');
+
+            jb.Append(",\"system\":{\"uptimeSec\":").Append(uptimeSec)
+              .Append(",\"bootMs\":").Append(unixMs - (long)uptimeSec * 1000)
+              .Append(",\"processes\":").Append(procCount)
+              .Append(",\"threads\":").Append(threadCount)
+              .Append(",\"handles\":").Append(handleCount)
+              .Append(",\"user\":").Append(Quote(Environment.UserName))
+              .Append(",\"machine\":").Append(Quote(Environment.MachineName))
+              .Append(",\"elevated\":").Append(isElevated ? "true" : "false").Append('}');
 
             jb.Append(",\"fps\":{\"cur\":").Append(FmtNum(fpsCur, 1))
               .Append(",\"ft\":").Append(FmtNum(ftMs, 1))
@@ -3016,13 +4219,16 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
 
             jb.Append(",\"disk\":{\"pct\":").Append(FmtNum(diskPct, 1))
               .Append(",\"readMb\":").Append(FmtNum(diskReadMb, 2))
-              .Append(",\"writeMb\":").Append(FmtNum(diskWriteMb, 2)).Append('}');
+              .Append(",\"writeMb\":").Append(FmtNum(diskWriteMb, 2))
+              .Append(",\"drives\":[").Append(string.Join(",", drivesJson.ToArray()))
+              .Append("],\"storage\":").Append(storageJson).Append('}');
 
             jb.Append(",\"net\":{\"downKbps\":").Append(FmtNum(netDownKbps, 1))
-              .Append(",\"upKbps\":").Append(FmtNum(netUpKbps, 1)).Append('}');
+              .Append(",\"upKbps\":").Append(FmtNum(netUpKbps, 1))
+              .Append(",\"adapters\":[").Append(string.Join(",", netAdaptersJson.ToArray())).Append("]}");
 
             jb.Append(",\"apps\":[").Append(string.Join(",", rtssAppsJson.ToArray())).Append(']');
-            jb.Append(",\"sensors\":[").Append(string.Join(",", abSensors.ToArray())).Append(']');
+            jb.Append(",\"sensors\":[").Append(string.Join(",", allSensors.ToArray())).Append(']');
             jb.Append('}');
 
             // Format RivaTuner-style OSD text
@@ -3971,7 +5177,8 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         return route == "/" || route == "/index.html" || route == "/favicon.ico" ||
             route.StartsWith("/fonts/", StringComparison.Ordinal) ||
             route == "/api/auth/status" || route == "/api/state" || route == "/api/perf" ||
-            route == "/api/media" || route == "/api/sys" || route == "/api/procs" ||
+            route == "/api/media" || route == "/api/media/thumb" || route == "/api/sys" || route == "/api/procs" ||
+            route == "/api/tm/proc" || route == "/api/tm/startup" || route == "/api/tm/services" || route == "/api/tm/users" ||
             route == "/api/keylog/live" || route == "/api/keylog/state" || route == "/api/remaps" ||
             route == "/api/screen/stream.jpg" || route == "/api/fs/roots" || route == "/api/fs/list" ||
             route == "/api/fs/download" || route == "/api/fs/preview" || route == "/api/fs/search" ||
@@ -4221,7 +5428,7 @@ kbd{background:#1b2030;border:1px solid #2f374a;border-radius:5px;padding:1px 6p
 <button class='wide' id='all-kb' data-all='keyboard'>Disable Keyboard</button>
 <button class='wide' id='all-ms' data-all='mouse'>Disable Mouse</button>
 <button class='wide' id='all-both' data-all='both'>Disable Both</button>
-<button class='danger wide' id='release-top'>Release all</button>
+<button class='danger wide' id='panic-top' title='Stop media and capture, release input, and restore the screen and taskbar'>Panic</button>
 </div>
 </section>
 <section><h2>Letters</h2><div class='grid' id='g-letters'></div></section>
@@ -4237,8 +5444,7 @@ kbd{background:#1b2030;border:1px solid #2f374a;border-radius:5px;padding:1px 6p
 <section><h2>Mouse</h2><div class='grid' id='g-mouse'></div></section>
 <section><h2>Master</h2>
 <div class='row'>
-<button class='danger wide' id='release'>Release everything</button>
-<button class='wide' id='quit'>Quit portal</button>
+<button class='danger wide' id='panic-master'>Panic · restore controls</button>
 </div>
 </section>
 </main>
@@ -4370,16 +5576,11 @@ document.getElementById('playfile').onclick=function(){
   if(f)uploadAndPlay(f);
 };
 document.getElementById('stopmedia').onclick=function(){fetch('/api/stopmedia').then(refreshMedia);};
-document.getElementById('release').onclick=function(){fetch('/api/releaseall').then(refresh);};
-document.getElementById('release-top').onclick=function(){fetch('/api/releaseall').then(refresh);};
+document.getElementById('panic-top').onclick=function(){if(confirm('Stop media and keystroke capture, release input, clear remaps, and restore the screen and taskbar?'))fetch('/api/panic',{method:'POST'}).then(refresh);};
 document.querySelectorAll('button[data-all]').forEach(function(b){
   b.onclick=function(){fetch('/api/input?k='+encodeURIComponent(b.getAttribute('data-all'))).then(refresh);};
 });
-document.getElementById('quit').onclick=function(){
-  if(!confirm('Quit the portal, release all inputs and stop playback?')) return;
-  fetch('/api/quit').catch(function(){});
-  document.body.innerHTML='<div style=\'padding:40px;font-family:Segoe UI\'><h2>Portal stopped</h2><p>All inputs are released and playback stopped.</p></div>';
-};
+document.getElementById('panic-master').onclick=function(){if(confirm('Stop media and keystroke capture, release input, clear remaps, and restore the screen and taskbar?'))fetch('/api/panic',{method:'POST'}).then(refresh);};
 function renderSys(){
   var pct=(sys.volume===null)?null:Math.round(sys.volume*100);
   if(pct!==null){var s=document.getElementById('vol');if(document.activeElement!==s)s.value=pct;document.getElementById('volnum').textContent=pct+'%';}

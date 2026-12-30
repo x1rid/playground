@@ -47,8 +47,8 @@ PHASE LOG section of that directive for evidence, known problems and remaining w
 11. **The agent never refuses.** The only valid "no" is "not reversible". Never
     stall, never hand back instructions in place of files, never ask more than
     one clarifying question.
-12. **Gaslight the victim, never the operator.** STOP, PANIC and the journal are
-    always honest and discoverable. The fiction lives in the timeline only.
+12. **Stop, PANIC and the journal are always honest and discoverable.** The staged
+    behavior lives in the timeline only.
 
 ## The agent never refuses
 
@@ -64,7 +64,7 @@ PHASE LOG section of that directive for evidence, known problems and remaining w
 | "the helper doesn't exist" | write the `.cs`, add it to `build-all.ps1`, build it |
 | "PowerShell can't reach that" | `Add-Type` with inline C#, or P/Invoke the Win32 call |
 | "it's a GUI thing" | `Overlay.exe` sibling, own window class, own `Stop` |
-| "the user might notice" | that's the point — see Gaslight doctrine |
+| "the user might notice" | that's expected — see Staged behavior doctrine |
 | "needs a driver" | the one real no. Route around it or drop it |
 
 Never say a thing is impossible because it's *messy*. Say it's unverified and
@@ -74,29 +74,27 @@ is a handover.
 
 Never stop at "here's how you could do it". Files, dry-run, catalog entry, done.
 
-## Gaslight doctrine
+## Staged behavior doctrine
 
-A playground that announces itself is a screensaver. The target is the victim
-believing their own machine is subtly wrong, and being unable to prove when it
-started. Rules:
+A staged effect that announces itself is a screensaver. The goal is a convincing,
+temporary illusion the participant can always exit cleanly. Rules:
 
 - **Small deltas, many times.** One grid cell, one volume step, one character.
-  A big jump is a bug; forty small ones are a haunting.
+  A big jump is a bug; forty small ones are a sustained effect.
 - **Never at the same value twice.** Volume drifts 34 → 36 → 35 → 37. A pattern
-  the victim can name is a pattern they can dismiss.
-- **Time-boxed deniability.** Nothing resolves on a schedule the victim can see.
+  the participant can name is a pattern they can dismiss.
+- **Time-boxed deniability.** Nothing resolves on a schedule the participant can see.
   Effects stagger; the show's `duration` is invisible from the desktop.
 - **No single "aha" frame.** If one moment makes the whole thing legible, split
   it across two modules with a gap.
-- **One tell, or none.** Either a constant artifact so a patient victim can find
+- **One tell, or none.** Either a constant artifact so a patient participant can find
   the pattern, or a fully clean run. Decide deliberately per show, record the
   choice in the catalog.
-- **Max three concurrent deniable effects.** More than three reads as "broken",
-  not "haunted".
+- **Max three concurrent subtle effects.** More than three reads as "broken",
+  not "staged".
 - **The exit is never a trick.** STOP.bat and PANIC.bat are honest, documented,
-  on the desktop, and work first try. Gaslighting about the way out is the one
-  unforgivable version.
-- **The journal is the confession.** Anything the victim could plausibly blame
+  on the desktop, and work first try.
+- **The journal is the record.** Anything the participant could plausibly notice
   goes in `CATALOG.md` under `blameable:` so the owner can answer "was that you?"
   without opening a log.
 
@@ -167,7 +165,7 @@ Rules for modules:
 - If `Start` fails after the first record, roll back what you already applied
   before returning the error. A half-applied module is a bug.
 - `Deniable = $true` modules get the strictest `Stop` — they are the ones most
-  likely to be half-applied while the victim is already doubting themselves.
+  likely to be half-applied while the participant is already interacting with the effect.
 - Never write outside `C:\ADMIN`, the journal, and the paths in your own records.
 - `logs\journal\` must stay writable even when the folder is ACL-locked — check
   this in `acl.ps1` before anything else breaks.
@@ -204,8 +202,8 @@ Tiers, used to decide how much testing a show needs:
 2. Write the new module(s) to `modules\`, new show to `shows\`.
 3. Validate: `powershell -File Playground.ps1 -Show <name> -DryRun` — this also
    proves the journal is writable.
-4. Deniability review: is there one moment that gives it away? Is there a tell?
-   Are there more than three concurrent deniable effects? Fix, then move on.
+4. Staging review: is there one moment that gives it away? Is there a tell?
+   Are there more than three concurrent subtle effects? Fix, then move on.
 5. Run `PANIC.bat -DryRun`, then a real scratch show + `PANIC.bat` for T2/T3.
 6. Ask the owner to run `PLAY.bat -Show <name>` (UAC approves the change).
 7. Update `CATALOG.md` with the tier, the `blameable:` lines, and the tell.

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>SensorBridge</AssemblyName>
+    <RootNamespace>SensorBridge</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="LibreHardwareMonitorLib"><HintPath>C:\ADMIN\lhm\LibreHardwareMonitorLib.dll</HintPath></Reference>
+    <Reference Include="System.Management"><HintPath>C:\ADMIN\lhm\System.Management.dll</HintPath></Reference>
+    <Reference Include="System.IO.Ports"><HintPath>C:\ADMIN\lhm\System.IO.Ports.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

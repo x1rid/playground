@@ -48,7 +48,11 @@ body.guest input:not(#auth-user):not(#auth-password),body.guest select,body.gues
 body.guest [role="button"]{opacity:.42!important;filter:grayscale(1);pointer-events:none!important;cursor:not-allowed!important}
 body.guest #rc-actual-img,body.guest #rc-frame{pointer-events:none!important}
 .auth-state{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mut)}
-.portal-menu-trigger{position:fixed;right:12px;top:12px;z-index:100;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--line2);border-radius:9px;background:#101010;color:var(--txt)}
+.hrow{position:relative;padding-right:78px}
+.hdr-utils{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;flex:none}
+.portal-menu-trigger{position:static;z-index:100;display:grid;place-items:center;width:32px;height:32px;flex:none;padding:0;border:1px solid var(--line2);border-radius:9px;background:#101010;color:var(--txt)}
+.panic-trigger{display:grid;place-items:center;width:32px;height:32px;flex:none;padding:0;border:1px solid rgba(251,113,133,.45);border-radius:9px;background:#210a0d;color:#ff7786}
+.panic-trigger:hover{background:#351015;border-color:#fb7185}.panic-trigger .ic{width:16px;height:16px}
 .portal-menu-trigger .ic{width:15px;height:15px}
 .portal-menu{position:fixed;right:12px;left:auto;top:52px;z-index:100;width:min(340px,calc(100vw - 24px));padding:16px;border:1px solid var(--line2);border-radius:14px;background:#101010;box-shadow:0 18px 50px rgba(0,0,0,.65)}
 .portal-menu[hidden]{display:none}.portal-menu-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:13px;font-weight:800}
@@ -140,9 +144,10 @@ input,select,textarea{font:inherit;color:var(--txt)}
 /* ---------- persistent live viewer dock (Phase 2/3) ---------- */
 .viewer-dock{margin:0;position:sticky;top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px));display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .viewer-dock.compact{height:min(calc(100vh - var(--hdr-h,150px) - 24px),560px)}
-.vd-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
+.vd-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025);position:relative}
 .vd-head .sec-title{margin:0}
-.vd-tools{grid-area:toolbar;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;border:1px solid var(--line);border-radius:var(--rad);background:rgba(255,255,255,.025)}
+.vd-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 10px}
+.vd-pane{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(255,255,255,.025);overflow:visible}
 .vd-stage{position:relative;overflow:hidden;background:#0d1117;min-height:var(--viewer-min)}
 .viewer-dock>.vd-stage{display:flex;flex-direction:column;flex:1;min-height:0}
 .vd-stage.both{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line)}
@@ -181,7 +186,7 @@ input,select,textarea{font:inherit;color:var(--txt)}
   .column-splitter{position:fixed;left:calc(var(--viewer-left,0px) + var(--viewer-col) + var(--shell-gap));top:var(--viewer-dock-offset,0px);height:var(--viewer-dock-height,100vh);transform:none}
 }
 #rail-left,#rail-right{display:none!important}
-.viewer-info>.vd-head,.viewer-info>.vd-status,.viewer-info>.vd-note{margin:0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(255,255,255,.025)}
+.viewer-info>.vd-pane,.viewer-info>.vd-status,.viewer-info>.vd-note{margin:0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(255,255,255,.025)}
 .viewer-info>.vd-status{border-radius:var(--rad);padding:10px 14px}
 .viewer-fold{min-width:0}
 .viewer-fold>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
@@ -189,16 +194,30 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .viewer-fold>summary::after{content:"+";color:var(--mut);font-size:12px;font-weight:700}
 .viewer-fold[open]>summary::after{content:"−"}
 .viewer-fold-panel{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.viewer-info>.vd-head>.viewer-fold{padding:0;border:0;background:transparent}
-.viewer-info>.vd-head>.viewer-fold[open]{flex:1 1 100%}
-.viewer-info>.vd-head .vd-status{padding:0;border:0;background:transparent}
-.viewer-info>.vd-head .vd-note{padding:0;border:0;background:transparent}
-.viewer-info>.vd-head{padding:8px 12px}
-.vd-tools{padding:6px 8px;gap:6px}
-.vd-tools>.viewer-fold{margin-left:auto}
-.vd-tools>.viewer-fold[open]{flex:1 1 100%;margin-left:0}
-.vd-tools>.viewer-fold .viewer-fold-panel{padding-top:6px;border-top:1px solid var(--line)}
-.vd-tools #rc-act-btns,.vd-tools #rc-rdp-btns{gap:5px}
+.viewer-info .vd-head>.viewer-fold{padding:0;border:0;background:transparent}
+.viewer-info .vd-head>.viewer-fold[open]{flex:0 0 auto}
+.viewer-info .vd-head .vd-status{padding:0;border:0;background:transparent}
+.viewer-info .vd-head .vd-note{padding:0;border:0;background:transparent}
+.viewer-info .vd-head{padding:8px 12px}
+.vd-head>.viewer-fold{margin-left:auto}
+.vd-head>.viewer-fold[open]{flex:0 0 auto}
+.vd-head>.viewer-fold .viewer-fold-panel{position:absolute;left:8px;right:8px;top:calc(100% + 4px);z-index:20;margin:0;padding:8px 10px;flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:var(--rad);background:#101216;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.vd-head>.viewer-fold>summary{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;padding:0}
+.vd-tools{gap:5px}
+.vd-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.vd-seg .btn{border-color:transparent;background:transparent;gap:5px}
+.vd-seg .btn.acc{background:#123443;border-color:rgba(56,189,248,.4);box-shadow:none}
+.vd-seg .btn .ic{width:13px;height:13px}
+.vd-sep{width:1px;height:20px;background:var(--line);flex:none;margin:0 1px}
+.vd-tools .iconbtn{width:28px;height:28px;padding:0;justify-content:center;flex:none}
+.vd-tools .iconbtn .ic{width:14px;height:14px}
+.vd-tools #rc-act-btns,.vd-tools #rc-rdp-btns{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.vd-tools #rc-act-btns{flex:1 1 auto}
+.vd-tools #rc-res{padding:3px 6px;min-height:28px}
+.vd-tools .vd-both-note{flex:1 1 100%;margin:2px 0 0;font-size:11px}
+#holdtip{position:fixed;z-index:400;max-width:240px;padding:6px 9px;border:1px solid var(--line2);border-radius:8px;background:#0b1220;color:var(--txt);font:11.5px/1.35 PortalVictor,"Segoe UI",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
+#holdtip.on{opacity:1;transform:none}
+@media (hover:none){.vd-head>.viewer-fold>summary{width:34px;height:34px}}
 .viewer-alert{display:none;min-width:0;padding:12px 14px;border:1px solid rgba(251,191,36,.4);border-radius:var(--rad);background:rgba(120,53,15,.12);color:var(--mut)}
 .viewer-alert.on{display:block}
 .viewer-alert b{display:block;color:var(--txt);font-size:13px;margin-bottom:3px}
@@ -211,7 +230,7 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .cr-shell{max-width:var(--shell-max);margin:0 auto;padding:0 var(--shell-pad) var(--shell-pad) 0;
   display:grid;gap:var(--shell-gap);align-items:start;
   grid-template-columns:minmax(320px,var(--viewer-col)) var(--split-w) minmax(300px,1fr);
-  grid-template-areas:"viewer split info" "viewer split toolbar" "viewer split drawer"}
+  grid-template-areas:"viewer split info" "viewer split drawer"}
 #viewer-dock{grid-area:viewer;min-width:0}
 #rail-left{grid-area:rail-l}
 #rail-right{grid-area:rail-r}
@@ -335,6 +354,50 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .mbtn:hover{transform:translateY(-1px);border-color:rgba(148,163,184,.35)}
 .mbtn:active{transform:translateY(1px);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
 .mbtn.on{background:#176f60;border-color:#52bea8;color:#fff;box-shadow:none}
+/* ---------- Input Wizard floating windows ---------- */
+.iw-home{padding:14px 16px}
+.iw-launch{display:flex;gap:8px;flex-wrap:wrap}
+.iw-launch .btn{flex:1 1 150px;justify-content:center}
+.explorer-window.iw-window{left:16px;top:74px;transform:none;z-index:170;height:auto;max-height:calc(100vh - 90px);min-height:0;resize:both}
+.explorer-window.iw-kb-window{width:min(1180px,calc(100vw - 380px));min-width:min(620px,calc(100vw - 20px))}
+.explorer-window.iw-mouse-window{left:calc(100vw - 346px);width:330px;min-width:300px}
+.explorer-window.iw-remap-window{left:calc(100vw - 376px);top:min(580px,60vh);width:360px;min-width:300px;max-height:calc(100vh - min(580px,60vh) - 16px)}
+.iw-body{overflow:auto;overscroll-behavior:contain;padding:12px 14px 16px;min-height:0;flex:1}
+.iw-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.iw-toolbar .sub{font-size:10.5px}
+.iw-window .kbwrap{padding-bottom:4px}
+.iw-window .kbrow:last-child{margin-bottom:0}
+.iw-window .sec-title{margin-top:8px}
+.iw-mouse-body{display:flex;flex-direction:column;align-items:center}
+.mouse-layout{position:relative;width:220px;height:330px;margin:2px auto 8px;flex:none}
+.mouse-shape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ms-body{fill:#121924;stroke:rgba(148,163,184,.38);stroke-width:1.5}
+.ms-line{fill:none;stroke:rgba(148,163,184,.25);stroke-width:1.2}
+.ms-wheel{fill:#0a0f18;stroke:rgba(148,163,184,.34);stroke-width:1.2}
+.mouse-layout .mbtn{position:absolute;flex:none;display:flex;align-items:center;justify-content:center;min-width:0;width:auto;height:auto;min-height:0;padding:2px;border-radius:14px;background:transparent;border:1px solid transparent;color:#cdd8ea;font-size:10px;font-weight:700;letter-spacing:.02em;transition:.12s}
+.mouse-layout .mbtn:hover{background:rgba(56,189,248,.09);border-color:rgba(148,163,184,.32);transform:none}
+.mouse-layout .mbtn:active{transform:none;box-shadow:none}
+.mouse-layout .mbtn.on{background:rgba(23,111,96,.68);border-color:#52bea8;color:#fff;box-shadow:inset 0 0 18px rgba(82,190,168,.3),0 0 12px rgba(82,190,168,.25)}
+.mouse-layout .mbtn.mz-left{left:10%;top:2%;width:29%;height:30%;border-radius:90px 10px 10px 14px}
+.mouse-layout .mbtn.mz-right{right:10%;top:2%;width:29%;height:30%;border-radius:10px 90px 14px 10px}
+.mouse-layout .mbtn.mz-wheel{left:43%;top:9%;width:14%;height:14%;border-radius:999px;background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.34)}
+.mouse-layout .mbtn.mz-wheel:hover{background:rgba(56,189,248,.18)}
+.mouse-layout .mbtn.mz-wheel.on{background:#176f60;border-color:#52bea8}
+.mouse-layout .mbtn.mz-middle{left:39%;top:24%;width:22%;height:8%;border-radius:999px;font-size:8.5px}
+.mouse-layout .mbtn.mz-move{left:16%;top:46%;width:68%;height:42%;border-radius:26px;flex-direction:column;gap:4px;font-size:11px}
+.mouse-layout .mbtn.mz-move::before{content:"";width:34px;height:34px;border-radius:50%;border:1px dashed rgba(148,163,184,.35);box-shadow:inset 0 0 0 6px rgba(148,163,184,.08)}
+.mouse-layout .mbtn.mz-move.on::before{border-color:rgba(234,247,255,.75)}
+.iw-mouse-legend{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;margin:0 0 12px;color:var(--mut);font-size:10.5px}
+.iw-mouse-legend span{display:inline-flex;align-items:center;gap:5px}
+.lg{width:8px;height:8px;border-radius:50%;background:rgba(148,163,184,.45);display:inline-block}
+.lg-left,.lg-right,.lg-mid,.lg-wheel{background:#52bea8}.lg-move{background:var(--acc)}
+.iw-mouse-foot{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.iw-mouse-foot .btn{flex:1;justify-content:center}
+@media (max-width:900px){
+  .explorer-window.iw-kb-window{left:8px;top:64px;width:calc(100vw - 16px);min-width:0}
+  .explorer-window.iw-mouse-window{left:8px;top:64px;width:calc(100vw - 16px);max-height:80vh}
+  .explorer-window.iw-remap-window{left:8px;top:64px;width:calc(100vw - 16px);max-height:76vh}
+}
 
 /* ---------- badges / tables ---------- */
 .b{display:inline-flex;align-items:center;gap:6px;padding:3.5px 10px;border-radius:999px;font-size:11px;font-weight:600;
@@ -504,7 +567,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .explorer-drop{position:absolute;inset:42px 0 0;z-index:2;display:none;place-items:center;margin:8px;border:2px dashed var(--acc);border-radius:10px;background:rgba(0,0,0,.72);color:var(--txt);font-weight:700;pointer-events:none}.explorer-window.dragover .explorer-drop{display:grid}
 .explorer-status{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);color:var(--dim);font-size:10.5px;min-height:28px}
 .explorer-status .st-hint{margin-left:auto;font-family:var(--mono);opacity:.8}
-.explorer-context{position:fixed;z-index:180;min-width:190px;max-width:270px;padding:5px;border:1px solid var(--line2);border-radius:9px;background:rgba(20,20,20,.97);backdrop-filter:blur(18px);box-shadow:0 12px 35px rgba(0,0,0,.55)}.explorer-context[hidden]{display:none}
+.explorer-context{position:fixed;z-index:390;min-width:190px;max-width:270px;padding:5px;border:1px solid var(--line2);border-radius:9px;background:rgba(20,20,20,.97);backdrop-filter:blur(18px);box-shadow:0 12px 35px rgba(0,0,0,.55)}.explorer-context[hidden]{display:none}
 .explorer-context button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:7px 10px;border-radius:5px;text-align:left;font-size:12px;white-space:nowrap}
 .explorer-context button:hover{background:rgba(255,255,255,.09)}
 .explorer-context button.danger{color:var(--bad)}
@@ -535,8 +598,123 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
   .explorer-body{grid-template-columns:minmax(0,1fr)}
   .explorer-side{display:none}
 }
-/* media drawer + advanced commands */
+/* ---------- Janitor (floating window) ---------- */
+.monitor-window{top:4vh;width:min(1300px,calc(100vw - 24px));height:min(840px,91vh);z-index:165}
+.monitor-window .explorer-titlebar .mt-title-badge{margin-left:4px}
+.mt-toolbar{display:flex;align-items:center;gap:8px;flex:none;padding:7px 10px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.mt-nav{display:flex;gap:2px;flex-wrap:wrap;padding:3px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.25)}
+.mt-navbtn{padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.mt-navbtn:hover{color:var(--txt);background:rgba(255,255,255,.06)}
+.mt-navbtn.on{background:rgba(56,189,248,.16);color:#dff4ff;box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
+.mt-tools{display:flex;align-items:center;gap:7px;margin-left:auto;flex-wrap:wrap}
+.mt-tools .btn{padding:5px 8px;font-size:11px;min-height:28px;border-radius:8px}
+.mt-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex:none;padding:9px 12px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.18)}
+.mt-sum{position:relative;min-width:0;padding:8px 10px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);overflow:hidden}
+.mt-sum .k{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--mut);font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.mt-sum .v{display:block;margin-top:2px;font-size:18px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt-sum .sub{display:block;margin-top:2px;color:var(--dim);font:10px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt-sum .bar{height:3px;margin-top:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.mt-sum .bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.mt-sum.gpu .bar>i{background:#4cd97b}.mt-sum.ram .bar>i{background:#a78bfa}.mt-sum.fps .bar>i{background:#ff9e44}.mt-sum.disk .bar>i{background:#fbbf24}
+.mt-sum .temp{font-size:10px;font-weight:700;color:var(--mut);font-family:var(--mono)}
+.mt-sum .temp.hot{color:var(--bad)}.mt-sum .temp.warm{color:var(--warn)}
+.mt-pages{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.mt-page{display:none;padding:12px 14px 16px}
+.mt-page.on{display:block}
+.mt-page .card{background:rgba(255,255,255,.025)}
+.mt-sources{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
+.mt-sources .btn{padding:4px 8px;font-size:11px;border-radius:7px}
+.mt-procbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.mt-procbar input[type=search]{flex:1;min-width:190px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.28)}
+.mt-procbar .btn{padding:5px 8px;font-size:11px;border-radius:8px}
+.mt-procbar select{padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.28);font-size:11px}
+.monitor-window .tblwrap{max-height:none;border-radius:10px}
+.monitor-window .tbl th{padding:7px 9px;font-size:10.5px}
+.monitor-window .tbl td{padding:5.5px 9px;font-size:12px}
+.monitor-window .proc-name{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.monitor-window .proc-name b{font-weight:700}
+.monitor-window .proc-name .pico{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;background:rgba(56,189,248,.13);color:var(--acc);font-size:9px;font-weight:800;flex:none}
+.monitor-window tr.sel td{background:rgba(56,189,248,.10)!important}
+.monitor-window tr.fgrow td:first-child{box-shadow:inset 2px 0 var(--ok)}
+.monitor-window .acts .btn{padding:3px 6px;min-height:22px;font-size:10px;border-radius:6px}
+.mt-statusbar{flex:none;display:flex;align-items:center;gap:10px;padding:6px 11px;border-top:1px solid var(--line);color:var(--dim);font:10.5px var(--mono);min-height:28px;overflow:hidden;white-space:nowrap}
+.mt-statusbar .right{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+.mt-perf-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr);gap:12px;align-items:start}
+.mt-pcard{min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.025)}
+.mt-pcard h4{margin:0 0 6px;font-size:11px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.mt-pcard .big{font-size:24px;font-weight:800;line-height:1.1}
+.mt-pcard canvas{width:100%;height:68px;display:block}
+.mt-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.mt-kv .row2{display:flex;justify-content:space-between;gap:8px;font-size:11px;min-width:0}
+.mt-kv .row2 span:first-child{color:var(--mut);white-space:nowrap}
+.mt-kv .row2 b{font-family:var(--mono);font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-coregrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.mt-core{padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.22)}
+.mt-core small{display:flex;justify-content:space-between;color:var(--dim);font:9.5px var(--mono)}
+.mt-core .cbar{height:4px;margin-top:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.mt-core .cbar>i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.mt-meter{height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0}
+.mt-meter>i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.mt-meter.gpu>i{background:#4cd97b}.mt-meter.ram>i{background:#a78bfa}.mt-meter.disk>i{background:#fbbf24}
+.mt-drive-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid rgba(148,163,184,.09)}
+.mt-drive-row:first-child{border-top:0}
+.mt-drive-row b{font-size:11.5px}.mt-drive-row small{display:block;color:var(--dim);font:10px var(--mono);margin-top:1px}
+.mt-sensor-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-bottom:12px}
+.mt-sensor-card{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);min-width:0}
+.mt-sensor-card .sk{color:var(--mut);font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.mt-sensor-card .sv{font-size:21px;font-weight:800;line-height:1.2;margin-top:2px;font-family:var(--mono)}
+.mt-sensor-card .ss{color:var(--dim);font:10px var(--mono);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-chip{display:inline-block;padding:1px 6px;border-radius:99px;font-size:9.5px;font-weight:700;border:1px solid var(--line);color:var(--mut);font-family:var(--mono);white-space:nowrap}
+.mt-chip.ok{color:var(--ok);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.mt-chip.warn{color:var(--warn);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.mt-chip.bad{color:var(--bad);border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.08)}
+.mt-chip.acc{color:#dff4ff;border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.09)}
+.mt-temp.hot{color:var(--bad);font-weight:700}.mt-temp.warm{color:var(--warn);font-weight:700}
+.mt-toggle{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border:1px solid var(--line);border-radius:7px;font-size:10.5px;font-weight:700}
+.mt-toggle.on{color:var(--ok);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.mt-toggle.off{color:var(--dim)}
+.mt-toggle:hover{background:rgba(255,255,255,.07)}
+.mt-props h4{margin:12px 0 5px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.mt-props table{width:100%;border-collapse:collapse;font-size:12px}
+.mt-props td{padding:5px 7px;border-top:1px solid rgba(148,163,184,.09);vertical-align:top;overflow-wrap:anywhere}
+.mt-props td:first-child{width:150px;color:var(--mut);font-size:11px}
+.mt-props .mono{font-family:var(--mono);font-size:11px}
+.mt-empty{padding:18px;color:var(--mut);font-size:12px}
+@media (max-width:1100px){.mt-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.mt-perf-layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:720px){
+  .monitor-window{top:1.5vh;width:calc(100vw - 8px);height:96vh;min-width:0;resize:none}
+  .mt-summary{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px}
+  .mt-page{padding:8px}
+  .mt-kv{grid-template-columns:minmax(0,1fr)}
+  .monitor-window .tblwrap{overflow:auto}
+}
+/* screen wizard (media) + advanced commands */
 .media-drawer .rail-body{padding:0 14px 14px;min-width:0}
+.screen-wizard-head{display:flex;flex-direction:column;gap:10px;padding:12px}
+.screen-wizard-head .dz{padding:14px 12px;cursor:pointer}
+.sw-controls{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:0!important}
+.sw-files-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 9px}
+.sw-files-head .sec-title{margin:0}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
+.media-card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden;min-width:0;transition:.15s}
+.media-card:hover{border-color:var(--line2);background:rgba(255,255,255,.055)}
+.media-card.playing{border-color:rgba(52,211,153,.55);box-shadow:0 0 0 1px rgba(52,211,153,.22)}
+.media-thumb{position:relative;aspect-ratio:16/9;background:#0b111f;display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.media-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.media-thumb .media-fallback{color:var(--dim);display:grid;place-items:center}
+.media-thumb .media-fallback .ic{width:30px;height:30px}
+.media-play{position:absolute;right:7px;bottom:7px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(8,12,22,.74);border:1px solid rgba(255,255,255,.18);color:#eaf2ff;backdrop-filter:blur(6px)}
+.media-play:hover{background:var(--acc);color:#04111c;border-color:transparent}
+.media-play .ic{width:14px;height:14px}
+.media-kind{position:absolute;left:7px;top:7px;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:99px;background:rgba(8,12,22,.74);color:var(--mut);border:1px solid rgba(255,255,255,.12)}
+.media-meta{padding:8px 9px 4px;min-width:0}
+.media-meta b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media-meta small{display:block;font-size:10px;color:var(--dim);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media-actions{display:flex;gap:4px;padding:4px 7px 7px;flex-wrap:wrap}
+.media-actions .btn{flex:1;min-width:30px;justify-content:center;padding:5px 6px}
+.media-actions .btn .ic{width:13px;height:13px}
+.sw-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px}
+.sw-foot .btn{flex:1;justify-content:center;min-width:120px}
 .adv-cmd{margin-top:16px}
 .adv-cmd>summary{color:var(--warn)}
 .adv-cmd>summary .ic{color:var(--warn)}
@@ -577,7 +755,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .dz{border:1.6px dashed rgba(148,163,184,.28);border-radius:14px;padding:26px 18px;text-align:center;color:var(--mut);transition:.16s}
 .dz:hover,.dz.over{border-color:var(--acc);background:rgba(56,189,248,.06);color:var(--txt)}
 .dz .ic{width:22px;height:22px;color:var(--acc)}
-.modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(4,7,13,.72);backdrop-filter:blur(7px)}
+.modal{position:fixed;inset:0;z-index:400;display:none;place-items:center;background:rgba(4,7,13,.72);backdrop-filter:blur(7px)}
 .modal.on{display:flex}
 .mbox{width:min(920px,94vw);max-height:88vh;display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line2);
   background:#101828;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:fadein .18s ease}
@@ -587,7 +765,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .mbody img,.mbody video{max-width:100%;border-radius:10px;display:block;margin:0 auto}
 .mbody audio{width:100%}
 #modaltext{min-height:320px}
-.toasts{position:fixed;right:18px;bottom:18px;z-index:70;display:flex;flex-direction:column;gap:9px;max-width:min(420px,90vw)}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:420;display:flex;flex-direction:column;gap:9px;max-width:min(420px,90vw)}
 .toast{padding:11px 15px;border-radius:11px;font-size:13px;border:1px solid var(--line2);background:rgba(16,24,40,.92);
   backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:toastin .22s ease;border-left:3px solid var(--acc)}
 .toast.bad{border-left-color:var(--bad)}.toast.ok{border-left-color:var(--ok)}
@@ -606,9 +784,12 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   .hdr{background:rgba(0,0,0,.92);border-bottom:1px solid var(--line)}
   .hdr::before{display:none}
   .hdr-in{display:block}
+  .hrow{padding-right:78px;row-gap:8px}
+  #cmdk-open{white-space:nowrap}
+  .hdr-utils{top:10px;transform:none}
   .column-splitter{display:none}
   .cr-shell{grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"viewer" "info" "toolbar" "drawer"}
+    grid-template-areas:"viewer" "info" "drawer"}
   .viewer-dock{top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px))}
   .rail{position:static;max-height:none;overflow:visible;padding:0}
 }
@@ -643,7 +824,8 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   .vd-head,.vd-status,.vd-tools{min-width:0;max-width:100%;padding-left:10px;padding-right:10px;gap:6px 10px;box-sizing:border-box}
   .vd-status .st{white-space:normal;flex-wrap:wrap;min-width:0;max-width:100%}
   .vd-status b,.vd-status .k{overflow-wrap:anywhere}
-  .vd-tools .row,#rc-act-btns,#rc-rdp-btns{width:100%;min-width:0;flex-wrap:wrap;gap:6px}
+  .vd-tools .vd-seg,#rc-act-btns,#rc-rdp-btns{min-width:0;flex-wrap:wrap;gap:5px}
+  .vd-tools{width:100%}
   .vd-tools .btn,.vd-tools select{max-width:100%;white-space:normal;text-align:center}
   .vd-tools .hspace{display:none}
   .viewer-alert{padding:12px;box-sizing:border-box}
@@ -664,6 +846,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   <symbol id="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 6a9 9 0 010 12"/></symbol>
   <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.5 7a8 8 0 109 0"/></symbol>
+  <symbol id="i-panic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 7v6M12 17h.01"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 5l13 7-13 7z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 15V4m0 0l-4 4m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></symbol>
@@ -693,6 +876,9 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 6.1"/><path d="M20 5v6h-6"/></symbol>
 </svg>
 
 <!-- ================= header ================= -->
@@ -704,23 +890,21 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       <div class="hspace"></div>
       <button class="btn xs" id="cmdk-open" type="button" title="Open command palette (Ctrl+K)">⌕ <span>Quick actions</span> <kbd style="font:10px var(--mono);opacity:.75">Ctrl K</kbd></button>
       <span class="pill" id="rec-indicator" title="Keystroke collection is active" style="display:none;border-color:rgba(251,113,133,.5);color:var(--bad)"><span class="dot" style="background:var(--bad)"></span><span id="rec-ind-text">COLLECTING</span></span>
-      <div class="hdr-power" id="hdr-power" aria-label="Monitor power" aria-busy="false">
-        <button class="btn xs" id="screen-toggle" type="button" aria-pressed="false" title="Toggle physical monitor power"><svg class="ic"><use href="#i-monitor"/></svg><span id="screen-toggle-label">Screen Off</span></button>
+      <div class="hdr-utils">
+        <button class="panic-trigger" id="panic-button" type="button" aria-label="Panic: stop active effects and restore input" title="Panic · stop media and capture, clear input holds and remaps, restore screen and taskbar"><svg class="ic"><use href="#i-panic"/></svg></button>
+        <button class="portal-menu-trigger" id="portal-menu-toggle" type="button" aria-label="Open account and settings menu" aria-expanded="false" title="Account &amp; settings"><svg class="ic"><use href="#i-user"/></svg></button>
       </div>
-      <button class="btn acc" id="release-top"><svg class="ic"><use href="#i-x"/></svg>Release All</button>
-      <button class="btn danger" id="quit" title="Quit portal server"><svg class="ic"><use href="#i-power"/></svg>Quit</button>
     </div>
     <nav class="tabnav" id="tabnav" aria-label="Primary navigation">
-      <button class="tabbtn on" data-tab="kb" data-group="control"><svg class="ic"><use href="#i-key"/></svg>Control</button>
-      <button class="tabbtn" data-tab="proc" data-group="monitor"><svg class="ic"><use href="#i-cpu"/></svg>Monitor</button>
-      <button class="tabbtn" data-tab="media" data-group="mediafiles"><svg class="ic"><use href="#i-play"/></svg>Media</button>
+      <button class="tabbtn on" data-tab="kb" data-group="control"><svg class="ic"><use href="#i-key"/></svg>Input Wizard</button>
+      <button class="tabbtn" data-tab="proc" data-group="monitor"><svg class="ic"><use href="#i-cpu"/></svg>Janitor</button>
+      <button class="tabbtn" data-tab="media" data-group="mediafiles"><svg class="ic"><use href="#i-play"/></svg>Screen Wizard</button>
       <button class="tabbtn" data-tab="files" data-group="files" aria-label="Open File Explorer"><svg class="ic"><use href="#i-folder"/></svg>Explorer</button>
       <button class="tabbtn" data-tab="tools" data-group="admin"><svg class="ic"><use href="#i-wrench"/></svg>Admin</button>
     </nav>
   </div>
 </header>
 
-<button class="portal-menu-trigger" id="portal-menu-toggle" type="button" aria-label="Open account and settings menu" aria-expanded="false" title="Account &amp; settings"><svg class="ic"><use href="#i-user"/></svg></button>
 <aside class="portal-menu" id="portal-menu" hidden>
   <div class="portal-menu-head"><span>Account &amp; settings</span><button class="btn xs" id="portal-menu-close" type="button" aria-label="Close menu">×</button></div>
   <section class="portal-menu-section">
@@ -800,12 +984,14 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 <div class="column-splitter" id="column-splitter" role="separator" aria-label="Resize screen and controls panes" aria-orientation="vertical" aria-valuemin="320" aria-valuenow="560" tabindex="0"></div>
 
 <section class="viewer-info" id="viewer-info" aria-label="Viewer status and controls">
+  <div class="vd-pane">
   <div class="vd-head">
     <div class="sec-title" style="margin:0"><svg class="ic"><use href="#i-monitor"/></svg>Live Screens</div>
     <span id="rc-view-state" role="status" aria-live="polite">Actual Screen &middot; connecting&hellip;</span>
     <span class="hspace"></span>
+    <span class="pill" id="rc-rdp-pill" style="display:none"><span class="dot" id="rc-dot" style="background:var(--dim);animation:none"></span><span id="rc-stat">checking relay&hellip;</span></span>
     <details class="viewer-fold" id="rc-status-fold">
-      <summary class="btn xs" aria-label="Show live screen details">Status</summary>
+      <summary class="btn xs" aria-label="Show live screen details" data-tip="Status details"><svg class="ic"><use href="#i-info"/></svg></summary>
       <div class="viewer-fold-panel">
         <span class="sub mono" id="rc-view-age"></span>
         <div class="vd-status" id="rc-status" aria-label="Viewer status">
@@ -816,9 +1002,48 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
           <span class="st"><span class="k">Interact</span><b id="rc-st-interact">ON</b></span>
           <span class="st"><span class="k">Playing</span><b id="vd-play" title="Active media">nothing</b></span>
         </div>
+        <span id="rc-both-note" class="sub vd-both-note" style="display:none">Green outline marks the active input target. Click or focus a pane to send direct input there.</span>
         <p class="vd-note" id="screen-note" hidden>Physical monitor power is <b>OFF</b>. That is separate from screen capture: frames may continue, or the viewer may show STALE / disconnected. The status row above reports what is actually observed.</p>
       </div>
     </details>
+  </div>
+  <div class="vd-tools">
+    <div class="vd-seg" role="group" aria-label="View mode">
+      <button class="btn xs acc" id="rc-mode-actual" type="button" data-tip="Actual Screen &middot; Session 1" aria-label="Actual Screen (Session 1)"><svg class="ic"><use href="#i-monitor"/></svg><span>Screen</span></button>
+      <button class="btn xs" id="rc-mode-rdp" type="button" data-tip="Virtual Desktop (RDP)" aria-label="Virtual Desktop (RDP)"><svg class="ic"><use href="#i-pc"/></svg><span>RDP</span></button>
+      <button class="btn xs" id="rc-mode-both" type="button" data-tip="Show both desktops" aria-label="Show and control both desktops"><svg class="ic"><use href="#i-grid"/></svg><span>Both</span></button>
+    </div>
+    <span class="vd-sep" aria-hidden="true"></span>
+    <div id="rc-act-btns" style="display:flex">
+      <button class="btn xs acc iconbtn" id="act-mode-read" type="button" data-tip="Readability preset &middot; 12 FPS" aria-label="Readability preset (12 FPS)"><svg class="ic"><use href="#i-eye"/></svg></button>
+      <button class="btn xs iconbtn" id="act-mode-game" type="button" data-tip="Gaming preset &middot; 30 FPS" aria-label="Gaming preset (30 FPS)"><svg class="ic"><use href="#i-gauge"/></svg></button>
+      <button class="btn xs acc iconbtn" id="act-interact" type="button" data-tip="Interactive input &middot; ON" aria-label="Toggle interactive input" aria-pressed="true"><svg class="ic"><use href="#i-mouse"/></svg></button>
+      <button class="btn xs iconbtn" id="act-release" type="button" data-tip="Release all held keys" aria-label="Release keys"><svg class="ic"><use href="#i-stop"/></svg></button>
+      <button class="btn xs iconbtn" id="act-snap" type="button" data-tip="Save snapshot" aria-label="Snapshot"><svg class="ic"><use href="#i-camera"/></svg></button>
+      <button class="btn xs iconbtn" id="act-full" type="button" data-tip="Fullscreen" aria-label="Fullscreen"><svg class="ic"><use href="#i-expand"/></svg></button>
+      <button class="btn xs iconbtn" id="act-pop" type="button" data-tip="Pop out in a separate window" aria-label="Pop out"><svg class="ic"><use href="#i-open"/></svg></button>
+    </div>
+    <div id="rc-rdp-btns" style="display:none">
+      <button class="btn acc xs iconbtn" id="rc-start" type="button" data-tip="Start relay" aria-label="Start relay"><svg class="ic"><use href="#i-play"/></svg></button>
+      <button class="btn xs iconbtn" id="rc-reload" type="button" data-tip="Reload view" aria-label="Reload view"><svg class="ic"><use href="#i-refresh"/></svg></button>
+      <button class="btn xs iconbtn" id="rc-open" type="button" data-tip="Open in new tab" aria-label="Open in new tab"><svg class="ic"><use href="#i-open"/></svg></button>
+      <select class="btn xs" id="rc-res" data-tip="Remote Desktop resolution" aria-label="Remote Desktop resolution" style="padding:3px 6px">
+        <option value="fit">Res: Fit</option>
+        <option value="1920x1080">1920×1080</option>
+        <option value="1600x900">1600×900</option>
+        <option value="1366x768">1366×768</option>
+        <option value="1280x720">1280×720</option>
+        <option value="1024x768">1024×768</option>
+        <option value="custom">Custom…</option>
+      </select>
+      <span id="rc-res-custom" style="display:none;align-items:center;gap:4px">
+        <input id="rc-res-w" type="number" min="320" max="3840" value="1280" aria-label="Custom width" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
+        <span class="sub">×</span>
+        <input id="rc-res-h" type="number" min="240" max="2160" value="720" aria-label="Custom height" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
+        <button class="btn xs" id="rc-res-apply" type="button">Apply</button>
+      </span>
+    </div>
+  </div>
   </div>
   <div class="viewer-alert" id="rc-overlay" aria-hidden="true"><div><b id="rc-overlay-title"></b><span class="sub" id="rc-overlay-msg"></span><br><button class="btn xs" id="rc-retry" type="button" style="margin-top:10px;display:none">Retry stream</button></div></div>
   <div id="rc-cover" class="viewer-alert rdp-alert" style="display:flex">
@@ -828,50 +1053,6 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
     </div>
   </div>
 </section>
-
-  <div class="vd-tools">
-    <div class="row" style="gap:4px;background:rgba(255,255,255,.04);padding:3px;border-radius:8px">
-      <button class="btn xs acc" id="rc-mode-actual" type="button">Actual Screen (Session 1)</button>
-      <button class="btn xs" id="rc-mode-rdp" type="button">Virtual Desktop (RDP)</button>
-      <button class="btn xs" id="rc-mode-both" type="button" aria-label="Show and control both desktops">Both</button>
-    </div>
-    <span class="pill" id="rc-rdp-pill" style="display:none"><span class="dot" id="rc-dot" style="background:var(--dim);animation:none"></span><span id="rc-stat">checking relay&hellip;</span></span>
-    <details class="viewer-fold" id="rc-actions-fold">
-      <summary class="btn xs" aria-label="Show screen actions">Actions</summary>
-      <div class="viewer-fold-panel">
-        <span id="rc-both-note" class="sub" style="display:none">Green outline marks the active input target. Click or focus a pane to send direct input there.</span>
-        <div id="rc-act-btns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <button class="btn xs acc" id="act-mode-read" type="button">Readability (12 FPS)</button>
-          <button class="btn xs" id="act-mode-game" type="button">Gaming (30 FPS)</button>
-          <button class="btn xs acc" id="act-interact" type="button">Interactive: ON</button>
-          <button class="btn xs" id="act-release" type="button">Release Keys</button>
-          <button class="btn xs" id="act-snap" type="button">Snapshot</button>
-          <button class="btn xs" id="act-full" type="button">Fullscreen</button>
-          <button class="btn xs" id="act-pop" type="button" title="Open the live screen in a separate window">Pop out</button>
-        </div>
-        <div id="rc-rdp-btns" style="display:none;gap:6px;flex-wrap:wrap;align-items:center">
-          <button class="btn acc xs" id="rc-start"><svg class="ic"><use href="#i-play"/></svg>Start relay</button>
-          <button class="btn xs" id="rc-reload"><svg class="ic"><use href="#i-play"/></svg>Reload view</button>
-          <button class="btn xs" id="rc-open"><svg class="ic"><use href="#i-open"/></svg>Open in new tab</button>
-          <select class="btn xs" id="rc-res" title="Remote Desktop resolution" style="padding:3px 6px">
-            <option value="fit">Res: Fit</option>
-            <option value="1920x1080">1920×1080</option>
-            <option value="1600x900">1600×900</option>
-            <option value="1366x768">1366×768</option>
-            <option value="1280x720">1280×720</option>
-            <option value="1024x768">1024×768</option>
-            <option value="custom">Custom…</option>
-          </select>
-          <span id="rc-res-custom" style="display:none;align-items:center;gap:4px">
-            <input id="rc-res-w" type="number" min="320" max="3840" value="1280" aria-label="Custom width" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
-            <span class="sub">×</span>
-            <input id="rc-res-h" type="number" min="240" max="2160" value="720" aria-label="Custom height" style="width:60px;padding:2px 5px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:11px">
-            <button class="btn xs" id="rc-res-apply" type="button">Apply</button>
-          </span>
-        </div>
-      </div>
-    </details>
-  </div>
 <!-- ================= RAILS: quick controls pinned around the viewer (Phase 6) ================= -->
 <aside class="rail" id="rail-left" aria-label="Input, desktop and power controls">
   <details class="card rail-card" open>
@@ -883,7 +1064,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       </div>
       <div class="tglabel qkb-label">Quick keys <span>tap to hold</span></div>
       <div class="qkb" id="quickkb" role="group" aria-label="Quick keys"></div>
-      <button class="btn xs qkb-open" id="open-kb-detail" type="button"><svg class="ic"><use href="#i-key"/></svg>Full keyboard &amp; mouse &rarr;</button>
+      <button class="btn xs qkb-open" id="open-kb-detail" type="button"><svg class="ic"><use href="#i-key"/></svg>Open Input Wizard &rarr;</button>
     </div>
   </details>
   <details class="card rail-card" open>
@@ -920,7 +1101,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
         <div class="syscell"><span class="k">CPU</span><b id="sum-cpu">--</b></div>
         <div class="syscell"><span class="k">RAM</span><b id="sum-ram">--</b></div>
       </div>
-      <button class="btn xs sys-open" id="open-monitor-detail" type="button"><svg class="ic"><use href="#i-gauge"/></svg>Full monitor &amp; processes &rarr;</button>
+      <button class="btn xs sys-open" id="open-monitor-detail" type="button"><svg class="ic"><use href="#i-gauge"/></svg>Open Janitor &mdash; sensors &amp; processes &rarr;</button>
     </div>
   </details>
   <details class="card rail-card playback-rail" id="rail-playback" open>
@@ -947,135 +1128,350 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 </aside>
 
 <section id="drawer-zone" class="drawer-zone" aria-label="Category details">
-<!-- ================= KEYBOARD & MOUSE ================= -->
+<!-- ================= INPUT WIZARD (combined) ================= -->
 <section class="panel on" id="tab-kb">
-  <div class="subnav" role="tablist" aria-label="Control sections">
-    <button class="btn xs on" type="button" data-subtab="kb" onclick="showTab('kb')">Keyboard &amp; Mouse</button>
-    <button class="btn xs" type="button" data-subtab="remote" onclick="showTab('remote')">Remote Control</button>
-  </div>
-  <details class="card rail-card kb-detail" id="kb-detail" open>
-    <summary><svg class="ic"><use href="#i-key"/></svg>Full keyboard, media keys, mouse &amp; remaps<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
-    <div class="rail-body">
-      <div class="grid g2">
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Keyboard</div>
-          <p class="sub" style="margin:-6px 0 12px">Click a key to toggle it. Held keys stay lit &mdash; press the same key again (or Release All) to let go. Scroll the keyboard sideways on narrow screens.</p>
-          <div class="kbwrap" tabindex="0" role="group" aria-label="Full keyboard, scrolls horizontally"><div id="kbgrid"></div></div>
-        </div>
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-tools"/></svg>Media &amp; Browser Keys</div>
-          <div class="row" id="extrakg"></div>
-        </div>
-        <div class="card">
-          <div class="sec-title"><svg class="ic"><use href="#i-mouse"/></svg>Mouse Buttons</div>
-          <div class="mgrid" id="mousegrid"></div>
-        </div>
-        <div class="card">
-          <div class="sec-title"><svg class="ic"><use href="#i-edit"/></svg>Remap Keys</div>
-          <div class="row" style="margin-bottom:8px">
-            <input type="text" id="rkfrom" placeholder="from (e.g. A)" style="flex:1;min-width:90px">
-            <span class="mut">&rarr;</span>
-            <input type="text" id="rkto" placeholder="to (e.g. B)" style="flex:1;min-width:90px">
-          </div>
-          <div class="row"><button class="btn acc xs" id="rkadd"><svg class="ic"><use href="#i-plus"/></svg>Add key remap</button><button class="btn danger xs" id="rkclear"><svg class="ic"><use href="#i-trash"/></svg>Clear all remaps</button></div>
-          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-          <div class="sec-title" style="font-size:12px"><svg class="ic"><use href="#i-mouse"/></svg>Remap Mouse</div>
-          <div class="row" style="margin-bottom:8px">
-            <input type="text" id="rmfrom" placeholder="from (left)" style="flex:1;min-width:90px">
-            <span class="mut">&rarr;</span>
-            <input type="text" id="rmto" placeholder="to (right)" style="flex:1;min-width:90px">
-          </div>
-          <button class="btn acc xs" id="rmadd"><svg class="ic"><use href="#i-plus"/></svg>Add mouse remap</button>
-          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-          <div id="remaplist" class="sub">No remaps yet.</div>
-        </div>
-      </div>
+  <div class="card iw-home">
+    <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Input Wizard</div>
+    <div class="iw-launch">
+      <button class="btn xs acc" id="iw-open-kb" type="button" data-tip="Open the floating keyboard window"><svg class="ic"><use href="#i-key"/></svg>Keyboard</button>
+      <button class="btn xs" id="iw-open-mouse" type="button" data-tip="Open the floating mouse window"><svg class="ic"><use href="#i-mouse"/></svg>Mouse</button>
+      <button class="btn xs" id="iw-open-remap" type="button" data-tip="Open the key remapping window"><svg class="ic"><use href="#i-edit"/></svg>Remap Keys</button>
+      <button class="btn xs" id="iw-release-all" type="button" data-tip="Release every held key and mouse button"><svg class="ic"><use href="#i-stop"/></svg>Release all</button>
     </div>
-  </details>
+  </div>
+  <div class="card" id="remote-card" style="padding:14px 16px;margin-top:var(--shell-gap)">
+    <div class="sec-title" style="margin:0"><svg class="ic"><use href="#i-key"/></svg>Remote Input &mdash; Session 1</div>
+    <p class="sub" style="margin:6px 0 0">Sends text and hotkeys to Session 1 (Actual Screen).</p>
+    <div id="rc-act-bar" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+      <input id="act-type-in" type="text" placeholder="Type text to Session 1..." style="padding:5px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:12px;width:210px">
+      <button class="btn xs" id="act-type-btn" type="button">Send Text</button>
+      <button class="btn xs" data-hk="27">Esc</button>
+      <button class="btn xs" data-hk="91,68">Win+D</button>
+      <button class="btn xs" data-hk="18,9">Alt+Tab</button>
+      <button class="btn xs" data-hk="18,115">Alt+F4</button>
+      <button class="btn xs" data-hk="91,82">Win+R</button>
+      <button class="btn xs" data-hk="17,67">Ctrl+C</button>
+      <button class="btn xs" data-hk="17,86">Ctrl+V</button>
+    </div>
+    <p class="sub" id="rc-rdp-desc" style="margin:10px 0 0;display:none">RDPWrap keeps session 1 alive while the operator connects through Guacamole RDP into a second logon session. The relay on <code class="mono" id="rc-url"></code> maps pointer input and releases all input on disconnect.</p>
+  </div>
 </section>
 
-<!-- ================= MEDIA & COMMANDS ================= -->
+<!-- ================= SCREEN WIZARD ================= -->
 <section class="panel" id="tab-media">
   <details class="card rail-card media-drawer" id="media-drawer" open>
-    <summary><svg class="ic"><use href="#i-folder"/></svg>Media library &mdash; upload, preview &amp; play<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+    <summary><svg class="ic"><use href="#i-folder"/></svg>Screen Wizard &mdash; upload, preview &amp; play<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
     <div class="rail-body">
-      <div class="grid g2">
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-upload"/></svg>Upload Media</div>
-          <div class="dz" id="dz">Drop video / audio / image files here<br><span style="font-size:11.5px">uploads land in the media folder</span></div>
-          <input type="file" id="dzfile" multiple hidden>
-          <div class="row" style="margin-top:12px">
-            <label class="sub row" style="gap:8px;cursor:pointer"><input type="checkbox" id="loop" checked>Loop playback</label>
-            <button class="btn xs" id="pickfiles">Choose files&hellip;</button>
-          </div>
-          <div class="upload-list" id="upload-list" aria-live="polite"></div>
+      <div class="card screen-wizard-head">
+        <div class="dz" id="dz">Drop video / audio / image files here<br><span style="font-size:11.5px">uploads land in the media folder</span></div>
+        <input type="file" id="dzfile" multiple hidden>
+        <div class="row sw-controls">
+          <label class="sub row" style="gap:8px;cursor:pointer"><input type="checkbox" id="loop" checked>Loop playback</label>
+          <button class="btn xs acc" id="pickfiles"><svg class="ic"><use href="#i-upload"/></svg>Choose files&hellip;</button>
         </div>
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-folder"/></svg>Media Files</div>
-          <div id="medialist"></div>
-        </div>
+        <div class="upload-list" id="upload-list" aria-live="polite"></div>
       </div>
+      <div class="sw-files-head">
+        <div class="sec-title"><svg class="ic"><use href="#i-folder"/></svg>Media Files</div>
+        <span class="sub mono" id="media-count"></span>
+      </div>
+      <div id="medialist" class="media-grid"></div>
     </div>
   </details>
-  <details class="card rail-card adv-cmd" id="cmd-advanced">
-    <summary><svg class="ic"><use href="#i-term"/></svg>Advanced &mdash; PowerShell &amp; Program Launcher<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
+  <div class="card sw-foot" id="sw-power" aria-label="Screen Wizard actions" aria-busy="false">
+    <button class="btn xs" id="screen-toggle" type="button" aria-pressed="false" title="Toggle physical monitor power"><svg class="ic"><use href="#i-monitor"/></svg><span id="screen-toggle-label">Screen Off</span></button>
+    <button class="btn danger xs" id="sw-stop" type="button" title="Stop playback, previews and active uploads"><svg class="ic"><use href="#i-stop"/></svg><span>Stop Screen Wizard</span></button>
+  </div>
+</section>
+
+<!-- ================= TOOLS ================= -->
+<section class="panel" id="tab-tools">
+  <details class="card rail-card tools-detail" open>
+    <summary><svg class="ic"><use href="#i-wrench"/></svg>Advanced Tools<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
     <div class="rail-body">
-      <p class="sub" style="margin:0 0 12px">Advanced host commands. Nothing runs until you press a button; the exact command or program and the backend result are shown in the panel.</p>
+      <div class="tools-section consent-banner" style="padding:8px 14px;margin:8px 0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(251,191,36,.06);color:var(--warn);font-size:11.5px;line-height:1.4">
+        <span>⚠</span> <strong>Consent required</strong> — Keystroke capture stays off until you opt in below.
+      </div>
+      <!-- Opt-in checkboxes: must be checked before any collection starts -->
+      <div class="row" style="margin:10px 0 12px;gap:18px;flex-wrap:wrap">
+        <label class="sub row" style="cursor:pointer"><input type="checkbox" id="opt-klog">Start keylogger (keystroke capture)</label>
+      </div>
       <div class="grid g2">
-        <div class="card">
+        <div class="card" style="grid-column:1/-1">
+          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Live keystrokes</div>
+          <p class="sub" style="margin:-6px 0 12px">Streams keypresses to <span class="mono" id="klog-sink">C:\ADMIN\logs\keystrokes-live.jsonl</span>. <span class="muted" style="color:var(--dim)">Opens only after explicit opt‑in.</span></p>
+          <div class="row">
+            <button class="btn acc" id="kl-start"><svg class="ic"><use href="#i-play"/></svg>Start keylogger</button>
+            <button class="btn danger" id="kl-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop keylogger</button>
+            <span class="b bad" id="kl-state" style="margin-left:auto">stopped</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="kautoscroll" checked>Autoscroll</label>
+            <button class="btn xs" id="kl-clear"><svg class="ic"><use href="#i-trash"/></svg>Clear stream</button>
+            <span class="sub" id="kl-count"></span>
+          </div>
+          <div class="klog" id="klog"><span class="sub">No keystrokes yet.</span></div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
           <div class="sec-title"><svg class="ic"><use href="#i-term"/></svg>PowerShell Runner</div>
+          <p class="sub" style="margin:-6px 0 10px">Run an advanced host command. Nothing runs until you press the button; the exact command and backend result are shown below.</p>
           <textarea id="pscmd" spellcheck="false" placeholder="Get-Process | Select-Object -First 10"></textarea>
           <button class="btn acc xs" id="runps" style="margin-top:10px"><svg class="ic"><use href="#i-play"/></svg>Run command</button>
           <div class="cmd-box" id="ps-result" aria-live="polite"></div>
         </div>
-        <div class="card">
-          <div class="sec-title"><svg class="ic"><use href="#i-app"/></svg>Program Launcher</div>
-          <input type="text" id="progname" placeholder="program path or name (notepad.exe)" style="margin-bottom:8px">
-          <input type="text" id="progargs" placeholder="arguments (optional)" style="margin-bottom:10px">
-          <button class="btn acc xs" id="runprog"><svg class="ic"><use href="#i-play"/></svg>Launch program</button>
-          <div class="cmd-box" id="prog-result" aria-live="polite"></div>
-        </div>
       </div>
     </div>
   </details>
 </section>
 
-<!-- ================= PROCESSES & MONITOR ================= -->
-<section class="panel" id="tab-proc">
-  <details class="card rail-card monitor-detail" id="monitor-drawer" open>
-    <summary><svg class="ic"><use href="#i-gauge"/></svg>Sources, charts &amp; processes<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
-    <div class="rail-body">
-      <div class="card" style="margin-bottom:16px">
-        <div class="sec-title"><svg class="ic"><use href="#i-gauge"/></svg>Sources</div>
-        <div class="row">
-          <span class="b" id="src-rtss">RTSS: --</span><span class="b" id="src-ab">AB: --</span><span class="b" id="src-nv">GPU: --</span>
-          <button class="btn xs" id="launch-rtss">Launch RTSS</button>
-          <button class="btn xs" id="launch-ab">Launch Afterburner</button>
-          <button class="btn xs" id="osdbtn">PC Screen OSD</button>
-          <span class="b ok" id="perf-live">LIVE</span><span class="sub mono" id="perf-updated"></span>
-          <button class="btn xs" id="freeze-perf"><svg class="ic"><use href="#i-eye"/></svg><span>Freeze monitor</span></button>
-        </div>
+</section>
+</main>
+
+<!-- ================= INPUT WIZARD (floating windows) ================= -->
+<section class="explorer-window iw-window iw-kb-window" id="iw-kb-win" role="dialog" aria-label="Keyboard controls" hidden>
+  <div class="explorer-titlebar iw-titlebar">
+    <svg class="ic"><use href="#i-key"/></svg><span class="explorer-title">Keyboard</span><span class="explorer-title-path">click keys to hold them</span>
+    <div class="explorer-window-controls">
+      <button class="btn xs iw-close" type="button" title="Close">&#10005;</button>
+      <button class="btn xs iw-max" type="button" title="Maximize / restore">&#9633;</button>
+    </div>
+  </div>
+  <div class="iw-body">
+    <div class="iw-toolbar">
+      <button class="btn xs" id="iw-kb-all" type="button"><svg class="ic"><use href="#i-key"/></svg>All Keyboard</button>
+      <button class="btn xs" id="iw-kb-release" type="button"><svg class="ic"><use href="#i-stop"/></svg>Release all inputs</button>
+      <span class="sub" style="margin-left:auto">Held keys stay lit; click again to let go.</span>
+    </div>
+    <div class="kbwrap" tabindex="0" role="group" aria-label="Full keyboard, scrolls horizontally"><div id="kbgrid"></div></div>
+    <div class="sec-title" style="margin-top:10px"><svg class="ic"><use href="#i-tools"/></svg>Media &amp; Browser Keys</div>
+    <div class="row" id="extrakg"></div>
+  </div>
+</section>
+
+<section class="explorer-window iw-window iw-mouse-window" id="iw-mouse-win" role="dialog" aria-label="Mouse controls" hidden>
+  <div class="explorer-titlebar iw-titlebar">
+    <svg class="ic"><use href="#i-mouse"/></svg><span class="explorer-title">Mouse</span><span class="explorer-title-path">click a region to toggle</span>
+    <div class="explorer-window-controls">
+      <button class="btn xs iw-close" type="button" title="Close">&#10005;</button>
+      <button class="btn xs iw-max" type="button" title="Maximize / restore">&#9633;</button>
+    </div>
+  </div>
+  <div class="iw-body iw-mouse-body">
+    <div id="mousegrid" class="mouse-layout" role="group" aria-label="Mouse buttons and motion">
+      <svg class="mouse-shape" viewBox="0 0 220 330" aria-hidden="true">
+        <path class="ms-body" d="M110 6 C168 6 198 42 198 96 L198 222 C198 286 162 324 110 324 C58 324 22 286 22 222 L22 96 C22 42 52 6 110 6 Z"/>
+        <path class="ms-line" d="M110 6 L110 122 M22 122 C50 108 74 106 94 106 M126 106 C146 106 170 108 198 122"/>
+        <rect class="ms-wheel" x="95" y="30" width="30" height="46" rx="15"/>
+      </svg>
+      <button class="mzone mz-left mbtn" type="button" data-m="left" aria-label="Left click" aria-pressed="false"><span>Left</span></button>
+      <button class="mzone mz-right mbtn" type="button" data-m="right" aria-label="Right click" aria-pressed="false"><span>Right</span></button>
+      <button class="mzone mz-wheel mbtn" type="button" data-m="wheel" aria-label="Scroll wheel" aria-pressed="false" title="Scroll wheel"></button>
+      <button class="mzone mz-middle mbtn" type="button" data-m="middle" aria-label="Middle click" aria-pressed="false"><span>Middle</span></button>
+      <button class="mzone mz-move mbtn" type="button" data-m="move" aria-label="Cursor move" aria-pressed="false"><span>Cursor Move</span></button>
+    </div>
+    <div class="iw-mouse-legend">
+      <span><i class="lg lg-left"></i>Left</span>
+      <span><i class="lg lg-right"></i>Right</span>
+      <span><i class="lg lg-wheel"></i>Scroll wheel</span>
+      <span><i class="lg lg-mid"></i>Middle click</span>
+      <span><i class="lg lg-move"></i>Cursor move</span>
+    </div>
+    <div class="iw-mouse-foot">
+      <button class="btn xs" id="iw-mouse-all" type="button"><svg class="ic"><use href="#i-mouse"/></svg>All Mouse</button>
+      <button class="btn xs" id="iw-mouse-release" type="button"><svg class="ic"><use href="#i-stop"/></svg>Release all inputs</button>
+    </div>
+  </div>
+</section>
+
+<section class="explorer-window iw-window iw-remap-window" id="iw-remap-win" role="dialog" aria-label="Remap keys and mouse" hidden>
+  <div class="explorer-titlebar iw-titlebar">
+    <svg class="ic"><use href="#i-edit"/></svg><span class="explorer-title">Remap Keys</span><span class="explorer-title-path">keyboard + mouse remaps</span>
+    <div class="explorer-window-controls">
+      <button class="btn xs iw-close" type="button" title="Close">&#10005;</button>
+      <button class="btn xs iw-max" type="button" title="Maximize / restore">&#9633;</button>
+    </div>
+  </div>
+  <div class="iw-body">
+    <div class="sec-title"><svg class="ic"><use href="#i-edit"/></svg>Remap Keys</div>
+    <div class="row" style="margin-bottom:8px">
+      <input type="text" id="rkfrom" placeholder="from (e.g. A)" style="flex:1;min-width:90px">
+      <span class="mut">&rarr;</span>
+      <input type="text" id="rkto" placeholder="to (e.g. B)" style="flex:1;min-width:90px">
+    </div>
+    <div class="row"><button class="btn acc xs" id="rkadd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add key remap</button><button class="btn danger xs" id="rkclear" type="button"><svg class="ic"><use href="#i-trash"/></svg>Clear all remaps</button></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="sec-title" style="font-size:12px"><svg class="ic"><use href="#i-mouse"/></svg>Remap Mouse</div>
+    <div class="row" style="margin-bottom:8px">
+      <input type="text" id="rmfrom" placeholder="from (left)" style="flex:1;min-width:90px">
+      <span class="mut">&rarr;</span>
+      <input type="text" id="rmto" placeholder="to (right)" style="flex:1;min-width:90px">
+    </div>
+    <button class="btn acc xs" id="rmadd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add mouse remap</button>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div id="remaplist" class="sub">No remaps yet.</div>
+  </div>
+</section>
+
+<!-- ================= JANITOR (floating window) ================= -->
+<section class="explorer-window monitor-window" id="tab-proc" role="dialog" aria-label="Janitor" hidden>
+  <div class="explorer-titlebar" id="mt-titlebar">
+    <svg class="ic"><use href="#i-gauge"/></svg><span class="explorer-title">Janitor</span>
+    <span class="explorer-title-path" id="mt-title-sub">Processes</span>
+    <div class="explorer-window-controls">
+      <button class="btn xs" id="mt-minimize" type="button" title="Minimize">—</button>
+      <button class="btn xs" id="mt-max" type="button" title="Maximize / restore">▢</button>
+      <button class="btn xs" id="mt-close" type="button" title="Close">×</button>
+    </div>
+  </div>
+  <div class="mt-toolbar">
+    <div class="mt-nav" role="tablist" aria-label="Janitor sections">
+      <button class="mt-navbtn on" type="button" data-mtv="processes">Processes</button>
+      <button class="mt-navbtn" type="button" data-mtv="performance">Performance</button>
+      <button class="mt-navbtn" type="button" data-mtv="sensors">Temperatures</button>
+      <button class="mt-navbtn" type="button" data-mtv="details">Details</button>
+      <button class="mt-navbtn" type="button" data-mtv="startup">Startup apps</button>
+      <button class="mt-navbtn" type="button" data-mtv="users">Users</button>
+      <button class="mt-navbtn" type="button" data-mtv="services">Services</button>
+    </div>
+    <div class="mt-tools">
+      <span class="b ok" id="perf-live">LIVE</span><span class="sub mono" id="perf-updated"></span>
+      <button class="btn xs" id="freeze-perf" type="button"><svg class="ic"><use href="#i-eye"/></svg><span>Freeze Janitor</span></button>
+      <button class="btn xs" id="mt-runnew" type="button" title="Run a new program or command"><svg class="ic"><use href="#i-play"/></svg>Run new task</button>
+    </div>
+  </div>
+  <div class="mt-summary" id="mt-summary">
+    <div class="mt-sum"><span class="k">CPU <span class="temp" id="mt-sum-cpu-temp"></span></span><b class="v" id="mt-sum-cpu">--</b><span class="sub" id="mt-sum-cpu-sub">--</span><span class="bar"><i id="mt-sum-cpu-bar"></i></span></div>
+    <div class="mt-sum gpu"><span class="k">GPU <span class="temp" id="mt-sum-gpu-temp"></span></span><b class="v" id="mt-sum-gpu">--</b><span class="sub" id="mt-sum-gpu-sub">--</span><span class="bar"><i id="mt-sum-gpu-bar"></i></span></div>
+    <div class="mt-sum ram"><span class="k">Memory</span><b class="v" id="mt-sum-ram">--</b><span class="sub" id="mt-sum-ram-sub">--</span><span class="bar"><i id="mt-sum-ram-bar"></i></span></div>
+    <div class="mt-sum disk"><span class="k">Disk <span class="temp" id="mt-sum-disk-temp"></span></span><b class="v" id="mt-sum-disk">--</b><span class="sub" id="mt-sum-disk-sub">--</span><span class="bar"><i id="mt-sum-disk-bar"></i></span></div>
+    <div class="mt-sum"><span class="k">Network</span><b class="v" id="mt-sum-net">--</b><span class="sub" id="mt-sum-net-sub">--</span><span class="bar"><i id="mt-sum-net-bar"></i></span></div>
+    <div class="mt-sum fps"><span class="k">FPS</span><b class="v" id="mt-sum-fps">--</b><span class="sub" id="mt-sum-fps-sub">--</span><span class="bar"><i id="mt-sum-fps-bar"></i></span></div>
+  </div>
+  <div class="mt-pages">
+    <!-- Processes -->
+    <div class="mt-page on" data-mtp="processes">
+      <div class="mt-sources">
+        <span class="b" id="src-rtss">RTSS: --</span><span class="b" id="src-ab">AB: --</span><span class="b" id="src-nv">GPU: --</span>
+        <button class="btn xs" id="launch-rtss" type="button">Launch RTSS</button>
+        <button class="btn xs" id="launch-ab" type="button">Launch Afterburner</button>
+        <button class="btn xs" id="osdbtn" type="button">PC Screen OSD</button>
+        <span class="rline" style="flex:1;height:1px;background:var(--line)"></span>
+        <span class="b ok" id="proc-live">LIVE</span><span class="sub mono" id="proc-updated"></span>
+        <button class="btn xs" id="freeze-proc" type="button"><svg class="ic"><use href="#i-eye"/></svg><span>Freeze list</span></button>
       </div>
-      <div class="perfgrid" style="margin-bottom:16px">
-        <div class="pcard"><div class="ph"><b>FPS</b><span class="big" id="m-fps">--</span></div><canvas id="c-fps"></canvas><div class="pmeta" id="m-fps-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-ft"></span><span class="sub mono" id="m-fps-api"></span></div></div>
-        <div class="pcard"><div class="ph"><b>GPU</b><span class="big" id="m-gpu-util">--</span></div><canvas id="c-gpu"></canvas><div class="pmeta" id="m-gpu-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-gpu-name"></span><span class="sub mono" id="m-gpu-temp"></span></div></div>
-        <div class="pcard"><div class="ph"><b>CPU</b><span class="big" id="m-cpu-util">--</span></div><canvas id="c-cpu"></canvas><div class="pmeta" id="m-cpu-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-cpu-name"></span><span class="sub mono" id="m-cpu-temp"></span></div></div>
-        <div class="pcard"><div class="ph"><b>RAM</b><span class="big" id="m-ram-util">--</span></div><canvas id="c-ram"></canvas><div class="pmeta" id="m-ram-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-ram-used"></span><span class="sub mono" id="m-ram-total"></span></div></div>
+      <div class="mt-procbar">
+        <input type="search" id="psearch" placeholder="Search processes, titles, PIDs, paths&hellip;" aria-label="Search processes">
+        <label class="sub row" style="gap:6px;cursor:pointer"><input type="checkbox" id="pgui">GUI only</label>
+        <select id="psort" title="Quick sort" aria-label="Quick sort">
+          <option value="mem:desc">Memory high → low</option><option value="cpu:desc">CPU high → low</option>
+          <option value="disk:desc">Disk high → low</option><option value="name:asc">Name A → Z</option>
+          <option value="pid:asc">PID ascending</option>
+        </select>
+        <button class="btn xs" id="prefresh" type="button"><svg class="ic"><use href="#i-gauge"/></svg>Refresh</button>
+        <button class="btn xs" id="p-end" type="button" title="End selected task"><svg class="ic"><use href="#i-stop"/></svg>End task</button>
+        <button class="btn xs" id="p-tree" type="button" title="End selected process tree"><svg class="ic"><use href="#i-trash"/></svg>End tree</button>
+        <button class="btn xs" id="p-props" type="button" title="Open properties"><svg class="ic"><use href="#i-info"/></svg>Properties</button>
+        <span class="sub mono" id="p-selcount"></span>
       </div>
-      <div class="card">
-        <div class="sec-title"><svg class="ic"><use href="#i-app"/></svg>Processes</div>
-        <div class="fbar" style="margin-bottom:12px">
-          <input type="search" id="psearch" placeholder="Search processes&hellip;" style="flex:1;min-width:180px">
-          <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="pgui">GUI only</label>
-          <button class="btn xs" id="prefresh"><svg class="ic"><use href="#i-gauge"/></svg>Refresh</button>
-          <span class="b ok" id="proc-live">LIVE</span><span class="sub mono" id="proc-updated"></span>
-          <button class="btn xs" id="freeze-proc"><svg class="ic"><use href="#i-eye"/></svg><span>Freeze list</span></button>
+      <div class="tblwrap"><table class="tbl" id="proc-tbl"><thead><tr>
+        <th data-sort="pid" class="sortable">PID</th>
+        <th data-sort="name" class="sortable">Name</th>
+        <th data-sort="cpu" class="sortable" style="width:82px">CPU</th>
+        <th data-sort="mem" class="sortable" style="width:104px">Memory</th>
+        <th data-sort="disk" class="sortable" style="width:108px">Disk</th>
+        <th data-sort="threads" class="sortable" style="width:76px">Threads</th>
+        <th data-sort="handles" class="sortable" style="width:82px">Handles</th>
+        <th data-sort="priority" class="sortable" style="width:100px">Priority</th>
+        <th data-sort="title" class="sortable">Title</th>
+        <th style="width:150px"></th>
+      </tr></thead><tbody id="proctbody"></tbody></table></div>
+      <p class="sub" style="margin:8px 2px 0;font-size:11px">Double-click a row for full properties (command line, owner, threads, IO). Right-click for suspend, priority, affinity, file location and more.</p>
+    </div>
+    <!-- Performance -->
+    <div class="mt-page" data-mtp="performance">
+      <div class="mt-perf-layout">
+        <div>
+          <div class="perfgrid" style="margin-bottom:12px">
+            <div class="pcard"><div class="ph"><b>FPS</b><span class="big" id="m-fps">--</span></div><canvas id="c-fps"></canvas><div class="pmeta" id="m-fps-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-ft"></span><span class="sub mono" id="m-fps-api"></span></div></div>
+            <div class="pcard"><div class="ph"><b>GPU</b><span class="big" id="m-gpu-util">--</span></div><canvas id="c-gpu"></canvas><div class="pmeta" id="m-gpu-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-gpu-name"></span><span class="sub mono" id="m-gpu-temp"></span></div></div>
+            <div class="pcard"><div class="ph"><b>CPU</b><span class="big" id="m-cpu-util">--</span></div><canvas id="c-cpu"></canvas><div class="pmeta" id="m-cpu-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-cpu-name"></span><span class="sub mono" id="m-cpu-temp"></span></div></div>
+            <div class="pcard"><div class="ph"><b>RAM</b><span class="big" id="m-ram-util">--</span></div><canvas id="c-ram"></canvas><div class="pmeta" id="m-ram-meta"></div><div class="row" style="justify-content:space-between"><span class="sub mono" id="m-ram-used"></span><span class="sub mono" id="m-ram-total"></span></div></div>
+          </div>
+          <div class="mt-pcard" style="margin-bottom:12px"><h4>Logical processors</h4><div id="mt-cores" class="mt-coregrid"></div></div>
+          <div class="grid g2" style="gap:12px">
+            <div class="mt-pcard"><h4>Memory</h4><div id="mt-mem-details" class="mt-kv"></div></div>
+            <div class="mt-pcard"><h4>System</h4><div id="mt-sys-details" class="mt-kv"></div></div>
+          </div>
         </div>
-        <div class="tblwrap"><table class="tbl" id="proc-tbl"><thead><tr><th data-sort="pid" class="sortable">PID</th><th data-sort="name" class="sortable">Name</th><th data-sort="cpu" class="sortable" style="width:90px">CPU</th><th data-sort="mem" class="sortable" style="width:110px">Memory</th><th data-sort="disk" class="sortable" style="width:120px">Disk</th><th data-sort="threads" class="sortable" style="width:90px">Threads</th><th data-sort="title" class="sortable">Title</th><th></th></tr></thead><tbody id="proctbody"></tbody></table></div>
+        <div>
+          <div class="mt-pcard" style="margin-bottom:12px"><h4>CPU</h4><div id="mt-cpu-details" class="mt-kv"></div></div>
+          <div class="mt-pcard" style="margin-bottom:12px"><h4>GPU</h4><div id="mt-gpu-details" class="mt-kv"></div></div>
+          <div class="mt-pcard" style="margin-bottom:12px"><h4>Storage &amp; temperatures</h4><div id="mt-storage-list"></div></div>
+          <div class="mt-pcard" style="margin-bottom:12px"><h4>Drives</h4><div id="mt-drives"></div></div>
+          <div class="mt-pcard"><h4>Network adapters</h4><div id="mt-net-adapters"></div></div>
+        </div>
       </div>
     </div>
-  </details>
+    <!-- Temperatures / sensors -->
+    <div class="mt-page" data-mtp="sensors">
+      <div class="mt-procbar">
+        <input type="search" id="sensor-q" placeholder="Filter sensors by name, group or source&hellip;">
+        <select id="sensor-kind"><option value="">All sensor types</option><option value="temperature">Temperatures only</option><option value="fan">Fans</option><option value="power">Power</option><option value="clock">Clocks</option><option value="load">Load</option><option value="voltage">Voltage</option><option value="fps">FPS</option></select>
+        <span id="sensor-count" class="sub mono"></span>
+      </div>
+      <div id="mt-sensor-cards" class="mt-sensor-cards"></div>
+      <div class="tblwrap"><table class="tbl" id="sensor-tbl"><thead><tr><th>Group</th><th>Sensor</th><th>Type</th><th style="width:110px">Value</th><th style="width:70px">Unit</th><th>Source</th></tr></thead><tbody id="sensor-tbody"></tbody></table></div>
+      <p class="sub" style="margin:8px 2px 0;font-size:11px">Temperatures are collected from the elevated LibreHardwareMonitor sensor bridge (CPU package and per-core DTS, SuperIO motherboard sensors, DIMM memory, GPU, NVMe/HDD SMART), NVIDIA (nvidia-smi), MSI Afterburner shared memory, ACPI thermal zones, LibreHardwareMonitor / OpenHardwareMonitor WMI and firmware battery sensors when available. The bridge refreshes every 2 seconds; if a sensor disappears, check the PlaygroundSensorBridge scheduled task and logs\sensor-bridge.log.</p>
+    </div>
+    <!-- Details -->
+    <div class="mt-page" data-mtp="details">
+      <div class="mt-procbar">
+        <input type="search" id="dsearch" placeholder="Search details&hellip;">
+        <select id="dfilter"><option value="">All processes</option><option value="gui">GUI apps</option><option value="protected">Protected</option></select>
+        <button class="btn xs" id="drefresh" type="button">Refresh</button>
+        <span id="d-updated" class="sub mono"></span>
+      </div>
+      <div class="tblwrap"><table class="tbl" id="dt-tbl"><thead><tr>
+        <th data-dsort="pid" class="sortable">PID</th><th data-dsort="name" class="sortable">Name</th><th data-dsort="status" class="sortable" style="width:82px">Status</th>
+        <th data-dsort="session" class="sortable" style="width:64px">Session</th><th data-dsort="cpu" class="sortable" style="width:76px">CPU</th>
+        <th data-dsort="mem" class="sortable" style="width:100px">Memory</th><th data-dsort="commit" class="sortable" style="width:100px">Commit</th>
+        <th data-dsort="paged" class="sortable" style="width:96px">Paged</th><th data-dsort="priority" class="sortable" style="width:98px">Priority</th>
+        <th data-dsort="handles" class="sortable" style="width:78px">Handles</th><th data-dsort="threads" class="sortable" style="width:72px">Threads</th>
+        <th data-dsort="path" class="sortable">Path</th>
+      </tr></thead><tbody id="dt-tbody"></tbody></table></div>
+    </div>
+    <!-- Startup -->
+    <div class="mt-page" data-mtp="startup">
+      <div class="mt-procbar">
+        <input type="search" id="st-search" placeholder="Search startup apps&hellip;">
+        <button class="btn xs" id="st-refresh" type="button">Refresh</button>
+        <span id="st-count" class="sub mono"></span>
+      </div>
+      <div class="tblwrap"><table class="tbl" id="startup-tbl"><thead><tr><th>Name</th><th>Command</th><th>Location</th><th style="width:130px">Source</th><th style="width:110px">Status</th></tr></thead><tbody id="st-tbody"></tbody></table></div>
+      <p class="sub" style="margin:8px 2px 0;font-size:11px">Registry Run / RunOnce entries can be disabled reversibly: the value is backed up under HKCU\Software\PrankShowPortal\StartupBackup and restored by enabling it again. Startup-folder shortcuts are shown read-only here.</p>
+    </div>
+    <!-- Users -->
+    <div class="mt-page" data-mtp="users">
+      <div class="mt-procbar"><button class="btn xs" id="usr-refresh" type="button">Refresh</button><span id="usr-updated" class="sub mono"></span></div>
+      <div id="mt-users"></div>
+    </div>
+    <!-- Services -->
+    <div class="mt-page" data-mtp="services">
+      <div class="mt-procbar">
+        <input type="search" id="sv-search" placeholder="Search services&hellip;">
+        <select id="sv-filter"><option value="">All services</option><option value="Running">Running</option><option value="Stopped">Stopped</option><option value="Paused">Paused</option></select>
+        <button class="btn xs" id="sv-refresh" type="button">Refresh</button>
+        <span id="sv-count" class="sub mono"></span>
+      </div>
+      <div class="tblwrap"><table class="tbl" id="services-tbl"><thead><tr><th>Name</th><th>Display name</th><th style="width:96px">Status</th><th style="width:110px">Startup type</th><th style="width:72px">PID</th><th>Account</th><th style="width:170px"></th></tr></thead><tbody id="sv-tbody"></tbody></table></div>
+    </div>
+  </div>
+  <div class="mt-statusbar">
+    <span id="mt-status-left">Ready</span>
+    <span class="right" id="mt-status-right"></span>
+  </div>
 </section>
+<div class="explorer-context" id="proc-context" role="menu" hidden></div>
 
 <!-- ================= FILES ================= -->
 <section class="explorer-window" id="tab-files" role="dialog" aria-label="File Explorer" hidden>
@@ -1150,64 +1546,8 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   <select id="fsroot" hidden aria-hidden="true"></select>
 </section>
 <div class="explorer-context" id="fs-context" role="menu" hidden></div>
-<!-- ================= TOOLS ================= -->
-<section class="panel" id="tab-tools">
-  <details class="card rail-card tools-detail" open>
-    <summary><svg class="ic"><use href="#i-wrench"/></svg>Advanced Tools<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
-    <div class="rail-body">
-      <div class="tools-section consent-banner" style="padding:8px 14px;margin:8px 0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(251,191,36,.06);color:var(--warn);font-size:11.5px;line-height:1.4">
-        <span>⚠</span> <strong>Consent required</strong> — Keystroke capture stays off until you opt in below.
-      </div>
-      <!-- Opt-in checkboxes: must be checked before any collection starts -->
-      <div class="row" style="margin:10px 0 12px;gap:18px;flex-wrap:wrap">
-        <label class="sub row" style="cursor:pointer"><input type="checkbox" id="opt-klog">Start keylogger (keystroke capture)</label>
-      </div>
-      <div class="grid g2">
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Live keystrokes</div>
-          <p class="sub" style="margin:-6px 0 12px">Streams keypresses to <span class="mono" id="klog-sink">C:\ADMIN\logs\keystrokes-live.jsonl</span>. <span class="muted" style="color:var(--dim)">Opens only after explicit opt‑in.</span></p>
-          <div class="row">
-            <button class="btn acc" id="kl-start"><svg class="ic"><use href="#i-play"/></svg>Start keylogger</button>
-            <button class="btn danger" id="kl-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop keylogger</button>
-            <span class="b bad" id="kl-state" style="margin-left:auto">stopped</span>
-          </div>
-          <div class="row" style="margin-top:8px">
-            <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="kautoscroll" checked>Autoscroll</label>
-            <button class="btn xs" id="kl-clear"><svg class="ic"><use href="#i-trash"/></svg>Clear stream</button>
-            <span class="sub" id="kl-count"></span>
-          </div>
-          <div class="klog" id="klog"><span class="sub">No keystrokes yet.</span></div>
-        </div>
-      </div>
-    </div>
-  </details>
-</section>
+<div class="explorer-context" id="media-context" role="menu" hidden></div>
 
-<!-- ================= REMOTE CONTROL ================= -->
-<section class="panel" id="tab-remote">
-  <div class="subnav" role="tablist" aria-label="Control sections">
-    <button class="btn xs" type="button" data-subtab="kb" onclick="showTab('kb')">Keyboard &amp; Mouse</button>
-    <button class="btn xs on" type="button" data-subtab="remote" onclick="showTab('remote')">Remote Control</button>
-  </div>
-  <div class="card" style="padding:14px 16px">
-    <div class="sec-title" style="margin:0"><svg class="ic"><use href="#i-key"/></svg>Remote Input &mdash; Session 1 (Actual Screen)</div>
-    <p class="sub" style="margin:8px 0 0">Live screen, mode switch (Actual Screen / Virtual Desktop), presets, relay controls, Snapshot, Fullscreen and Release Keys are pinned in the <b>Live Screen</b> viewer at the top of the page and stay visible on every category. The controls below send text and hotkeys to Session 1 and are only active while the viewer is in Actual Screen mode.</p>
-    <div id="rc-act-bar" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
-      <input id="act-type-in" type="text" placeholder="Type text to Session 1..." style="padding:5px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:12px;width:210px">
-      <button class="btn xs" id="act-type-btn" type="button">Send Text</button>
-      <button class="btn xs" data-hk="27">Esc</button>
-      <button class="btn xs" data-hk="91,68">Win+D</button>
-      <button class="btn xs" data-hk="18,9">Alt+Tab</button>
-      <button class="btn xs" data-hk="18,115">Alt+F4</button>
-      <button class="btn xs" data-hk="91,82">Win+R</button>
-      <button class="btn xs" data-hk="17,67">Ctrl+C</button>
-      <button class="btn xs" data-hk="17,86">Ctrl+V</button>
-    </div>
-    <p class="sub" id="rc-rdp-desc" style="margin:10px 0 0;display:none">RDPWrap keeps session 1 (the game) alive while the operator connects through Guacamole RDP into a second logon session on the same account. The relay on <code class="mono" id="rc-url"></code> serves the canvas, maps normalized pointer coordinates, sends keyboard by <code class="mono">event.code</code>, and releases all input on disconnect. Relay mode controls are in the pinned viewer toolbar above.</p>
-  </div>
-</section>
-</section>
-</main>
 
 <!-- modal + toasts -->
 <div class="modal" id="modal">
@@ -1386,19 +1726,26 @@ refreshAuthMode();
 var tabbtns = document.querySelectorAll('.tabbtn');
 var TAB_GROUP = { kb:'control', remote:'control', proc:'monitor', media:'mediafiles', files:'mediafiles', tools:'admin' };
 function showTab(name){
-  if (name === 'files'){ openExplorer(); return; }
+  var scrollRemote = name === 'remote';
+  if (name === 'remote') name = 'kb';
+  if (name === 'files'){ hideInputWizard(); openExplorer(); return; }
+  if (name === 'proc' || name === 'monitor'){
+    hideInputWizard();
+    for (var mb=0;mb<tabbtns.length;mb++) tabbtns[mb].classList.toggle('on', tabbtns[mb].getAttribute('data-group')==='monitor');
+    try{ localStorage.setItem('ps-tab','proc'); }catch(e){}
+    openMonitor(); return;
+  }
   if (name === 'control') name = 'kb';
-  else if (name === 'monitor') name = 'proc';
   else if (name === 'mediafiles') name = 'media';
   else if (name === 'admin') name = 'tools';
   var grp = TAB_GROUP[name] || 'control';
   for (var i=0;i<tabbtns.length;i++) tabbtns[i].classList.toggle('on', tabbtns[i].getAttribute('data-group')===grp);
-  var panels = ['kb','media','proc','tools','remote'];
+  var panels = ['kb','media','proc','tools'];
   for (var j=0;j<panels.length;j++){ var p=$id('tab-'+panels[j]); if(p) p.classList.toggle('on', panels[j]===name); }
   try{ localStorage.setItem('ps-tab', name); }catch(e){}
+  if (name !== 'kb') hideInputWizard();
   if (name === 'proc'){ if (typeof redrawCharts === 'function') redrawCharts(); if (typeof onProcShown === 'function') onProcShown(); }
-  var subs = document.querySelectorAll('.subnav [data-subtab]');
-  for (var s=0;s<subs.length;s++) subs[s].classList.toggle('on', subs[s].getAttribute('data-subtab')===name);
+  if (scrollRemote){ var rc=$id('remote-card'); if (rc && rc.scrollIntoView) rc.scrollIntoView({behavior:'smooth', block:'nearest'}); }
 }
 (function(){
   var vd = $id('viewer-dock');
@@ -1429,10 +1776,10 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
   var backdrop=$id('cmdk-backdrop'), input=$id('cmdk-input'), results=$id('cmdk-results');
   if(!backdrop||!input||!results) return;
   var commands=[
-    {name:'Control',detail:'Keyboard, mouse and remote input',group:'Navigation',tab:'kb',terms:'keyboard mouse input remap'},
-    {name:'Monitor',detail:'Hardware metrics and processes',group:'Navigation',tab:'proc',terms:'system cpu gpu ram process'},
-    {name:'Media & Files',detail:'Media library and file explorer',group:'Navigation',tab:'media',terms:'video audio upload files explorer'},
-    {name:'Admin',detail:'Advanced tools and maintenance',group:'Navigation',tab:'tools',terms:'powershell launcher settings'},
+    {name:'Input Wizard',detail:'Keyboard, mouse, remap and remote input',group:'Navigation',tab:'kb',terms:'keyboard mouse input remap control'},
+    {name:'Janitor',detail:'Hardware metrics, sensors and processes',group:'Navigation',tab:'proc',terms:'system cpu gpu ram process janitor monitor sensors'},
+    {name:'Screen Wizard',detail:'Upload, preview and play media files',group:'Navigation',tab:'media',terms:'video audio upload media files explorer'},
+    {name:'Admin',detail:'Advanced tools and maintenance',group:'Navigation',tab:'tools',terms:'powershell keylogger tools settings'},
     {name:'File Explorer',detail:'Open the separate Explorer window',group:'Navigation',tab:'files',terms:'browse folders file manager'},
     {name:'Remote Input',detail:'Open remote keyboard and hotkeys',group:'Navigation',tab:'remote',terms:'send text hotkey'},
     {name:'Start Relay',detail:'Launch the remote desktop relay',group:'Remote screen',selector:'#rc-start',terms:'connect start server rdp'},
@@ -1465,12 +1812,13 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
     {name:'Task View',detail:'Open Windows Task View',group:'Desktop',selector:'#act-taskbar',terms:'switch applications'},
     {name:'Lock Screen',detail:'Lock the Windows session',group:'Desktop',selector:'#act-lock',terms:'secure lock'},
     {name:'Stop Playback',detail:'Stop the active media',group:'Media',selector:'#stopmedia',terms:'stop video audio'},
+    {name:'Stop Screen Wizard',detail:'Stop playback, previews and active uploads',group:'Media',tab:'media',selector:'#sw-stop',terms:'stop halt cancel uploads video audio wizard'},
     {name:'Volume Up',detail:'Raise system volume one step',group:'Audio',selector:'#volup',terms:'sound louder'},
     {name:'Volume Down',detail:'Lower system volume one step',group:'Audio',selector:'#voldown',terms:'sound quieter'},
     {name:'Mute / Unmute',detail:'Toggle system audio mute',group:'Audio',selector:'#mute',terms:'sound volume'},
-    {name:'Release All Inputs',detail:'Release held keys and mouse buttons',group:'Controls',selector:'#release-top',terms:'unstick keys mouse release'},
-    {name:'Refresh Processes',detail:'Refresh the process list',group:'Monitor',selector:'#prefresh',terms:'process list update'},
-    {name:'Toggle Monitor Power',detail:'Turn the physical monitor on or off based on its current state',group:'Power',selector:'#screen-toggle',terms:'display monitor wake screen on off'},
+    {name:'Panic: Restore Input & Display',detail:'Stop media and capture, clear input holds and remaps, restore screen and taskbar',group:'Controls',selector:'#panic-button',terms:'panic emergency stop release all'},
+    {name:'Refresh Processes',detail:'Refresh the process list',group:'Janitor',selector:'#prefresh',terms:'process list update'},
+    {name:'Toggle Monitor Power',detail:'Turn the physical monitor on or off based on its current state',group:'Power',tab:'media',selector:'#screen-toggle',terms:'display monitor wake screen on off'},
     {name:'Sign Out',detail:'Log off the current Windows session',group:'Power · confirmation required',selector:'#act-logout',terms:'logoff logout'},
     {name:'Sleep',detail:'Suspend the computer',group:'Power · confirmation required',selector:'#act-sleep',terms:'suspend'},
     {name:'Restart',detail:'Restart the computer',group:'Power · confirmation required',selector:'#act-restart',terms:'reboot'},
@@ -1484,7 +1832,7 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
     close();
     recent=[c.name].concat(recent.filter(function(n){return n!==c.name;})).slice(0,6);
     try{localStorage.setItem('ps-quick-recent',JSON.stringify(recent));}catch(e){}
-    if(c.tab){showTab(c.tab);return;}
+    if(c.tab){showTab(c.tab);if(!c.selector)return;}
     if(c.action){if(c.action==='viewerCompact'&&window.toggleViewerCompact)window.toggleViewerCompact();return;}
     var el=document.querySelector(c.selector);
     if(!el){toast(c.name+' is not available in the current view','bad');return;}
@@ -1652,6 +2000,9 @@ function paint(){
   $id('tile-allkb').setAttribute('aria-pressed', ak ? 'true' : 'false');
   $id('tile-allms').classList.toggle('on', am);
   $id('tile-allms').setAttribute('aria-pressed', am ? 'true' : 'false');
+  var ikb=$id('iw-kb-all'), ims=$id('iw-mouse-all');
+  if(ikb){ ikb.classList.toggle('on', ak); ikb.setAttribute('aria-pressed', ak ? 'true' : 'false'); }
+  if(ims){ ims.classList.toggle('on', am); ims.setAttribute('aria-pressed', am ? 'true' : 'false'); }
 }
 var portalReachable = null;
 function refresh(){
@@ -1708,19 +2059,66 @@ function buildKb(){
   var ek = $id('extrakg'); ek.innerHTML='';
   for (var e=0;e<EXTRA_KEYS.length;e++) ek.appendChild(keyBtn(EXTRA_KEYS[e][0], EXTRA_KEYS[e][1], 'w-25'));
   var qk = $id('quickkb'); if (qk){ qk.innerHTML=''; for (var q=0;q<QUICK_KEYS.length;q++) qk.appendChild(keyBtn(QUICK_KEYS[q][0], QUICK_KEYS[q][1])); }
-  var mg = $id('mousegrid'); mg.innerHTML='';
-  for (var m=0;m<MOUSE.length;m++){
-    (function(pair){
-      var b=document.createElement('button'); b.type='button'; b.className='mbtn'; b.setAttribute('data-m',pair[0]);
-      b.setAttribute('aria-pressed','false');
-      b.innerHTML = ic('mouse') + '<span>'+esc(pair[1])+'</span>';
-      b.onclick=function(){ fetch('/api/mouse?k='+encodeURIComponent(pair[0])).then(function(){ refresh(); }); };
-      mg.appendChild(b);
-    })(MOUSE[m]);
+  var mg = $id('mousegrid');
+  if (mg){
+    var mbs = mg.querySelectorAll('.mbtn');
+    for (var m=0;m<mbs.length;m++){
+      (function(b){
+        b.onclick=function(){ fetch('/api/mouse?k='+encodeURIComponent(b.getAttribute('data-m'))).then(function(){ refresh(); }); };
+      })(mbs[m]);
+    }
   }
 }
+/* Input Wizard floating windows */
+var iwZ = 170;
+function iwBring(win){ if(!win) return; iwZ = Math.min(iwZ + 1, 260); win.style.zIndex = iwZ; }
+function iwOpenWin(id){
+  var win = $id(id); if (!win) return;
+  win.hidden = false; win.setAttribute('aria-hidden','false'); iwBring(win);
+}
+function hideInputWizard(){
+  var ids = ['iw-kb-win','iw-mouse-win','iw-remap-win'];
+  for (var i=0;i<ids.length;i++){ var w = $id(ids[i]); if(w){ w.hidden = true; w.setAttribute('aria-hidden','true'); } }
+}
+(function(){
+  var wins = document.querySelectorAll('.iw-window');
+  for (var i=0;i<wins.length;i++) (function(win){
+    var bar = win.querySelector('.iw-titlebar'); if(!bar) return;
+    var drag = null;
+    win.addEventListener('pointerdown', function(){ iwBring(win); }, true);
+    bar.addEventListener('pointerdown', function(e){
+      if (e.target.closest('button')) return;
+      iwBring(win);
+      if (win.classList.contains('maxed')) return;
+      var r = win.getBoundingClientRect();
+      drag = { x: e.clientX - r.left, y: e.clientY - r.top };
+      win.style.left = r.left + 'px'; win.style.top = r.top + 'px'; win.style.transform = 'none';
+      try { bar.setPointerCapture(e.pointerId); } catch(err){}
+    });
+    bar.addEventListener('pointermove', function(e){
+      if (!drag) return;
+      var w = win.offsetWidth;
+      var x = Math.max(80 - w, Math.min(innerWidth - 80, e.clientX - drag.x));
+      var y = Math.max(0, Math.min(innerHeight - 44, e.clientY - drag.y));
+      win.style.left = x + 'px'; win.style.top = y + 'px';
+    });
+    bar.addEventListener('pointerup', function(){ drag = null; });
+    bar.addEventListener('pointercancel', function(){ drag = null; });
+    bar.addEventListener('dblclick', function(e){ if(!e.target.closest('button')) win.classList.toggle('maxed'); });
+    var cb = win.querySelector('.iw-close'); if (cb) cb.onclick = function(){ win.hidden = true; win.setAttribute('aria-hidden','true'); };
+    var mx = win.querySelector('.iw-max'); if (mx) mx.onclick = function(){ win.classList.toggle('maxed'); };
+  })(wins[i]);
+  var openers = { 'iw-open-kb':'iw-kb-win', 'iw-open-mouse':'iw-mouse-win', 'iw-open-remap':'iw-remap-win' };
+  for (var k in openers) if (Object.prototype.hasOwnProperty.call(openers,k)) {
+    (function(id, target){ var b = $id(id); if(b) b.onclick = function(){ iwOpenWin(target); }; })(k, openers[k]);
+  }
+})();
+$id('iw-kb-all').onclick = function(){ fetch('/api/input?k=keyboard').then(function(){ refresh(); }); };
+$id('iw-mouse-all').onclick = function(){ fetch('/api/input?k=mouse').then(function(){ refresh(); }); };
+$id('iw-kb-release').onclick = function(){ releaseAll(); };
+$id('iw-mouse-release').onclick = function(){ releaseAll(); };
+$id('iw-release-all').onclick = function(){ releaseAll(); };
 $id('open-kb-detail').onclick = function(){
-  var d = $id('kb-detail'); if (d) d.open = true;
   showTab('kb');
   var t = $id('tab-kb');
   if (t && t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'start'});
@@ -1730,12 +2128,15 @@ $id('open-kb-detail').onclick = function(){
 $id('tile-allkb').onclick = function(){ fetch('/api/input?k=keyboard').then(function(){ refresh(); }); };
 $id('tile-allms').onclick = function(){ fetch('/api/input?k=mouse').then(function(){ refresh(); }); };
 
-/* release / quit */
+/* emergency restore */
 function releaseAll(){ fetch('/api/releaseall').then(function(){ toast('All inputs released','ok'); refresh(); }); }
-$id('release-top').onclick = releaseAll;
-$id('quit').onclick = function(){
-  if (!confirm('Quit the portal server?')) return;
-  fetch('/api/quit').catch(function(){}); toast('Portal quitting\u2026','bad');
+$id('panic-button').onclick=function(){
+  if(!confirm('Panic will stop media and keystroke capture, release held input, clear remaps, and restore the monitor and taskbar. Continue?'))return;
+  this.disabled=true;
+  fetch('/api/panic',{method:'POST'}).then(function(r){return r.json();}).then(function(j){
+    toast(j.ok?'Panic complete · input and display restored':(j.error||'Panic did not complete'),j.ok?'ok':'bad');
+    refresh().catch(function(){});refreshRemaps();refreshMedia();refreshSys();
+  }).catch(function(){toast('Could not reach panic cleanup','bad');}).finally(function(){ $id('panic-button').disabled=false; });
 };
 
 /* ================= audio & display ================= */
@@ -1754,7 +2155,7 @@ function updateScreenControls(){
       : 'Waiting for physical monitor power status';
   }
   if (toggleLabel) toggleLabel.textContent = screenPending ? 'Switching…' : (known ? (off ? 'Screen On' : 'Screen Off') : 'Screen Power');
-  var grp = $id('hdr-power'); if (grp) grp.setAttribute('aria-busy', screenPending ? 'true' : 'false');
+  var grp = $id('sw-power'); if (grp) grp.setAttribute('aria-busy', screenPending ? 'true' : 'false');
   var note = $id('screen-note'); if (note) note.hidden = !(known && off);
 }
 function setScreenPower(on){
@@ -1821,8 +2222,54 @@ $id('act-sleep').onclick    = function(){ sysAct('sleep','Suspend the machine?')
 $id('act-restart').onclick  = function(){ sysAct('restart','Restart the machine?'); };
 $id('act-shutdown').onclick = function(){ sysAct('shutdown','Shut down the machine?'); };
 
-/* ================= media ================= */
+/* ================= screen wizard (media) ================= */
 var media = { playing:false, kind:'', loop:false, files:[] };
+function mediaDir(){ try{ var m=media.dir; if(m) return m; }catch(e){} return 'C:\\ADMIN\\uploads'; }
+function mediaPath(name){ return mediaDir()+'\\'+name; }
+function mediaPlay(name){
+  return fetch('/api/play?name='+encodeURIComponent(name)+'&loop='+($id('loop').checked?'1':'0'),{credentials:'same-origin',headers:csrfHeaders()})
+    .then(function(r){ if(r.status===401) pgClearAuth(); return r.json(); })
+    .then(function(m){ media=m; renderMedia(); toast('Playing '+name,'ok'); })
+    .catch(function(){ toast('Play failed: '+name,'bad'); });
+}
+function mediaDelete(name){
+  if(!confirm('Delete '+name+' ?')) return;
+  fetch('/api/delete?name='+encodeURIComponent(name),{credentials:'same-origin',headers:csrfHeaders()})
+    .then(function(r){ if(r.status===401) pgClearAuth(); return r.json(); })
+    .then(function(m){ media=m; renderMedia(); toast('Deleted '+name); })
+    .catch(function(){ toast('Delete failed: '+name,'bad'); });
+}
+function hideMediaContext(){ var m=$id('media-context'); if(!m) return; m.hidden=true; m.style.left=''; m.style.top=''; }
+function showMediaContext(x,y,f){
+  var menu=$id('media-context'); if(!menu) return; menu.innerHTML='';
+  var add=function(label,fn,danger){
+    var b=document.createElement('button'); b.type='button';
+    b.innerHTML='<span>'+esc(label)+'</span>';
+    if(danger) b.className='danger';
+    b.onclick=function(){ hideMediaContext(); fn(); };
+    menu.appendChild(b);
+  };
+  var sep=function(){ var d=document.createElement('div'); d.className='ctx-sep'; menu.appendChild(d); };
+  add('Play in player',function(){ mediaPlay(f.name); });
+  add('Preview',function(){ fsPreview(mediaPath(f.name)); });
+  add('Download',function(){ fsDownload(mediaPath(f.name)); });
+  sep();
+  add('Copy file name',function(){
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(f.name).then(function(){toast('File name copied','ok');},function(){prompt('File name',f.name);});
+    else prompt('File name',f.name);
+  });
+  add('Copy full path',function(){ var p=mediaPath(f.name); if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(p).then(function(){toast('Path copied','ok');},function(){prompt('Path',p);}); else prompt('Path',p); });
+  sep();
+  add('Delete',function(){ mediaDelete(f.name); },'danger');
+  menu.hidden=false;
+  var r=menu.getBoundingClientRect();
+  menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';
+  menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
+}
+function mediaThumbSrc(f){
+  if(f.kind==='image' || f.kind==='video') return '/api/media/thumb?name='+encodeURIComponent(f.name);
+  return '';
+}
 function renderMedia(){
   var pb = $id('playbar'), vp = $id('vd-play');
   if (media.playing){
@@ -1834,37 +2281,77 @@ function renderMedia(){
     pb.textContent = 'Nothing playing.';
     if (vp){ vp.textContent = 'nothing'; vp.title = 'No media currently playing'; }
   }
-  var list = $id('medialist'); list.innerHTML='';
-  if (!media.files || !media.files.length){ list.innerHTML='<p class="sub">Media folder is empty &mdash; drop files above to upload.</p>'; return; }
+  var cnt=$id('media-count');
+  if(cnt) cnt.textContent = (media.files&&media.files.length) ? (media.files.length+' file'+(media.files.length===1?'':'s')) : '';
+  var list = $id('medialist'); if(!list) return;
+  list.innerHTML='';
+  if (!media.files || !media.files.length){
+    list.className='';
+    list.innerHTML='<p class="sub">Screen Wizard is empty &mdash; drop files above to upload.</p>';
+    return;
+  }
+  list.className='media-grid';
   for (var i=0;i<media.files.length;i++){
     (function(f){
-      var row=document.createElement('div'); row.className='frow';
       var kind = f.kind||'file';
-      var iconName = kind==='video'?'play':kind==='audio'?'vol':'image';
-      if(!['play','vol'].includes(iconName) && !document.getElementById('i-'+iconName)) iconName='file';
-      row.innerHTML = '<span class="fic">'+ic(kind==='video'?'play':kind==='audio'?'vol':kind==='image'?'monitor':'file')+'</span>'
-        +'<span class="fn"><b>'+esc(f.name)+'</b><small>'+fmtSize(f.size)+' &middot; '+esc(kind)+'</small></span>';
-      var acts=document.createElement('span'); acts.className='fa media-acts';
-      var bpv=document.createElement('button'); bpv.type='button'; bpv.className='btn xs'; bpv.innerHTML=ic('eye')+'Preview';
-      bpv.onclick=function(){ fsPreview(mediaDir()+'\\'+f.name); };
-      var bp=document.createElement('button'); bp.type='button'; bp.className='btn xs acc'; bp.innerHTML=ic('play')+'Play';
-      bp.onclick=function(){ fetch('/api/play?name='+encodeURIComponent(f.name)+'&loop='+($id('loop').checked?'1':'0')).then(function(){ toast('Playing '+f.name,'ok'); refreshMedia(); }); };
-      var bd=document.createElement('button'); bd.type='button'; bd.className='btn xs'; bd.innerHTML=ic('dl')+'DL';
-      bd.onclick=function(){ location.href='/api/fs/download?path='+encodeURIComponent(mediaDir()+'/'+f.name); };
-      var bx=document.createElement('button'); bx.type='button'; bx.className='btn xs danger'; bx.innerHTML=ic('trash');
-      bx.onclick=function(){ if(confirm('Delete '+f.name+' ?')) fetch('/api/delete?name='+encodeURIComponent(f.name)).then(function(){ toast('Deleted '+f.name); refreshMedia(); }); };
-      acts.appendChild(bpv); acts.appendChild(bp); acts.appendChild(bd); acts.appendChild(bx);
-      row.appendChild(acts); list.appendChild(row);
+      var card=document.createElement('div');
+      card.className='media-card'+(media.playing===f.name?' playing':'');
+      var thumb=document.createElement('div'); thumb.className='media-thumb'; thumb.title='Play '+f.name;
+      var fallbackIcon = kind==='audio'?'vol':kind==='image'?'monitor':'play';
+      thumb.innerHTML = '<span class="media-fallback">'+ic(fallbackIcon)+'</span>';
+      var src=mediaThumbSrc(f);
+      if(src){
+        var img=document.createElement('img'); img.loading='lazy'; img.alt=''; img.src=src;
+        img.onload=function(){ var fb=thumb.querySelector('.media-fallback'); if(fb) fb.style.display='none'; };
+        img.onerror=function(){ img.remove(); };
+        thumb.appendChild(img);
+      }
+      var badge=document.createElement('span'); badge.className='media-kind'; badge.textContent=kind; thumb.appendChild(badge);
+      var bp=document.createElement('button'); bp.type='button'; bp.className='media-play'; bp.title='Play '+f.name;
+      bp.setAttribute('aria-label','Play '+f.name); bp.innerHTML=ic('play');
+      bp.onclick=function(e){ e.stopPropagation(); mediaPlay(f.name); };
+      thumb.appendChild(bp);
+      thumb.onclick=function(){ mediaPlay(f.name); };
+      card.appendChild(thumb);
+      var meta=document.createElement('div'); meta.className='media-meta';
+      meta.innerHTML='<b title="'+esc(f.name)+'">'+esc(f.name)+'</b><small>'+fmtSize(f.size)+' &middot; '+esc(kind)+'</small>';
+      card.appendChild(meta);
+      var acts=document.createElement('div'); acts.className='media-actions';
+      var bpv=document.createElement('button'); bpv.type='button'; bpv.className='btn xs'; bpv.title='Preview'; bpv.setAttribute('aria-label','Preview '+f.name); bpv.innerHTML=ic('eye');
+      bpv.onclick=function(e){ e.stopPropagation(); fsPreview(mediaPath(f.name)); };
+      var bd=document.createElement('button'); bd.type='button'; bd.className='btn xs'; bd.title='Download'; bd.setAttribute('aria-label','Download '+f.name); bd.innerHTML=ic('dl');
+      bd.onclick=function(e){ e.stopPropagation(); fsDownload(mediaPath(f.name)); };
+      var bx=document.createElement('button'); bx.type='button'; bx.className='btn xs danger'; bx.title='Delete'; bx.setAttribute('aria-label','Delete '+f.name); bx.innerHTML=ic('trash');
+      bx.onclick=function(e){ e.stopPropagation(); mediaDelete(f.name); };
+      acts.appendChild(bpv); acts.appendChild(bd); acts.appendChild(bx);
+      card.appendChild(acts);
+      card.oncontextmenu=function(e){ e.preventDefault(); e.stopPropagation(); hideMediaContext(); showMediaContext(e.clientX,e.clientY,f); };
+      list.appendChild(card);
     })(media.files[i]);
   }
 }
 function fmtSize(n){ if(n==null) return ''; n=Number(n); if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(1)+' KB'; if(n<1073741824) return (n/1048576).toFixed(1)+' MB'; return (n/1073741824).toFixed(2)+' GB'; }
 function fmtRate(v){ v=Number(v)||0; if(v<=0) return '0.00'; if(v<10) return v.toFixed(2); if(v<100) return v.toFixed(1); return String(Math.round(v)); }
-function mediaDir(){ try{ var m=media.dir; if(m) return m; }catch(e){} return 'C:\\ADMIN\\uploads'; }
 function refreshMedia(){ return jget('/api/media').then(function(m){ media=m; renderMedia(); }).catch(function(){}); }
-$id('stopmedia').onclick = function(){ fetch('/api/stopmedia').then(function(){ toast('Playback stopped'); refreshMedia(); }); };
+function stopScreenWizard(msg){
+  for(var i=0;i<swUploads.length;i++){ try{ swUploads[i].abort(); }catch(e){} }
+  swUploads=[];
+  var ul=$id('upload-list'); if(ul) ul.innerHTML='';
+  try{ var av=document.querySelectorAll('audio,video'); for(var j=0;j<av.length;j++){ try{ av[j].pause(); }catch(e){} } }catch(e){}
+  var md=$id('modal'); if(md && md.classList.contains('on')) md.classList.remove('on');
+  hideMediaContext();
+  return fetch('/api/stopmedia',{credentials:'same-origin',headers:csrfHeaders()})
+    .then(function(r){ if(r.status===401) pgClearAuth(); return r.json(); })
+    .then(function(m){ media=m; renderMedia(); toast(msg||'Screen Wizard stopped'); })
+    .catch(function(){ toast('Stop failed','bad'); });
+}
+$id('stopmedia').onclick = function(){ stopScreenWizard('Playback stopped'); };
+$id('sw-stop').onclick = function(){ stopScreenWizard(); };
+document.addEventListener('click',function(e){ if(!e.target.closest('#media-context')) hideMediaContext(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') hideMediaContext(); });
 
 /* upload via dropzone */
+var swUploads=[];
 var dz=$id('dz'), dzf=$id('dzfile');
 dz.onclick=function(){ dzf.click(); };
 $id('pickfiles').onclick=function(e){ e.stopPropagation(); dzf.click(); };
@@ -1883,7 +2370,10 @@ function uploadDz(files){
       if(list) list.appendChild(item);
       var pctEl=item.querySelector('.up-pct'), bar=item.querySelector('.up-bar > i');
       var xhr=new XMLHttpRequest();
-      xhr.open('POST','/api/upload?name='+encodeURIComponent(file.name));
+      swUploads.push(xhr);
+      var dropUpload=function(){ var xi=swUploads.indexOf(xhr); if(xi>=0) swUploads.splice(xi,1); };
+      xhr.open('POST','/api/upload?name='+encodeURIComponent(file.name),true);
+      var uh=csrfHeaders(); for(var uk in uh) if(Object.prototype.hasOwnProperty.call(uh,uk)) xhr.setRequestHeader(uk,uh[uk]);
       xhr.upload.onprogress=function(ev){
         if(ev.lengthComputable && ev.total>0){
           var p=Math.max(0,Math.min(100,Math.round(ev.loaded/ev.total*100)));
@@ -1892,6 +2382,7 @@ function uploadDz(files){
         }
       };
       xhr.onload=function(){
+        dropUpload();
         var ok=xhr.status>=200 && xhr.status<300;
         item.classList.toggle('ok', ok); item.classList.toggle('bad', !ok);
         if(pctEl) pctEl.textContent = ok ? '100%' : ('failed ('+xhr.status+')');
@@ -1904,8 +2395,8 @@ function uploadDz(files){
         toast((ok?'Uploaded ':'Upload failed: ')+file.name, ok?'ok':'bad');
         refreshMedia();
       };
-      xhr.onerror=function(){ item.classList.add('bad'); if(pctEl) pctEl.textContent='network error'; toast('Upload failed: '+file.name,'bad'); };
-      xhr.onabort=function(){ item.classList.add('bad'); if(pctEl) pctEl.textContent='cancelled'; };
+      xhr.onerror=function(){ dropUpload(); item.classList.add('bad'); if(pctEl) pctEl.textContent='network error'; toast('Upload failed: '+file.name,'bad'); };
+      xhr.onabort=function(){ dropUpload(); item.classList.add('bad'); if(pctEl) pctEl.textContent='cancelled'; };
       xhr.send(file);
     })(files[i]);
   }
@@ -1927,7 +2418,7 @@ $id('rkadd').onclick   = function(){ applyRemap('/api/remap?type=key&from='+enco
 $id('rmadd').onclick   = function(){ applyRemap('/api/remap?type=mouse&from='+encodeURIComponent($id('rmfrom').value)+'&to='+encodeURIComponent($id('rmto').value)); };
 $id('rkclear').onclick = function(){ if(confirm('Clear all key + mouse remaps?')) applyRemap('/api/remapclear'); };
 
-/* ================= run ps / prog ================= */
+/* ================= run ps ================= */
 function setCmdBox(id, html, cls){ var b=$id(id); if(!b) return; b.className='cmd-box'+(cls?' '+cls:''); b.innerHTML=html; }
 function runPs(cmd){
   var btn=$id('runps');
@@ -1953,28 +2444,6 @@ function runPs(cmd){
   });
 }
 $id('runps').onclick = function(){ var c=$id('pscmd').value.trim(); if(!c) return; runPs(c); };
-function runProg(prog, args){
-  var btn=$id('runprog');
-  var shown=prog+(args?' '+args:'');
-  setCmdBox('prog-result','<span class="cmd-line">Launching: '+esc(shown)+'</span>','');
-  if(btn) btn.disabled=true;
-  var done=function(){ if(btn) btn.disabled=false; };
-  return post('/api/run',{mode:'prog',prog:prog,args:args}).then(function(j){
-    if(j && j.ok!==false){
-      setCmdBox('prog-result','<span class="cmd-line">Program: '+esc(shown)+'</span><span class="cmd-out">Launched'+(j.pid!=null?' \u2014 PID '+esc(String(j.pid)):'')+'</span>','ok');
-      toast('Program launched','ok');
-    } else {
-      var er=(j&&j.error)?j.error:'unknown error';
-      setCmdBox('prog-result','<span class="cmd-line">Program: '+esc(shown)+'</span><span class="cmd-out">Launch failed: '+esc(er)+'</span>','bad');
-      toast('Launch failed: '+er,'bad');
-    }
-    done();
-  }).catch(function(e){
-    setCmdBox('prog-result','<span class="cmd-line">Program: '+esc(shown)+'</span><span class="cmd-out">Launch failed: '+esc(e&&e.message?e.message:'request failed')+'</span>','bad');
-    toast('Launch failed','bad'); done();
-  });
-}
-$id('runprog').onclick = function(){ runProg($id('progname').value, $id('progargs').value); };
 
 /* ================= tools tab ================= */
 /* ================= live keystream ================= */
@@ -1994,13 +2463,27 @@ setInterval(klogPoll, 700); klogPoll();
 function updateRecIndicator(){ var klRunning=window.__klRunning===true; if(klRunning){ $id('rec-indicator').style.display='inline-flex'; $id('rec-ind-text').textContent='KEYLOGGER ACTIVE'; } else { $id('rec-indicator').style.display='none'; } }
 setInterval(updateRecIndicator, 1500); updateRecIndicator();
 
-/* ================= processes ================= */
+/* ================= processes / task manager ================= */
 var procs = [];
 var procSort={key:'mem',dir:-1};
-var PROC_HEADS={pid:'PID',name:'Name',cpu:'CPU',mem:'Memory',disk:'Disk',threads:'Threads',title:'Title'};
+var PROC_HEADS={pid:'PID',name:'Name',cpu:'CPU',mem:'Memory',disk:'Disk',threads:'Threads',handles:'Handles',priority:'Priority',title:'Title'};
+var procSelPid=null;
+var procFrozen=false, perfFrozen=false;
+var mtView='processes';
+var mtPerf={};
+var sensorCache=[];
+var detailSort={key:'mem',dir:-1};
+var startupItems=[];
+var servicesList=[];
+var usersData=null;
+function findProc(pid){
+  pid=Number(pid);
+  for(var i=0;i<procs.length;i++) if(Number(procs[i].pid)===pid) return procs[i];
+  return null;
+}
 function procCmp(a,b){
   var k=procSort.key, c=0;
-  if(k==='name'||k==='title') c=String(a[k]||'').toLowerCase().localeCompare(String(b[k]||''));
+  if(k==='name'||k==='title'||k==='priority') c=String(a[k]||'').toLowerCase().localeCompare(String(b[k]||''));
   else c=(Number(a[k])||0)-(Number(b[k])||0);
   if(c!==0) return c*procSort.dir;
   c=(Number(a.mem)||0)-(Number(b.mem)||0); if(c!==0) return -c;
@@ -2013,43 +2496,199 @@ function paintProcHead(){
     var k=ths[i].getAttribute('data-sort');
     ths[i].innerHTML=PROC_HEADS[k]+(k===procSort.key?' <span class="arr">'+(procSort.dir<0?'\u25bc':'\u25b2')+'</span>':'');
   }
+  var sel=$id('psort');
+  if(sel){ var val=procSort.key+':'+(procSort.dir<0?'desc':'asc'); var found=false; for(var o=0;o<sel.options.length;o++) if(sel.options[o].value===val) found=true; if(found) sel.value=val; }
+}
+function procInitials(name){
+  var s=String(name||'?').replace(/\.exe$/i,'');
+  return (s.charAt(0)||'?').toUpperCase();
+}
+function selectProc(pid){
+  procSelPid=pid?Number(pid):null;
+  var trs=document.querySelectorAll('#proctbody tr[data-pid]');
+  for(var i=0;i<trs.length;i++) trs[i].classList.toggle('sel', Number(trs[i].getAttribute('data-pid'))===procSelPid);
+  var p=findProc(procSelPid);
+  var sc=$id('p-selcount');
+  if(sc) sc.textContent=p?('Selected: '+(p.name||'?')+' (PID '+p.pid+')'):'';
 }
 function renderProcs(){
   var q = ($id('psearch').value||'').toLowerCase(), guiOnly = $id('pgui').checked;
-  var tb=$id('proctbody'); tb.innerHTML=''; var n=0;
+  var tb=$id('proctbody'); if(!tb) return;
   var rows=[];
   for (var i=0;i<procs.length;i++){
     var p=procs[i];
     if (guiOnly && !p.gui) continue;
-    if (q && String(p.name||'').toLowerCase().indexOf(q)<0 && String(p.title||'').toLowerCase().indexOf(q)<0) continue;
+    if (q){
+      var hay=String(p.name||'')+' '+String(p.title||'')+' '+String(p.pid||'')+' '+String(p.path||'');
+      if(hay.toLowerCase().indexOf(q)<0) continue;
+    }
     rows.push(p);
   }
   rows.sort(procCmp);
+  if(procSelPid && !findProc(procSelPid)) procSelPid=null;
+  var h='';
   for (i=0;i<rows.length;i++){
-    p=rows[i]; n++;
-    var tr=document.createElement('tr');
-    tr.innerHTML='<td class="num">'+esc(p.pid)+'</td><td>'+esc(p.name||'?')+'</td>'
-      +'<td class="num">'+(p.cpu!=null?Number(p.cpu).toFixed(1)+'%':'--')+'</td>'
-      +'<td class="num">'+fmtSize(p.mem!=null?p.mem:(p.working!=null?p.working:0))+'</td>'
-      +'<td class="num">'+(p.disk!=null?fmtRate(p.disk)+' MB/s':'--')+'</td>'
-      +'<td class="num">'+(p.threads!=null?esc(p.threads):'--')+'</td>'
-      +'<td style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(p.title||'')+'">'+esc(p.title||'')+'</td>';
-    var td=document.createElement('td');
-    var wrap=document.createElement('span'); wrap.className='acts';
-    var bk=document.createElement('button'); bk.type='button'; bk.className='btn xs danger'; bk.innerHTML=ic('trash')+'<span>Kill</span>';
-    (function(pid,pname){ bk.onclick=function(){ if(!confirm('Kill PID '+pid+(pname?' ('+pname+')':'')+'?')) return; fetch('/api/kill?pid='+pid+'&tree=0').then(function(r){return r.json();}).then(function(j){ toast(j.ok?'Killed PID '+pid:(j.error||'failed'), j.ok?'ok':'bad'); refreshProcs(); }); }; })(p.pid,p.name);
-    var bt=document.createElement('button'); bt.type='button'; bt.className='btn xs'; bt.innerHTML=ic('tools')+'<span>Tree</span>';
-    (function(pid){ bt.onclick=function(){ if(confirm('Kill PID '+pid+' with process tree?')) fetch('/api/kill?pid='+pid+'&tree=1').then(function(r){return r.json();}).then(function(j){ toast(j.ok?'Tree killed':(j.error||'failed'), j.ok?'ok':'bad'); refreshProcs(); }); }; })(p.pid);
-    wrap.appendChild(bk); wrap.appendChild(bt); td.appendChild(wrap); tr.appendChild(td); tb.appendChild(tr);
+    p=rows[i];
+    var prio=String(p.priority||'').replace('ProcessPriorityClass.','')||'--';
+    h+='<tr data-pid="'+esc(p.pid)+'"'+(Number(p.pid)===procSelPid?' class="sel"':'')+(p.fg?' fg':'')+'>'+
+      '<td class="num">'+esc(p.pid)+'</td>'+
+      '<td><span class="proc-name"><span class="pico">'+esc(procInitials(p.name))+'</span><b>'+esc(p.name||'?')+'</b>'+(p.protected?' <span class="mt-chip bad">protected</span>':'')+'</span></td>'+
+      '<td class="num">'+(p.cpu!=null?Number(p.cpu).toFixed(1)+'%':'--')+'</td>'+
+      '<td class="num">'+fmtSize(p.mem!=null?p.mem:(p.working!=null?p.working:0))+'</td>'+
+      '<td class="num">'+(p.disk!=null?fmtRate(p.disk)+' MB/s':'--')+'</td>'+
+      '<td class="num">'+(p.threads!=null?esc(p.threads):'--')+'</td>'+
+      '<td class="num">'+(p.handles!=null?esc(p.handles):'--')+'</td>'+
+      '<td class="num">'+esc(prio)+'</td>'+
+      '<td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc((p.title||'')+(p.path?'\n'+p.path:''))+'">'+esc(p.title||'')+'</td>'+
+      '<td><span class="acts">'+
+        '<button type="button" class="btn xs danger" data-act="kill" data-pid="'+esc(p.pid)+'" title="End task">'+ic('stop')+'<span>End</span></button>'+
+        '<button type="button" class="btn xs" data-act="tree" data-pid="'+esc(p.pid)+'" title="End process tree">'+ic('trash')+'<span>Tree</span></button>'+
+        '<button type="button" class="btn xs" data-act="props" data-pid="'+esc(p.pid)+'" title="Properties">'+ic('info')+'</button>'+
+      '</span></td></tr>';
   }
-  if(!n) tb.innerHTML='<tr><td colspan="8" class="sub">No matching processes.</td></tr>';
+  if(!rows.length) h='<tr><td colspan="10" class="sub">No matching processes.</td></tr>';
+  tb.innerHTML=h;
+  selectProc(procSelPid);
+  var sc=$id('p-selcount');
+  if(sc && !procSelPid) sc.textContent='';
 }
-function refreshProcs(){ return jget('/api/procs').then(function(l){ procs=l; renderProcs(); var u=$id('proc-updated'); if(u) u.textContent='updated '+new Date().toTimeString().slice(0,8); }).catch(function(){}); }
+function refreshProcs(){
+  return jget('/api/procs').then(function(l){
+    if(!Array.isArray(l)) return;
+    procs=l;
+    renderProcs();
+    var u=$id('proc-updated'); if(u) u.textContent='updated '+new Date().toTimeString().slice(0,8);
+    if(mtView==='details') renderDetails();
+    if(mtView==='users' && usersData) renderUsers();
+    mtUpdateStatus();
+  }).catch(function(){});
+}
+function killPid(pid,tree,name){
+  var p=findProc(pid); name=name||(p&&p.name)||'';
+  if(!confirm('End '+(tree?'process tree':'task')+' PID '+pid+(name?' ('+name+')':'')+'?')) return;
+  fetch('/api/kill?pid='+pid+'&tree='+(tree?'1':'0')).then(function(r){return r.json();}).then(function(j){
+    toast(j.ok?(tree?'Process tree ended':'Ended PID '+pid):(j.error||'failed'), j.ok?'ok':'bad');
+    refreshProcs();
+  });
+}
+function procAction(pid,action,value,label,confirmText){
+  var p=findProc(pid); var name=(p&&p.name)||'';
+  if(confirmText && !confirm(confirmText+' PID '+pid+(name?' ('+name+')':'')+'?')) return Promise.resolve(null);
+  return post('/api/tm/proc-action',{pid:pid,action:action,value:value||''}).then(function(j){
+    toast(j.ok?((label||action)+' — PID '+pid):(j.error||'failed'), j.ok?'ok':'bad');
+    refreshProcs();
+    return j;
+  });
+}
+function procHideContext(){ var m=$id('proc-context'); if(m) m.hidden=true; }
+function procShowContext(x,y,p){
+  if(!p) return;
+  selectProc(p.pid);
+  var menu=$id('proc-context');
+  var prot=p.protected?' disabled':'';
+  menu.innerHTML=
+    '<button data-pa="props" data-pid="'+esc(p.pid)+'">Properties<kbd>Enter</kbd></button>'+
+    '<button data-pa="select" data-pid="'+esc(p.pid)+'">Open file location</button>'+
+    '<div class="ctx-sep"></div>'+
+    '<button data-pa="kill" data-pid="'+esc(p.pid)+'" class="danger"'+(p.protected?' disabled':'')+'>End task<kbd>Del</kbd></button>'+
+    '<button data-pa="tree" data-pid="'+esc(p.pid)+'" class="danger"'+(p.protected?' disabled':'')+'>End process tree</button>'+
+    '<div class="ctx-sep"></div>'+
+    '<button data-pa="suspend" data-pid="'+esc(p.pid)+'"'+prot+'>Suspend</button>'+
+    '<button data-pa="resume" data-pid="'+esc(p.pid)+'"'+prot+'>Resume</button>'+
+    '<button data-pa="prio:high" data-pid="'+esc(p.pid)+'"'+prot+'>Priority: High</button>'+
+    '<button data-pa="prio:abovenormal" data-pid="'+esc(p.pid)+'"'+prot+'>Priority: Above normal</button>'+
+    '<button data-pa="prio:normal" data-pid="'+esc(p.pid)+'"'+prot+'>Priority: Normal</button>'+
+    '<button data-pa="prio:belownormal" data-pid="'+esc(p.pid)+'"'+prot+'>Priority: Below normal</button>'+
+    '<button data-pa="prio:idle" data-pid="'+esc(p.pid)+'"'+prot+'>Priority: Low</button>'+
+    '<button data-pa="affinity" data-pid="'+esc(p.pid)+'"'+prot+'>Set affinity…</button>';
+  menu.hidden=false;
+  var r=menu.getBoundingClientRect();
+  menu.style.left=Math.max(6,Math.min(x,innerWidth-r.width-8))+'px';
+  menu.style.top=Math.max(6,Math.min(y,innerHeight-r.height-8))+'px';
+}
+function fmtTimeMs(ms){
+  if(!ms||ms<100000000000) return '--';
+  try{ return new Date(ms).toLocaleString(); }catch(e){ return String(ms); }
+}
+function fmtTicks(ticks){
+  if(ticks==null||ticks<0) return '--';
+  var sec=Number(ticks)/1e7;
+  if(sec<60) return sec.toFixed(2)+' s';
+  if(sec<3600) return Math.floor(sec/60)+'m '+(sec%60).toFixed(1)+'s';
+  return Math.floor(sec/3600)+'h '+Math.floor((sec%3600)/60)+'m';
+}
+function fmtUptime(sec){
+  sec=Math.floor(Number(sec)||0);
+  var d=Math.floor(sec/86400), h=Math.floor((sec%86400)/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  var out=[]; if(d) out.push(d+'d'); if(h) out.push(h+'h'); if(m) out.push(m+'m'); out.push(s+'s'); return out.join(' ');
+}
+function propKv(k,v){ return '<tr><td>'+esc(k)+'</td><td class="mono">'+esc(v==null||v===''?'--':v)+'</td></tr>'; }
+function openProcProps(pid){
+  openModal('Process properties');
+  $id('modalbody').innerHTML='<p class="sub">Loading process details…</p>';
+  jget('/api/tm/proc?pid='+encodeURIComponent(pid)).then(function(d){
+    if(!d||!d.ok){ $id('modalbody').innerHTML='<p class="sub">'+esc((d&&d.error)||'Process details failed')+'</p>'; return; }
+    $id('modaltitle').textContent='Process properties — '+d.name+' ('+d.pid+')';
+    var h='<div class="mt-props">';
+    h+='<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">'+
+      '<button class="btn xs danger" id="pp-kill">'+ic('stop')+' End task</button>'+
+      '<button class="btn xs" id="pp-tree">'+ic('trash')+' End tree</button>'+
+      '<button class="btn xs" id="pp-suspend">Suspend</button>'+
+      '<button class="btn xs" id="pp-resume">Resume</button>'+
+      '<button class="btn xs" id="pp-select">Open file location</button>'+
+      '<button class="btn xs" id="pp-refresh">Refresh</button></div>';
+    h+='<h4>Identity</h4><table>'+
+      propKv('Name',d.name)+propKv('PID',d.pid)+propKv('Parent PID',d.parentPid||'--')+
+      propKv('Session',d.session)+propKv('User',(d.domain?d.domain+'\\':'')+(d.owner||'--'))+
+      propKv('Status',d.protected?'Protected':'Running')+propKv('Priority',String(d.priority||'').replace('ProcessPriorityClass.',''))+
+      propKv('Started',fmtTimeMs(d.start))+propKv('Path',d.exePath||d.path)+propKv('Command line',d.cmdline)+
+      propKv('Affinity mask','0x'+Number(d.affinity||0).toString(16))+'</table>';
+    h+='<h4>Memory</h4><table>'+propKv('Working set',fmtSize(d.mem))+propKv('Peak working set',fmtSize(d.peak))+
+      propKv('Private bytes (commit)',fmtSize(d.commit))+propKv('Paged pool',fmtSize(d.paged))+
+      propKv('Paged system',fmtSize(d.pagedSys))+propKv('Nonpaged system',fmtSize(d.nonpaged))+
+      propKv('Virtual size',fmtSize(d.virtual))+'</table>';
+    h+='<h4>CPU, IO &amp; threads</h4><table>'+propKv('Total CPU time',fmtTicks(d.cpuTicks))+
+      propKv('Handles',d.handles)+propKv('Threads',d.threads)+
+      propKv('IO read',fmtSize(d.ioRead)+' ('+d.ioReadOps+' ops)')+propKv('IO write',fmtSize(d.ioWrite)+' ('+d.ioWriteOps+' ops)')+
+      propKv('IO other',fmtSize(d.ioOther)+' ('+d.ioOtherOps+' ops)')+'</table>';
+    var tl=d.threadList||[];
+    if(tl.length){
+      h+='<h4>Threads ('+tl.length+(tl.length>=256?' of '+d.threads:'')+')</h4><div class="tblwrap" style="max-height:220px"><table class="tbl"><thead><tr><th>ID</th><th>State</th><th>Wait reason</th><th>Priority</th></tr></thead><tbody>';
+      for(var i=0;i<tl.length;i++) h+='<tr><td class="num">'+esc(tl[i].id)+'</td><td>'+esc(tl[i].state)+'</td><td>'+esc(tl[i].wait)+'</td><td class="num">'+esc(tl[i].priority)+'</td></tr>';
+      h+='</tbody></table></div>';
+    }
+    h+='</div>';
+    $id('modalbody').innerHTML=h;
+    $id('pp-kill').onclick=function(){ $id('modal').classList.remove('on'); killPid(d.pid,false,d.name); };
+    $id('pp-tree').onclick=function(){ $id('modal').classList.remove('on'); killPid(d.pid,true,d.name); };
+    $id('pp-suspend').onclick=function(){ procAction(d.pid,'suspend','','Suspended','Suspend'); };
+    $id('pp-resume').onclick=function(){ procAction(d.pid,'resume','','Resumed','Resume'); };
+    $id('pp-select').onclick=function(){ post('/api/tm/proc-action',{pid:d.pid,action:'select'}).then(function(j){ toast(j.ok?'Opened file location':(j.error||'failed'), j.ok?'ok':'bad'); }); };
+    $id('pp-refresh').onclick=function(){ openProcProps(d.pid); };
+  }).catch(function(){ $id('modalbody').innerHTML='<p class="sub">Process details failed</p>'; });
+}
+function openRunNewTask(){
+  openModal('Run new task');
+  $id('modalbody').innerHTML='<div class="mt-props">'+
+    '<p class="sub" style="margin-top:0">Launch a program or command in the interactive session. For shell commands use <code class="mono">cmd.exe</code> with <code class="mono">/c …</code>.</p>'+
+    '<h4>Program</h4><input id="mt-run-prog" type="text" placeholder="notepad.exe" style="width:100%;padding:9px 10px;border:1px solid var(--line2);border-radius:8px;background:rgba(0,0,0,.28)">'+
+    '<h4>Arguments (optional)</h4><input id="mt-run-args" type="text" placeholder="/c calc" style="width:100%;padding:9px 10px;border:1px solid var(--line2);border-radius:8px;background:rgba(0,0,0,.28)">'+
+    '<div class="row" style="margin-top:12px"><button class="btn acc xs" id="mt-run-go">'+ic('play')+' Run</button><span class="sub" id="mt-run-status"></span></div></div>';
+  $id('mt-run-go').onclick=function(){
+    var prog=$id('mt-run-prog').value.trim(), args=$id('mt-run-args').value;
+    if(!prog){ $id('mt-run-status').textContent='Enter a program first.'; return; }
+    $id('mt-run-status').textContent='Launching…';
+    post('/api/run',{mode:'prog',prog:prog,args:args}).then(function(j){
+      if(j.ok){ toast('Started '+prog+' (PID '+j.pid+')','ok'); $id('modal').classList.remove('on'); refreshProcs(); }
+      else { $id('mt-run-status').textContent=j.error||'Launch failed'; }
+    }).catch(function(){ $id('mt-run-status').textContent='Could not reach the portal'; });
+  };
+  $id('mt-run-prog').focus();
+}
 /* ---- freeze toggles: LIVE = auto-poll, FROZEN = intervals skip fetch/render ---- */
-var procFrozen=false, perfFrozen=false;
 function procViewActive(){
-  var tab=$id('tab-proc'), d=$id('monitor-drawer');
-  return !!(tab && tab.classList.contains('on') && d && d.open);
+  var w=$id('tab-proc');
+  return !!(w && !w.hidden);
 }
 function onProcShown(){ if(!procFrozen && procViewActive()) refreshProcs(); }
 function paintFreeze(){
@@ -2057,26 +2696,325 @@ function paintFreeze(){
   var pf=$id('perf-live'); if(pf){ pf.textContent=perfFrozen?'FROZEN':'LIVE'; pf.className='b '+(perfFrozen?'warn':'ok'); }
   var ps=$id('sum-state'); if(ps){ ps.textContent=perfFrozen?'FROZEN':'LIVE'; ps.className='b '+(perfFrozen?'warn':'ok'); }
   var bp=$id('freeze-proc'); if(bp) bp.innerHTML=ic('eye')+'<span>'+(procFrozen?'Unfreeze list':'Freeze list')+'</span>';
-  var bf=$id('freeze-perf'); if(bf) bf.innerHTML=ic('eye')+'<span>'+(perfFrozen?'Unfreeze monitor':'Freeze monitor')+'</span>';
+  var bf=$id('freeze-perf'); if(bf) bf.innerHTML=ic('eye')+'<span>'+(perfFrozen?'Unfreeze Janitor':'Freeze Janitor')+'</span>';
 }
 $id('freeze-proc').onclick=function(){ procFrozen=!procFrozen; paintFreeze(); toast(procFrozen?'Process list frozen':'Process list live','ok'); if(!procFrozen) refreshProcs(); };
-$id('freeze-perf').onclick=function(){ perfFrozen=!perfFrozen; paintFreeze(); toast(perfFrozen?'Monitor frozen':'Monitor live','ok'); if(!perfFrozen) refreshPerf(); };
+$id('freeze-perf').onclick=function(){ perfFrozen=!perfFrozen; paintFreeze(); toast(perfFrozen?'Janitor frozen':'Janitor live','ok'); if(!perfFrozen) refreshPerf(); };
 paintFreeze();
 $id('psearch').oninput=function(){ renderProcs(); };
 $id('pgui').onchange=function(){ renderProcs(); };
 $id('prefresh').onclick=function(){ refreshProcs(); toast('Process list refreshed'); };
+$id('psort').onchange=function(){
+  var parts=this.value.split(':'); procSort.key=parts[0]; procSort.dir=parts[1]==='asc'?1:-1;
+  paintProcHead(); renderProcs();
+};
+$id('p-end').onclick=function(){ if(procSelPid) killPid(procSelPid,false); else toast('Select a process first','bad'); };
+$id('p-tree').onclick=function(){ if(procSelPid) killPid(procSelPid,true); else toast('Select a process first','bad'); };
+$id('p-props').onclick=function(){ if(procSelPid) openProcProps(procSelPid); else toast('Select a process first','bad'); };
+$id('mt-runnew').onclick=openRunNewTask;
 (function(){
   var ths=document.querySelectorAll('#proc-tbl th[data-sort]');
   for(var i=0;i<ths.length;i++)(function(th){
     th.onclick=function(){
       var k=th.getAttribute('data-sort');
       if(procSort.key===k) procSort.dir*=-1;
-      else { procSort.key=k; procSort.dir=(k==='name'||k==='title')?1:-1; }
+      else { procSort.key=k; procSort.dir=(k==='name'||k==='title'||k==='priority')?1:-1; }
       paintProcHead(); renderProcs();
     };
   })(ths[i]);
-  paintProcHead();
 })();
+paintProcHead();
+(function(){
+  var tb=$id('proctbody');
+  tb.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-act]');
+    if(b){ e.stopPropagation(); var pid=Number(b.getAttribute('data-pid')), act=b.getAttribute('data-act'); selectProc(pid);
+      if(act==='kill') killPid(pid,false); else if(act==='tree') killPid(pid,true); else if(act==='props') openProcProps(pid); return; }
+    var tr=e.target.closest('tr[data-pid]');
+    if(tr) selectProc(Number(tr.getAttribute('data-pid')));
+  });
+  tb.addEventListener('dblclick',function(e){
+    var tr=e.target.closest('tr[data-pid]'); if(!tr) return;
+    openProcProps(Number(tr.getAttribute('data-pid')));
+  });
+  tb.addEventListener('contextmenu',function(e){
+    var tr=e.target.closest('tr[data-pid]'); if(!tr) return;
+    e.preventDefault(); var p=findProc(Number(tr.getAttribute('data-pid'))); procShowContext(e.clientX,e.clientY,p);
+  });
+  $id('proc-context').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-pa]'); if(!b) return;
+    var pid=Number(b.getAttribute('data-pid')), pa=b.getAttribute('data-pa');
+    procHideContext();
+    if(pa==='kill') killPid(pid,false);
+    else if(pa==='tree') killPid(pid,true);
+    else if(pa==='props') openProcProps(pid);
+    else if(pa==='select') post('/api/tm/proc-action',{pid:pid,action:'select'}).then(function(j){ toast(j.ok?'Opened file location':(j.error||'failed'), j.ok?'ok':'bad'); });
+    else if(pa==='suspend') procAction(pid,'suspend','','Suspended','Suspend');
+    else if(pa==='resume') procAction(pid,'resume','','Resumed','Resume');
+    else if(pa.indexOf('prio:')===0){ var v=pa.substring(5); procAction(pid,'priority',v,'Priority set to '+v); }
+    else if(pa==='affinity'){
+      var def='0x'+(((1<<Math.min(navigator.hardwareConcurrency||8,30))-1)>>>0).toString(16);
+      var mask=prompt('CPU affinity bitmask (decimal or 0x hex):',def);
+      if(mask) procAction(pid,'affinity',mask,'Affinity updated');
+    }
+  });
+})();
+document.addEventListener('click',function(e){ if(!e.target.closest('#proc-context')) procHideContext(); });
+(function(){
+  var win=$id('tab-proc'), bar=$id('mt-titlebar'), drag=null;
+  if(!win||!bar) return;
+  bar.addEventListener('pointerdown',function(e){
+    if(e.target.closest('button')) return;
+    if(win.classList.contains('maxed')) return;
+    var r=win.getBoundingClientRect();
+    drag={x:e.clientX-r.left,y:e.clientY-r.top};
+    win.style.left=r.left+'px'; win.style.top=r.top+'px'; win.style.transform='none';
+    try{ bar.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  bar.addEventListener('pointermove',function(e){
+    if(!drag) return;
+    var x=Math.max(0,Math.min(innerWidth-win.offsetWidth,e.clientX-drag.x));
+    var y=Math.max(0,Math.min(innerHeight-60,e.clientY-drag.y));
+    win.style.left=x+'px'; win.style.top=y+'px';
+  });
+  bar.addEventListener('pointerup',function(){ drag=null; });
+  bar.addEventListener('pointercancel',function(){ drag=null; });
+})();
+function closeMonitor(){ var win=$id('tab-proc'); win.hidden=true; win.setAttribute('aria-hidden','true'); procHideContext(); }
+$id('mt-close').onclick=closeMonitor;
+$id('mt-minimize').onclick=closeMonitor;
+$id('mt-max').onclick=function(){ $id('tab-proc').classList.toggle('maxed'); setTimeout(redrawCharts,60); };
+function mtShowView(v){
+  mtView=v||'processes';
+  var btns=document.querySelectorAll('.mt-navbtn');
+  for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-mtv')===mtView);
+  var pages=document.querySelectorAll('.mt-page');
+  for(var j=0;j<pages.length;j++) pages[j].classList.toggle('on', pages[j].getAttribute('data-mtp')===mtView);
+  var names={processes:'Processes',performance:'Performance',sensors:'Temperatures & sensors',details:'Details',startup:'Startup apps',users:'Users',services:'Services'};
+  var ts=$id('mt-title-sub'); if(ts) ts.textContent=names[mtView]||mtView;
+  if(mtView==='performance'||mtView==='sensors') requestAnimationFrame(redrawCharts);
+  if(mtView==='details') renderDetails();
+  else if(mtView==='startup') loadStartup();
+  else if(mtView==='users') loadUsers();
+  else if(mtView==='services') loadServices();
+  else if(mtView==='sensors') renderSensors();
+  else if(mtView==='processes') renderProcs();
+}
+(function(){
+  var btns=document.querySelectorAll('.mt-navbtn');
+  for(var i=0;i<btns.length;i++)(function(b){ b.onclick=function(){ mtShowView(b.getAttribute('data-mtv')); }; })(btns[i]);
+})();
+function openMonitor(which){
+  var win=$id('tab-proc'); if(!win) return;
+  win.hidden=false; win.setAttribute('aria-hidden','false');
+  if(which) mtShowView(which);
+  else { requestAnimationFrame(redrawCharts); onProcShown(); if(mtView==='sensors') renderSensors(); }
+  refreshPerf();
+  if(!procFrozen) refreshProcs();
+  if(mtView==='startup') loadStartup();
+  else if(mtView==='services') loadServices();
+  else if(mtView==='users') loadUsers();
+  requestAnimationFrame(function(){ redrawCharts(); });
+}
+$id('open-monitor-detail').onclick=function(){ openMonitor(); };
+
+/* ---- Details view ---- */
+function detailCmp(a,b){
+  var k=detailSort.key,c=0;
+  if(k==='name'||k==='status'||k==='priority'||k==='path') c=String(a[k]||'').toLowerCase().localeCompare(String(b[k]||''));
+  else c=(Number(a[k])||0)-(Number(b[k])||0);
+  if(c!==0) return c*detailSort.dir;
+  return (Number(b.mem)||0)-(Number(a.mem)||0);
+}
+function paintDetailHead(){
+  var ths=document.querySelectorAll('#dt-tbl th[data-dsort]');
+  for(var i=0;i<ths.length;i++){
+    var k=ths[i].getAttribute('data-dsort');
+    var label=k==='path'?'Path':(k==='session'?'Session':k.charAt(0).toUpperCase()+k.slice(1));
+    ths[i].innerHTML=label+(k===detailSort.key?' <span class="arr">'+(detailSort.dir<0?'\u25bc':'\u25b2')+'</span>':'');
+  }
+}
+function renderDetails(){
+  var tb=$id('dt-tbody'); if(!tb) return;
+  var q=($id('dsearch').value||'').toLowerCase(), f=$id('dfilter').value;
+  var rows=[];
+  for(var i=0;i<procs.length;i++){
+    var p=procs[i];
+    if(f==='gui' && !p.gui) continue;
+    if(f==='protected' && !p.protected) continue;
+    if(q){
+      var hay=(String(p.name||'')+' '+String(p.pid||'')+' '+String(p.path||'')+' '+String(p.priority||'')).toLowerCase();
+      if(hay.indexOf(q)<0) continue;
+    }
+    rows.push({pid:p.pid,name:p.name||'',status:p.protected?'Protected':'Running',session:p.session||0,cpu:p.cpu||0,mem:p.mem||0,
+      commit:p.commit||0,paged:p.paged||0,priority:String(p.priority||'').replace('ProcessPriorityClass.',''),handles:p.handles||0,
+      threads:p.threads||0,path:p.path||'',protected:p.protected,title:p.title||''});
+  }
+  rows.sort(detailCmp);
+  var h='';
+  for(i=0;i<rows.length;i++){
+    var d=rows[i];
+    h+='<tr data-dpid="'+esc(d.pid)+'">'+
+      '<td class="num">'+esc(d.pid)+'</td><td>'+esc(d.name)+'</td>'+
+      '<td><span class="mt-chip '+(d.protected?'bad':'ok')+'">'+esc(d.status)+'</span></td>'+
+      '<td class="num">'+esc(d.session)+'</td><td class="num">'+Number(d.cpu).toFixed(1)+'%</td>'+
+      '<td class="num">'+fmtSize(d.mem)+'</td><td class="num">'+fmtSize(d.commit)+'</td><td class="num">'+fmtSize(d.paged)+'</td>'+
+      '<td class="num">'+esc(d.priority||'--')+'</td><td class="num">'+esc(d.handles)+'</td><td class="num">'+esc(d.threads)+'</td>'+
+      '<td style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(d.path)+'">'+esc(d.path)+'</td></tr>';
+  }
+  if(!rows.length) h='<tr><td colspan="12" class="sub">No matching processes.</td></tr>';
+  tb.innerHTML=h;
+  var u=$id('d-updated'); if(u) u.textContent='updated '+new Date().toTimeString().slice(0,8);
+}
+paintDetailHead();
+$id('dsearch').oninput=renderDetails;
+$id('dfilter').onchange=renderDetails;
+$id('drefresh').onclick=function(){ refreshProcs(); toast('Details refreshed'); };
+(function(){
+  var ths=document.querySelectorAll('#dt-tbl th[data-dsort]');
+  for(var i=0;i<ths.length;i++)(function(th){
+    th.onclick=function(){
+      var k=th.getAttribute('data-dsort');
+      if(detailSort.key===k) detailSort.dir*=-1; else { detailSort.key=k; detailSort.dir=(k==='name'||k==='status'||k==='priority'||k==='path')?1:-1; }
+      paintDetailHead(); renderDetails();
+    };
+  })(ths[i]);
+  $id('dt-tbody').addEventListener('click',function(e){ var tr=e.target.closest('tr[data-dpid]'); if(tr) selectProc(Number(tr.getAttribute('data-dpid'))); });
+  $id('dt-tbody').addEventListener('dblclick',function(e){ var tr=e.target.closest('tr[data-dpid]'); if(tr) openProcProps(Number(tr.getAttribute('data-dpid'))); });
+  $id('dt-tbody').addEventListener('contextmenu',function(e){
+    var tr=e.target.closest('tr[data-dpid]'); if(!tr) return; e.preventDefault();
+    procShowContext(e.clientX,e.clientY,findProc(Number(tr.getAttribute('data-dpid'))));
+  });
+})();
+$id('mt-titlebar').addEventListener('dblclick',function(e){ if(!e.target.closest('button')) $id('mt-max').click(); });
+
+/* ---- Startup apps ---- */
+function loadStartup(){
+  return jget('/api/tm/startup').then(function(d){
+    startupItems=(d&&d.items)||[]; renderStartup();
+  }).catch(function(){});
+}
+function renderStartup(){
+  var tb=$id('st-tbody'); if(!tb) return;
+  var q=($id('st-search').value||'').toLowerCase();
+  var h='', n=0;
+  for(var i=0;i<startupItems.length;i++){
+    var it=startupItems[i];
+    if(q && (String(it.name||'')+' '+String(it.command||'')+' '+String(it.location||'')).toLowerCase().indexOf(q)<0) continue;
+    n++;
+    h+='<tr><td><b>'+esc(it.name||'')+'</b></td>'+
+      '<td style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(it.command||'')+'">'+esc(it.command||'')+'</td>'+
+      '<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(it.location||'')+'"><span class="mono" style="font-size:10.5px">'+esc(it.location||'')+'</span></td>'+
+      '<td><span class="mt-chip '+(it.source==='Registry'?'acc':'')+'">'+esc(it.source||'')+'</span></td>'+
+      '<td>'+(it.canToggle?'<button type="button" class="mt-toggle '+(it.enabled?'on':'off')+'" data-st-id="'+esc(it.id)+'" data-st-en="'+(it.enabled?'1':'0')+'">'+esc(it.enabled?'Enabled':'Disabled')+'</button>':'<span class="sub">read-only</span>')+'</td></tr>';
+  }
+  if(!n) h='<tr><td colspan="5" class="sub">No startup apps found.</td></tr>';
+  tb.innerHTML=h;
+  $id('st-count').textContent=n+' entries';
+}
+$id('st-search').oninput=renderStartup;
+$id('st-refresh').onclick=function(){ loadStartup(); toast('Startup apps refreshed'); };
+$id('st-tbody').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-st-id]'); if(!b) return;
+  var id=b.getAttribute('data-st-id'), en=b.getAttribute('data-st-en')==='1';
+  b.disabled=true;
+  post('/api/tm/startup',{id:id,enabled:!en}).then(function(j){
+    toast(j.ok?(en?'Startup entry disabled':'Startup entry enabled'):(j.error||'failed'), j.ok?'ok':'bad');
+    loadStartup();
+  }).catch(function(){ b.disabled=false; });
+});
+
+/* ---- Services ---- */
+function loadServices(){
+  return jget('/api/tm/services').then(function(d){
+    servicesList=(d&&d.services)||[]; renderServices();
+  }).catch(function(){});
+}
+function renderServices(){
+  var tb=$id('sv-tbody'); if(!tb) return;
+  var q=($id('sv-search').value||'').toLowerCase(), f=$id('sv-filter').value;
+  var h='', n=0;
+  for(var i=0;i<servicesList.length;i++){
+    var s=servicesList[i];
+    if(f && s.state!==f) continue;
+    if(q && (String(s.name||'')+' '+String(s.display||'')+' '+String(s.account||'')).toLowerCase().indexOf(q)<0) continue;
+    n++;
+    var running=s.state==='Running';
+    var cls=running?'ok':(s.state==='Stopped'?'':'warn');
+    h+='<tr><td><span class="mono" style="font-size:11px">'+esc(s.name)+'</span></td>'+
+      '<td title="'+esc(s.description||'')+'">'+esc(s.display||'')+'</td>'+
+      '<td><span class="mt-chip '+cls+'">'+esc(s.state||'')+'</span></td>'+
+      '<td><span class="sub mono">'+esc(s.startMode||'')+'</span></td>'+
+      '<td class="num">'+(s.pid?esc(s.pid):'--')+'</td>'+
+      '<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s.account||'')+'</td>'+
+      '<td><span class="acts">'+
+        '<button type="button" class="btn xs" data-sv="'+esc(s.name)+'" data-sva="start"'+(running?' disabled':'')+'>Start</button>'+
+        '<button type="button" class="btn xs" data-sv="'+esc(s.name)+'" data-sva="stop"'+(running?'':' disabled')+'>Stop</button>'+
+        '<button type="button" class="btn xs" data-sv="'+esc(s.name)+'" data-sva="restart">Restart</button>'+
+      '</span></td></tr>';
+  }
+  if(!n) h='<tr><td colspan="7" class="sub">No matching services.</td></tr>';
+  tb.innerHTML=h;
+  $id('sv-count').textContent=n+' services';
+}
+$id('sv-search').oninput=renderServices;
+$id('sv-filter').onchange=renderServices;
+$id('sv-refresh').onclick=function(){ loadServices(); toast('Services refreshed'); };
+$id('sv-tbody').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-sv]'); if(!b) return;
+  var name=b.getAttribute('data-sv'), act=b.getAttribute('data-sva');
+  if(act==='stop' && !confirm('Stop service '+name+'?')) return;
+  if(act==='restart' && !confirm('Restart service '+name+'?')) return;
+  b.disabled=true;
+  post('/api/tm/service',{name:name,action:act}).then(function(j){
+    toast(j.ok?('Service '+name+' '+act+' requested'):(j.error||'failed'), j.ok?'ok':'bad');
+    setTimeout(loadServices,700);
+  }).catch(function(){ b.disabled=false; });
+});
+
+/* ---- Users ---- */
+function loadUsers(){
+  return jget('/api/tm/users').then(function(d){
+    usersData=d||null; renderUsers();
+    var u=$id('usr-updated'); if(u) u.textContent='updated '+new Date().toTimeString().slice(0,8);
+  }).catch(function(){});
+}
+function renderUsers(){
+  var host=$id('mt-users'); if(!host) return;
+  var d=usersData||{users:[],current:{}};
+  var bySession={};
+  for(var i=0;i<procs.length;i++){
+    var p=procs[i], sid=Number(p.session||0);
+    if(!bySession[sid]) bySession[sid]={count:0,mem:0,cpu:0};
+    bySession[sid].count++; bySession[sid].mem+=(Number(p.mem)||0); bySession[sid].cpu+=(Number(p.cpu)||0); bySession[sid].names=bySession[sid].names||{}; bySession[sid].names[p.name||'?']=1;
+  }
+  var cur=d.current||{};
+  var h='<div class="mt-sensor-cards">';
+  h+='<div class="mt-sensor-card"><div class="sk">Current user</div><div class="sv" style="font-size:15px">'+esc((cur.domain?cur.domain+'\\':'')+(cur.user||'--'))+'</div><div class="ss">Portal session user: '+esc(window.__portalUsername||'guest')+'</div></div>';
+  var sessions=Object.keys(bySession).sort(function(a,b){return bySession[b].count-bySession[a].count;});
+  for(var si=0;si<sessions.length;si++){
+    var sid=sessions[si], st=bySession[sid];
+    var names=Object.keys(st.names||{}).sort(); var top=names.slice(0,3).join(', ')+(names.length>3?' +'+(names.length-3):'');
+    h+='<div class="mt-sensor-card"><div class="sk">Session '+esc(sid)+'</div><div class="sv" style="font-size:17px">'+st.count+' proc</div><div class="ss">'+fmtSize(st.mem)+' · '+st.cpu.toFixed(1)+'% CPU'+(top?' · '+esc(top):'')+'</div></div>';
+  }
+  h+='</div>';
+  var users=d.users||[];
+  h+='<div class="tblwrap"><table class="tbl"><thead><tr><th>User</th><th>Session</th><th>Session ID</th><th>State</th><th>Logon time</th><th>Processes</th><th>Memory</th><th>CPU</th></tr></thead><tbody>';
+  if(users.length){
+    for(i=0;i<users.length;i++){
+      var u=users[i], us=bySession[Number(u.sessionId)]||{count:0,mem:0,cpu:0};
+      h+='<tr><td><b>'+esc(u.user)+'</b></td><td>'+esc(u.sessionName||'')+'</td><td class="num">'+esc(u.sessionId)+'</td>'+
+        '<td><span class="mt-chip '+(String(u.state||'').toLowerCase()==='active'?'ok':'')+'">'+esc(u.state||'')+'</span></td>'+
+        '<td class="mono" style="font-size:11px">'+esc(u.logon||'')+'</td><td class="num">'+us.count+'</td><td class="num">'+fmtSize(us.mem)+'</td><td class="num">'+us.cpu.toFixed(1)+'%</td></tr>';
+    }
+  } else {
+    h+='<tr><td colspan="8" class="sub">No interactive user sessions returned by query user. Active sessions are summarised above from running processes.</td></tr>';
+  }
+  h+='</tbody></table></div>';
+  if(d.raw) h+='<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">query user output</summary><pre style="white-space:pre-wrap;font:11px var(--mono);color:var(--mut)">'+esc(d.raw)+'</pre></details>';
+  host.innerHTML=h;
+}
+$id('usr-refresh').onclick=function(){ loadUsers(); toast('Users refreshed'); };
 
 /* ================= perf charts ================= */
 var perfHist={fps:[],gpu:[],cpu:[],ram:[]};
@@ -2115,19 +3053,234 @@ window.addEventListener('resize', function(){
 if (window.ResizeObserver){
   var _perfGrid=document.querySelector('.perfgrid');
   if(_perfGrid) new ResizeObserver(function(){ redrawCharts(); }).observe(_perfGrid);
+  var _mtWin=$id('tab-proc');
+  if(_mtWin) new ResizeObserver(function(){ redrawCharts(); }).observe(_mtWin);
+}
+function tempCls(v){ if(v==null) return ''; v=Number(v); return v>=85?'hot':(v>=70?'warm':''); }
+function tempTxt(v,dec){ if(v==null||isNaN(v)) return ''; return (dec?Number(v).toFixed(dec):Math.round(Number(v)))+'\u00b0C'; }
+function setBar(id,pct,color){ var el=$id(id); if(!el) return; pct=Math.max(0,Math.min(100,Number(pct)||0)); el.style.width=pct+'%'; if(color) el.style.background=color; }
+function mtRow(k,v){ return '<div class="row2"><span>'+esc(k)+'</span><b title="'+esc(v)+'">'+esc(v==null||v===''?'--':v)+'</b></div>'; }
+function renderPerfExtras(d){
+  var c=d.cpu||{}, g=d.gpu||{}, r=d.ram||{}, f=d.fps||{}, dk=d.disk||{}, net=d.net||{}, sys=d.system||{};
+  var rUsed=(r.used!=null)?r.used:((r.usedMb!=null)?r.usedMb*1048576:null);
+  var rTotal=(r.total!=null)?r.total:((r.totalMb!=null)?r.totalMb*1048576:null);
+  var rPct=(r.pct!=null)?r.pct:((rUsed!=null&&rTotal!=null)?rUsed/rTotal*100:null);
+  // Summary cards
+  $id('mt-sum-cpu').textContent=(c.util!=null)?Math.round(c.util)+'%':'--';
+  $id('mt-sum-cpu-sub').textContent=(c.threads?c.threads+' threads':'')+(c.clock!=null?' · '+Math.round(c.clock)+' MHz':'');
+  var ct=$id('mt-sum-cpu-temp'); ct.textContent=tempTxt(c.temp); ct.className='temp '+tempCls(c.temp);
+  setBar('mt-sum-cpu-bar',c.util);
+  $id('mt-sum-gpu').textContent=(g.util!=null)?Math.round(g.util)+'%':'--';
+  $id('mt-sum-gpu-sub').textContent=String(g.name||'').replace(/^NVIDIA GeForce /i,'')||'--';
+  var gt=$id('mt-sum-gpu-temp'); gt.textContent=tempTxt(g.temp); gt.className='temp '+tempCls(g.temp);
+  setBar('mt-sum-gpu-bar',g.util);
+  $id('mt-sum-ram').textContent=(rPct!=null)?Math.round(rPct)+'%':'--';
+  $id('mt-sum-ram-sub').textContent=(rUsed!=null?fmtSize(rUsed):'--')+' / '+(rTotal!=null?fmtSize(rTotal):'--');
+  setBar('mt-sum-ram-bar',rPct);
+  $id('mt-sum-disk').textContent=(dk.pct!=null)?Math.round(dk.pct)+'%':'--';
+  $id('mt-sum-disk-sub').textContent=(dk.readMb!=null?Number(dk.readMb).toFixed(1)+' R':'')+(dk.writeMb!=null?' / '+Number(dk.writeMb).toFixed(1)+' W MB/s':'');
+  var maxStorageTemp=null, storage=dk.storage||[];
+  for(var si=0;si<storage.length;si++) if(storage[si].temp!=null && (maxStorageTemp==null || storage[si].temp>maxStorageTemp)) maxStorageTemp=storage[si].temp;
+  var dt=$id('mt-sum-disk-temp'); dt.textContent=tempTxt(maxStorageTemp); dt.className='temp '+tempCls(maxStorageTemp);
+  setBar('mt-sum-disk-bar',dk.pct);
+  var down=Number(net.downKbps||0), up=Number(net.upKbps||0);
+  $id('mt-sum-net').textContent=(down>=1024?((down/1024).toFixed(1)+' MB/s'):(Math.round(down)+' KB/s'));
+  $id('mt-sum-net-sub').textContent='\u2193 '+Math.round(down)+' KB/s · \u2191 '+Math.round(up)+' KB/s';
+  setBar('mt-sum-net-bar',Math.min(100,down/100));
+  var fps=f.cur;
+  $id('mt-sum-fps').textContent=(fps!=null)?Math.round(fps)+' FPS':'--';
+  $id('mt-sum-fps-sub').textContent=(f.app?f.app+' ':'')+(f.ft!=null?Number(f.ft).toFixed(1)+' ms':'');
+  setBar('mt-sum-fps-bar',fps!=null?Math.min(100,fps):0);
+
+  // Per-core grid
+  var cores=c.perCore||[], ch=$id('mt-cores');
+  if(ch){
+    if(ch.children.length!==cores.length){
+      var hh='';
+      for(var i=0;i<cores.length;i++) hh+='<div class="mt-core"><small><span>CPU '+i+'</span><b id="mt-core-v-'+i+'">0%</b></small><div class="cbar"><i id="mt-core-b-'+i+'"></i></div></div>';
+      if(!cores.length) hh='<span class="sub">Per-core counters unavailable on this system.</span>';
+      ch.innerHTML=hh;
+    }
+    for(i=0;i<cores.length;i++){
+      var v=Number(cores[i])||0, vEl=$id('mt-core-v-'+i), bEl=$id('mt-core-b-'+i);
+      if(vEl) vEl.textContent=v.toFixed(0)+'%';
+      if(bEl){ bEl.style.width=Math.max(0,Math.min(100,v))+'%'; bEl.style.background=v>=85?'var(--bad)':(v>=60?'var(--warn)':'var(--acc)'); }
+    }
+  }
+  // Details cards
+  var md=$id('mt-mem-details');
+  if(md) md.innerHTML=
+    mtRow('Used',fmtSize(rUsed))+
+    mtRow('Available',(r.availMb!=null)?fmtSize(r.availMb*1048576):'--')+
+    mtRow('Total',fmtSize(rTotal))+
+    mtRow('Committed',(r.commitUsedMb!=null)?fmtSize(r.commitUsedMb*1048576):'--')+
+    mtRow('Commit limit',(r.commitTotalMb!=null)?fmtSize(r.commitTotalMb*1048576):'--')+
+    mtRow('Cached',(r.cacheMb!=null)?fmtSize(r.cacheMb*1048576):'--')+
+    mtRow('Page size',(r.pageSizeKb!=null)?Number(r.pageSizeKb).toFixed(0)+' KB':'--')+
+    mtRow('Load',(rPct!=null)?Number(rPct).toFixed(1)+'%':'--');
+  var sd=$id('mt-sys-details');
+  if(sd) sd.innerHTML=
+    mtRow('Uptime',fmtUptime(sys.uptimeSec))+
+    mtRow('Boot time',sys.bootMs?fmtTimeMs(sys.bootMs):'--')+
+    mtRow('Processes',sys.processes!=null?sys.processes:'--')+
+    mtRow('Threads',sys.threads!=null?sys.threads:'--')+
+    mtRow('Handles',sys.handles!=null?sys.handles:'--')+
+    mtRow('User',sys.user||'--')+
+    mtRow('Machine',sys.machine||'--')+
+    mtRow('Elevation',sys.elevated?'Administrator (all sensors available)':((d.sensors||[]).some(function(x){return x.source==='LibreHardwareMonitor';})?'Standard user (elevated sensor bridge active)':'Standard user (SMART/ACPI sensors may be blocked)'))+
+    mtRow('Portal',window.__portalLoggedIn?('signed in: '+(window.__portalUsername||'')):'read-only guest');
+  var cd=$id('mt-cpu-details');
+  if(cd) cd.innerHTML=
+    mtRow('Model',String(c.name||'CPU').replace(/\(R\)|\(TM\)/g,'').trim())+
+    mtRow('Cores / threads',(c.cores!=null?c.cores:'--')+' / '+(c.threads!=null?c.threads:'--'))+
+    mtRow('Base clock',c.baseClock?c.baseClock+' MHz':'--')+
+    mtRow('Current clock',c.clock!=null?Math.round(c.clock)+' MHz':'--')+
+    mtRow('Utilization',c.util!=null?Number(c.util).toFixed(1)+'%':'--')+
+    mtRow('Temperature',c.temp!=null?tempTxt(c.temp,1):'not exposed')+
+    mtRow('Package power',c.power!=null?Number(c.power).toFixed(1)+' W':'--');
+  var gd=$id('mt-gpu-details');
+  if(gd) gd.innerHTML=
+    mtRow('Model',g.name||'--')+
+    mtRow('Utilization',g.util!=null?Number(g.util).toFixed(0)+'%':'--')+
+    mtRow('Memory controller',g.memUtil!=null?Number(g.memUtil).toFixed(0)+'%':'--')+
+    mtRow('VRAM',(g.vramUsed!=null&&g.vramTotal!=null)?(Number(g.vramUsed)/1024).toFixed(1)+' / '+(Number(g.vramTotal)/1024).toFixed(1)+' GB':'--')+
+    mtRow('Temperature',g.temp!=null?tempTxt(g.temp):'not exposed')+
+    mtRow('Core clock',g.clock!=null?Math.round(g.clock)+' MHz':'--')+
+    mtRow('Memory clock',g.memClock!=null?Math.round(g.memClock)+' MHz':'--')+
+    mtRow('Power',g.power!=null?Number(g.power).toFixed(1)+' W':'--')+
+    mtRow('Fan',g.fan!=null?Math.round(g.fan)+'%':'--');
+  var sl=$id('mt-storage-list');
+  if(sl){
+    var sh='';
+    for(si=0;si<storage.length;si++){
+      var st=storage[si]; var stTemp=st.temp;
+      if(stTemp==null){
+        var stName=String(st.name||'').trim().toLowerCase(), sens=d.sensors||[];
+        for(var sj=0;sj<sens.length;sj++){
+          var se=sens[sj];
+          if(String(se.group||'').toLowerCase()==='storage' && String(se.kind||'').toLowerCase()==='temperature' && String(se.name||'').trim().toLowerCase().indexOf(stName)===0){ stTemp=Number(se.val); break; }
+        }
+      }
+      var tc=tempCls(stTemp);
+      sh+='<div class="mt-drive-row"><div><b>'+esc(st.name||'Disk')+'</b><small>'+esc([st.media,st.bus,st.size?fmtSize(st.size):'',st.health].filter(Boolean).join(' · '))+'</small>'+
+        (st.wear!=null||st.hours!=null?'<small>Wear '+esc(st.wear!=null?st.wear+'%':'--')+' · '+esc(st.hours!=null?Math.round(st.hours)+' h':'--')+'</small>':'')+'</div>'+
+        '<div style="text-align:right"><span class="mt-temp '+tc+'" style="font-size:15px;font-family:var(--mono)">'+esc(stTemp!=null?tempTxt(stTemp):'--')+'</span>'+(st.tempMax!=null?'<small style="display:block;color:var(--dim);font:9.5px var(--mono)">max '+esc(tempTxt(st.tempMax))+'</small>':'')+'</div></div>';
+    }
+    if(!sh) sh='<div class="sub" style="padding:6px 0">No SMART / reliability data yet (storage probe runs in the background; drives that do not expose temperature show --).</div>';
+    sl.innerHTML=sh;
+  }
+  var dl=$id('mt-drives'), drives=dk.drives||[];
+  if(dl){
+    var dh='';
+    for(var di=0;di<drives.length;di++){
+      var dr=drives[di]; var pct=(dr.total>0)?Math.round(dr.used/dr.total*100):0;
+      dh+='<div class="mt-drive-row"><div><b>'+esc((dr.label?dr.label+' ':'')+dr.drive)+'</b><small>'+esc([dr.type,dr.format,dr.ready?fmtSize(dr.free)+' free of '+fmtSize(dr.total):'not ready'].filter(Boolean).join(' · '))+'</small><div class="mt-meter disk" style="margin:4px 0 0"><i style="width:'+pct+'%"></i></div></div><span class="mono" style="font-size:11px;color:var(--mut)">'+pct+'%</span></div>';
+    }
+    dl.innerHTML=dh||'<div class="sub">No drives reported.</div>';
+  }
+  var nl=$id('mt-net-adapters'), adapters=(net.adapters||[]);
+  if(nl){
+    var nh='';
+    for(var ai=0;ai<adapters.length;ai++){
+      var ad=adapters[ai];
+      nh+='<div class="mt-drive-row"><div><b>'+esc(ad.name)+'</b><small>\u2193 '+Number(ad.downKbps||0).toFixed(1)+' KB/s · \u2191 '+Number(ad.upKbps||0).toFixed(1)+' KB/s</small></div><span class="mono" style="font-size:11px;color:var(--mut)">'+esc(ad.name)+'</span></div>';
+    }
+    nl.innerHTML=nh||'<div class="sub">No network adapters detected.</div>';
+  }
+  sensorCache=buildSensorList(d);
+  if(mtView==='sensors') renderSensors();
+}
+function buildSensorList(d){
+  var out=[], s=d.sensors||[];
+  for(var i=0;i<s.length;i++){
+    var it=s[i];
+    out.push({group:it.group||'System',name:it.name||'Sensor',kind:String(it.kind||'other').toLowerCase(),val:Number(it.val),unit:it.unit||'',source:it.source||'--'});
+  }
+  function hasTemp(grp){
+    for(var j=0;j<out.length;j++) if(out[j].kind==='temperature' && out[j].group===grp) return true;
+    return false;
+  }
+  var c=d.cpu||{}, g=d.gpu||{};
+  if(!hasTemp('CPU') && c.temp!=null) out.push({group:'CPU',name:'CPU package',kind:'temperature',val:Number(c.temp),unit:'C',source:'Janitor'});
+  if(!hasTemp('GPU') && g.temp!=null) out.push({group:'GPU',name:'GPU core',kind:'temperature',val:Number(g.temp),unit:'C',source:'Janitor'});
+  var storage=(d.disk&&d.disk.storage)||[];
+  for(i=0;i<storage.length;i++){
+    if(storage[i].temp!=null) out.push({group:'Storage',name:storage[i].name+' temperature',kind:'temperature',val:Number(storage[i].temp),unit:'C',source:'SMART'});
+  }
+  return out;
+}
+function fmtSensorVal(v,kind){
+  if(v==null||isNaN(v)) return '--';
+  if(kind==='temperature') return Number(v).toFixed(1);
+  if(kind==='fan'||kind==='clock') return Math.round(v).toString();
+  if(kind==='load'||kind==='fps') return Number(v).toFixed(1);
+  return Number(v).toFixed(2);
+}
+function renderSensors(){
+  var tb=$id('sensor-tbody'); if(!tb) return;
+  var q=($id('sensor-q').value||'').toLowerCase(), kind=$id('sensor-kind').value;
+  var rows=[];
+  for(var i=0;i<sensorCache.length;i++){
+    var s=sensorCache[i];
+    if(kind && s.kind!==kind) continue;
+    if(q && (String(s.name)+' '+String(s.group)+' '+String(s.source)+' '+String(s.kind)).toLowerCase().indexOf(q)<0) continue;
+    rows.push(s);
+  }
+  rows.sort(function(a,b){
+    var order={temperature:0,fan:1,power:2,voltage:3,clock:4,load:5,fps:6};
+    var oa=order[a.kind]!=null?order[a.kind]:9, ob=order[b.kind]!=null?order[b.kind]:9;
+    if(oa!==ob) return oa-ob;
+    if(a.kind==='temperature') return (Number(b.val)||0)-(Number(a.val)||0);
+    if(a.group!==b.group) return String(a.group).localeCompare(String(b.group));
+    return String(a.name).localeCompare(String(b.name));
+  });
+  var temps=rows.filter(function(x){return x.kind==='temperature';});
+  var cards=$id('mt-sensor-cards'), ch='';
+  for(i=0;i<temps.length && i<18;i++){
+    var t=temps[i], tc=tempCls(t.val);
+    ch+='<div class="mt-sensor-card"><div class="sk">'+esc(t.group)+'</div><div class="sv mt-temp '+tc+'">'+esc(fmtSensorVal(t.val,'temperature'))+'\u00b0C</div><div class="ss" title="'+esc(t.name)+'">'+esc(t.name)+' · '+esc(t.source)+'</div></div>';
+  }
+  if(!temps.length) ch='<div class="mt-sensor-card"><div class="sk">Temperature</div><div class="sv" style="font-size:15px">--</div><div class="ss">No temperature sensors exposed yet. Check the PlaygroundSensorBridge task or start Afterburner for more.</div></div>';
+  cards.innerHTML=ch;
+  var h='';
+  for(i=0;i<rows.length;i++){
+    var r=rows[i], cls=(r.kind==='temperature')?'mt-temp '+tempCls(r.val):'';
+    var unit=r.unit==='C'?'\u00b0C':r.unit;
+    h+='<tr><td><span class="mt-chip">'+esc(r.group)+'</span></td><td>'+esc(r.name)+'</td><td><span class="sub mono">'+esc(r.kind)+'</span></td>'+
+      '<td class="num '+cls+'" style="font-size:12px">'+esc(fmtSensorVal(r.val,r.kind))+'</td><td class="sub mono">'+esc(unit)+'</td><td class="sub">'+esc(r.source)+'</td></tr>';
+  }
+  if(!rows.length) h='<tr><td colspan="6" class="sub">No matching sensors.</td></tr>';
+  tb.innerHTML=h;
+  $id('sensor-count').textContent=rows.length+' sensors · '+temps.length+' temperatures · '+sensorCache.length+' total';
+}
+$id('sensor-q').oninput=renderSensors;
+$id('sensor-kind').onchange=renderSensors;
+function mtUpdateStatus(){
+  var left=$id('mt-status-left'), right=$id('mt-status-right');
+  if(left){
+    var sel=procSelPid?findProc(procSelPid):null;
+    left.textContent=procs.length+' processes'+(sel?' · selected: '+sel.name+' ('+sel.pid+')':'');
+  }
+  if(right && mtPerf && mtPerf.system){
+    var s=mtPerf.system;
+    right.textContent='Uptime '+fmtUptime(s.uptimeSec)+' · '+s.processes+' processes · '+s.threads+' threads · '+s.handles+' handles';
+  }
 }
 function renderPerf(d){
   if(!d||!d.ready) return;
+  mtPerf=d;
   var pu=$id('perf-updated'); if(pu) pu.textContent='updated '+new Date().toTimeString().slice(0,8);
   var ob=$id('osdbtn');
-  ob.classList.toggle('on', !!d.osd);
-  ob.innerHTML = ic('monitor') + (d.osd?'<span>PC Screen OSD: ON</span>':'<span>PC Screen OSD</span>');
+  if(ob){
+    ob.classList.toggle('on', !!d.osd);
+    ob.innerHTML = ic('monitor') + (d.osd?'<span>PC Screen OSD: ON</span>':'<span>PC Screen OSD</span>');
+  }
   var src=d.sources||{};
-  $id('src-rtss').textContent='RTSS: '+(src.rtss?'live':'off'); $id('src-rtss').className='b '+(src.rtss?'ok':'');
-  $id('src-ab').textContent='AB: '+(src.afterburner?'live':'off'); $id('src-ab').className='b '+(src.afterburner?'ok':'');
-  $id('src-nv').textContent='GPU: '+(src.nvidia?'nvidia-smi':(src.afterburner?'Afterburner':'basic')); $id('src-nv').className='b '+((src.nvidia||src.afterburner)?'ok':'warn');
-  $id('launch-rtss').style.display=(src.rtssInstalled&&!src.rtss)?'':'none';
-  $id('launch-ab').style.display=(src.afterburnerInstalled&&!src.afterburner)?'':'none';
+  var sr=$id('src-rtss'); if(sr){ sr.textContent='RTSS: '+(src.rtss?'live':'off'); sr.className='b '+(src.rtss?'ok':''); }
+  var sa=$id('src-ab'); if(sa){ sa.textContent='AB: '+(src.afterburner?'live':'off'); sa.className='b '+(src.afterburner?'ok':''); }
+  var sn=$id('src-nv'); if(sn){ sn.textContent='GPU: '+(src.nvidia?'nvidia-smi':(src.afterburner?'Afterburner':'basic')); sn.className='b '+((src.nvidia||src.afterburner)?'ok':'warn'); }
+  var lr=$id('launch-rtss'); if(lr) lr.style.display=(src.rtssInstalled&&!src.rtss)?'':'none';
+  var la=$id('launch-ab'); if(la) la.style.display=(src.afterburnerInstalled&&!src.afterburner)?'':'none';
 
   var f=d.fps||{};
   $id('m-fps').textContent=(f.cur!=null)?Math.round(f.cur)+' FPS':'--';
@@ -2176,20 +3329,26 @@ function renderPerf(d){
   var rm=[]; if(r.name)rm.push(r.name);
   $id('m-ram-meta').textContent=rm.join(' \u00b7 ')||'--';
   pushHist(perfHist.ram,rPct); drawChart('c-ram',perfHist.ram,100,'#a78bfa');
+
+  renderPerfExtras(d);
+  mtUpdateStatus();
 }
 function refreshPerf(){ return jget('/api/perf').then(renderPerf).catch(function(){}); }
 $id('launch-rtss').onclick=function(){ fetch('/api/monlaunch?app=rtss').then(function(){ setTimeout(refreshPerf,1500); }); };
 $id('launch-ab').onclick=function(){ fetch('/api/monlaunch?app=afterburner').then(function(){ setTimeout(refreshPerf,2000); }); };
 $id('osdbtn').onclick=function(){ var on=$id('osdbtn').classList.contains('on'); fetch('/api/osd?state='+(on?'off':'on')).then(function(r){return r.json();}).then(function(j){ toast('OSD '+(j.osd?'ON':'OFF')); refreshPerf(); }); };
-$id('open-monitor-detail').onclick=function(){
-  var d=$id('monitor-drawer');
-  showTab('proc');
-  if(d) d.open=true;
-  var t=$id('tab-proc');
-  if(t && t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'start'});
-};
-(function(){ var md=$id('monitor-drawer'); if(md) md.addEventListener('toggle', function(){ if(md.open){ redrawCharts(); onProcShown(); } }); })();
-
+document.addEventListener('keydown',function(e){
+  if($id('tab-proc').hidden) return;
+  if($id('modal').classList.contains('on')) return;
+  if(e.key==='Escape'){ procHideContext(); return; }
+  var inp=e.target.closest('input,textarea,select,[contenteditable="true"]');
+  var ctrl=e.ctrlKey||e.metaKey;
+  if(ctrl && e.key.toLowerCase()==='f' && mtView==='processes'){ e.preventDefault(); $id('psearch').focus(); return; }
+  if(inp) return;
+  if(e.key==='Delete' && procSelPid && mtView!=='services' && mtView!=='startup'){ e.preventDefault(); killPid(procSelPid,false); return; }
+  if(e.key==='Enter' && procSelPid && mtView!=='services' && mtView!=='startup'){ e.preventDefault(); openProcProps(procSelPid); return; }
+  if(e.key==='F5'){ e.preventDefault(); if(mtView==='startup') loadStartup(); else if(mtView==='services') loadServices(); else if(mtView==='users') loadUsers(); else { refreshProcs(); refreshPerf(); } return; }
+});
 /* ================= file explorer ================= */
 var FS_PC='__THIS_PC__';
 var fsCur=FS_PC, fsClip=null, fsHistory=[], fsFwd=[], fsSelected=null;
@@ -3463,8 +4622,8 @@ function rcHasActual(){ return rcMode === 'actual' || rcMode === 'both'; }
 function rcHasRdp(){ return rcMode === 'rdp' || rcMode === 'both'; }
 function setActPreset(name){
   actPreset = (name === 'game') ? {name:'game', fps:30, q:45} : {name:'read', fps:12, q:92};
-  $id('act-mode-read').className = 'btn xs' + (name === 'read' ? ' acc' : '');
-  $id('act-mode-game').className = 'btn xs' + (name === 'game' ? ' acc' : '');
+  $id('act-mode-read').classList.toggle('acc', name === 'read');
+  $id('act-mode-game').classList.toggle('acc', name === 'game');
   updateViewerStatusRow();
   if (rcHasActual()) actualStartStream();
 }
@@ -3481,9 +4640,9 @@ function setRcMode(m){
   else if (isRdp) setActiveScreen('rdp');
   else setActiveScreen(activeScreen);
   $id('rc-stage').classList.toggle('both', isBoth);
-  $id('rc-mode-actual').className = 'btn xs' + (isAct ? ' acc' : '');
-  $id('rc-mode-rdp').className = 'btn xs' + (isRdp ? ' acc' : '');
-  $id('rc-mode-both').className = 'btn xs' + (isBoth ? ' acc' : '');
+  $id('rc-mode-actual').classList.toggle('acc', isAct);
+  $id('rc-mode-rdp').classList.toggle('acc', isRdp);
+  $id('rc-mode-both').classList.toggle('acc', isBoth);
   $id('rc-both-note').style.display = isBoth ? 'inline' : 'none';
   $id('rc-actual-wrap').style.display = hasAct ? 'flex' : 'none';
   $id('rc-act-btns').style.display = hasAct ? 'flex' : 'none';
@@ -3537,8 +4696,9 @@ $id('rc-mode-rdp').onclick = function(){ setRcMode('rdp'); };
 $id('rc-mode-both').onclick = function(){ setRcMode('both'); };
 $id('act-interact').onclick = function(){
   actInteract = !actInteract;
-  this.textContent = 'Interactive: ' + (actInteract ? 'ON' : 'OFF');
-  this.className = 'btn xs' + (actInteract ? ' acc' : '');
+  this.classList.toggle('acc', actInteract);
+  this.setAttribute('aria-pressed', actInteract ? 'true' : 'false');
+  this.setAttribute('data-tip', 'Interactive input \u00b7 ' + (actInteract ? 'ON' : 'OFF'));
   updateViewerStatusRow();
 };
 $id('act-release').onclick = function(){ fetch('/api/releaseall').then(function(){ toast('Keys released'); }); };
@@ -3686,12 +4846,72 @@ setInterval(function(){
 }, 1000);
 window.addEventListener('beforeunload', function(){ actualAbortReader(); });
 
+/* ================= hold-to-reveal tooltips ================= */
+(function(){
+  var tip = document.createElement('div');
+  tip.id = 'holdtip'; tip.setAttribute('role','tooltip'); tip.hidden = true;
+  document.body.appendChild(tip);
+  var timer = null, cur = null, sx = 0, sy = 0, HOLD_MS = 550;
+  function hide(){
+    if (timer){ clearTimeout(timer); timer = null; }
+    cur = null; tip.classList.remove('on'); tip.hidden = true;
+  }
+  function place(el){
+    var t = el.getAttribute('data-tip');
+    if (!t) return;
+    tip.textContent = t;
+    tip.hidden = false;
+    var r = el.getBoundingClientRect();
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    var x = Math.min(window.innerWidth - tw - 8, Math.max(8, r.left + r.width / 2 - tw / 2));
+    var y = r.top - th - 8;
+    if (y < 8) y = r.bottom + 8;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tip.classList.add('on');
+  }
+  function arm(el){
+    if (!el || !el.getAttribute('data-tip')) return;
+    hide();
+    cur = el;
+    timer = setTimeout(function(){ timer = null; if (cur === el && el.isConnected) place(el); }, HOLD_MS);
+  }
+  document.addEventListener('pointerover', function(e){
+    if (e.pointerType === 'touch') return;
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (el === cur) return;
+    arm(el);
+  });
+  document.addEventListener('pointerout', function(e){
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!el) return;
+    var to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tip]') : null;
+    if (to === el) return;
+    hide();
+  });
+  document.addEventListener('pointerdown', function(e){
+    sx = e.clientX; sy = e.clientY;
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (el) arm(el); else hide();
+  });
+  document.addEventListener('pointermove', function(e){
+    if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) hide();
+  });
+  document.addEventListener('pointerup', hide);
+  document.addEventListener('pointercancel', hide);
+  document.addEventListener('focusin', function(e){
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (el && el.matches && el.matches(':focus-visible')) arm(el);
+  });
+  document.addEventListener('focusout', hide);
+  window.addEventListener('scroll', hide, true);
+})();
+
 /* ================= boot + intervals ================= */
 buildKb();
 var savedTab=(function(){ try{ return localStorage.getItem('ps-tab'); }catch(e){ return null; } })();
-showTab(savedTab && ['kb','media','proc','files','tools','remote'].indexOf(savedTab)>=0 ? savedTab : 'kb');
+showTab(savedTab && ['kb','media','tools','remote'].indexOf(savedTab)>=0 ? savedTab : 'kb');
 syncHdrH();
-setRcMode('both'); /* keep both desktop sessions visible across category navigation */
+setRcMode('actual'); /* start on the actual screen only; RDP is opt-in */
 refresh().catch(function(){});
 refreshSys(); refreshMedia(); refreshProcs(); refreshPerf(); refreshRemaps();
 jget('/api/fs/roots').then(function(d){
@@ -3701,6 +4921,7 @@ jget('/api/fs/roots').then(function(d){
 setInterval(function(){ refresh().catch(function(){}); },600);
 setInterval(function(){ if(!perfFrozen) refreshPerf(); },1000); setInterval(refreshMedia,1500); setInterval(refreshSys,3000);
 setInterval(function(){ if(!procFrozen && procViewActive()) refreshProcs(); },2000); setInterval(refreshRemaps,2000);
+setInterval(function(){ if(procViewActive() && !document.hidden){ if(mtView==='startup') loadStartup(); else if(mtView==='services') loadServices(); else if(mtView==='users') loadUsers(); } },5000);
 </script>
 </body>
 </html>
