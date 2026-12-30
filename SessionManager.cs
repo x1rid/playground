@@ -59,6 +59,30 @@ namespace Playground.Security
             return entry;
         }
 
+        public List<SessionEntry> SnapshotActiveSessions(DateTime? nowUtc = null)
+        {
+            DateTime now = nowUtc ?? DateTime.UtcNow;
+            var result = new List<SessionEntry>();
+            lock (_gate)
+            {
+                foreach (var e in _sessions.Values)
+                {
+                    if (e.Revoked || now >= e.ExpiresUtc) continue;
+                    result.Add(new SessionEntry { SessionId = e.SessionId, CsrfToken = e.CsrfToken, CreatedUtc = e.CreatedUtc, ExpiresUtc = e.ExpiresUtc, Revoked = false });
+                }
+            }
+            return result;
+        }
+
+        public void RestoreSession(SessionEntry entry)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(entry.SessionId) || entry.SessionId.Length < 40 ||
+                string.IsNullOrWhiteSpace(entry.CsrfToken) || entry.CsrfToken.Length < 40 || entry.ExpiresUtc <= DateTime.UtcNow)
+                return;
+            entry.Revoked = false;
+            lock (_gate) _sessions[entry.SessionId] = entry;
+        }
+
         public SessionEntry ValidateSession(string sessionId, DateTime? nowUtc = null)
         {
             if (string.IsNullOrWhiteSpace(sessionId) || sessionId.Length < 40) return null;

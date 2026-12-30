@@ -3,6 +3,7 @@ logs/
 *.log
 *token*
 portal-auth.dat
+portal-sessions.dat
 *password*
 *.key
 *.pem

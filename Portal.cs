@@ -129,6 +129,7 @@ class Program
     static string uploadsDir;
     // Local password verifier and browser sessions protect every mutating route.
     static string authConfigPath = "";
+    static string sessionStorePath = "";
     sealed class PortalUser
     {
         public string Username;
@@ -140,7 +141,7 @@ class Program
     static readonly Dictionary<string, string> sessionUsers = new Dictionary<string, string>(StringComparer.Ordinal);
     static bool authConfigured = false;
     static readonly object authGate = new object();
-    static readonly Playground.Security.SessionManager sessionMgr = new Playground.Security.SessionManager(TimeSpan.FromHours(12));
+    static readonly Playground.Security.SessionManager sessionMgr = new Playground.Security.SessionManager(TimeSpan.FromDays(365));
 
     // Remap tables (in memory). Keys are VK codes; mouse buttons are names.
     static readonly Dictionary<int, int> keyRemap = new Dictionary<int, int>();
@@ -285,7 +286,9 @@ class Program
         Directory.CreateDirectory(uploadsDir);
 
         authConfigPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "portal-auth.dat");
+        sessionStorePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "portal-sessions.dat");
         LoadAuthConfig();
+        LoadPersistedSessions();
 
         IPAddress bindIp;
         if (bind == "0.0.0.0" || bind == "*") bindIp = IPAddress.Any;
@@ -463,7 +466,7 @@ class Program
                         }
                     }
                     WriteResp(s, 200, "application/json", "{\"configured\":" + (configured ? "true" : "false") +
-                        ",\"loggedIn\":" + (activeSess != null ? "true" : "false") + ",\"username\":" + Quote(username) + ",\"role\":" + Quote(role) + "}", null);
+                        ",\"loggedIn\":" + (activeSess != null ? "true" : "false") + ",\"username\":" + Quote(username) + ",\"role\":" + Quote(role) + ",\"csrf\":" + Quote(activeSess != null ? activeSess.CsrfToken : "") + "}", null);
                     return;
                 }
                 if (route == "/api/auth/setup" && method == "POST")
@@ -503,7 +506,8 @@ class Program
                     }
                     activeSess = sessionMgr.CreateSession();
                     lock (authGate) sessionUsers[activeSess.SessionId] = username;
-                    string setupCookie = "Set-Cookie: portal_sid=" + activeSess.SessionId + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200";
+                    SavePersistedSessions();
+                    string setupCookie = "Set-Cookie: portal_sid=" + activeSess.SessionId + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000";
                     WriteResp(s, 200, "application/json", "{\"ok\":true,\"username\":" + Quote(username) + ",\"role\":\"admin\",\"csrf\":" + Quote(activeSess.CsrfToken) + "}", setupCookie);
                     return;
                 }
@@ -526,7 +530,8 @@ class Program
                     }
                     activeSess = sessionMgr.RotateSession(sidCookie);
                     lock (authGate) sessionUsers[activeSess.SessionId] = found.Username;
-                    string loginCookie = "Set-Cookie: portal_sid=" + activeSess.SessionId + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200";
+                    SavePersistedSessions();
+                    string loginCookie = "Set-Cookie: portal_sid=" + activeSess.SessionId + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000";
                     WriteResp(s, 200, "application/json", "{\"ok\":true,\"username\":" + Quote(found.Username) + ",\"role\":" + Quote(found.Role) + ",\"csrf\":" + Quote(activeSess.CsrfToken) + "}", loginCookie);
                     return;
                 }
@@ -546,6 +551,7 @@ class Program
                 if (route == "/api/auth/logout" && method == "POST")
                 {
                     if (!string.IsNullOrEmpty(sidCookie)) { sessionMgr.RevokeSession(sidCookie); lock (authGate) sessionUsers.Remove(sidCookie); }
+                    SavePersistedSessions();
                     string clr = "Set-Cookie: portal_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
                     WriteResp(s, 200, "application/json", "{\"ok\":true}", clr);
                     return;
@@ -576,6 +582,89 @@ class Program
                     }
                 }
                 // ----------------------------------------------------------------
+
+                if (route == "/api/auth/user/add" || route == "/api/auth/user/password" || route == "/api/auth/user/delete")
+                {
+                    if (!IsAdminSession(activeSess))
+                    {
+                        WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"admin_required\"}", null);
+                        return;
+                    }
+                    string body = ReadBody(s, buf, bodyStart, n, lines);
+                    string targetUser = JsonStr(body, "username").Trim();
+                    if (route == "/api/auth/user/add")
+                    {
+                        string password = JsonStr(body, "password");
+                        string role = JsonStr(body, "role");
+                        if (!ValidUsername(targetUser) || password.Length < 12 || password.Length > 1024 || (role != "operator" && role != "admin"))
+                        {
+                            WriteResp(s, 400, "application/json", "{\"ok\":false,\"error\":\"Enter a valid username, a password of at least 12 characters, and a supported role.\"}", null);
+                            return;
+                        }
+                        lock (authGate)
+                        {
+                            if (authUsers.ContainsKey(targetUser) || authUsers.Count >= 32)
+                            {
+                                WriteResp(s, 409, "application/json", "{\"ok\":false,\"error\":\"That username already exists or the 32-user limit was reached.\"}", null);
+                                return;
+                            }
+                            byte[] salt = new byte[16]; using (var rng = new RNGCryptoServiceProvider()) rng.GetBytes(salt);
+                            authUsers[targetUser] = new PortalUser { Username = targetUser, Role = role, Salt = salt, Hash = HashPassword(password, salt) };
+                            if (!SaveAuthConfig()) { authUsers.Remove(targetUser); WriteResp(s, 500, "application/json", "{\"ok\":false,\"error\":\"Could not save user.\"}", null); return; }
+                        }
+                        WriteResp(s, 200, "application/json", "{\"ok\":true}", null);
+                        return;
+                    }
+                    if (route == "/api/auth/user/password")
+                    {
+                        string password = JsonStr(body, "password");
+                        if (password.Length < 12 || password.Length > 1024)
+                        {
+                            WriteResp(s, 400, "application/json", "{\"ok\":false,\"error\":\"Use a password of at least 12 characters.\"}", null);
+                            return;
+                        }
+                        lock (authGate)
+                        {
+                            PortalUser target;
+                            if (!authUsers.TryGetValue(targetUser, out target)) { WriteResp(s, 404, "application/json", "{\"ok\":false,\"error\":\"User not found.\"}", null); return; }
+                            byte[] oldSalt = target.Salt, oldHash = target.Hash;
+                            byte[] salt = new byte[16]; using (var rng = new RNGCryptoServiceProvider()) rng.GetBytes(salt);
+                            target.Salt = salt; target.Hash = HashPassword(password, salt);
+                            if (!SaveAuthConfig()) { target.Salt = oldSalt; target.Hash = oldHash; WriteResp(s, 500, "application/json", "{\"ok\":false,\"error\":\"Could not save password.\"}", null); return; }
+                            var revoke = new List<string>();
+                            foreach (var pair in sessionUsers) if (pair.Value.Equals(target.Username, StringComparison.OrdinalIgnoreCase) && pair.Key != activeSess.SessionId) revoke.Add(pair.Key);
+                            foreach (string id in revoke) { sessionMgr.RevokeSession(id); sessionUsers.Remove(id); }
+                        }
+                        SavePersistedSessions();
+                        WriteResp(s, 200, "application/json", "{\"ok\":true}", null);
+                        return;
+                    }
+                    lock (authGate)
+                    {
+                        PortalUser target;
+                        if (!authUsers.TryGetValue(targetUser, out target)) { WriteResp(s, 404, "application/json", "{\"ok\":false,\"error\":\"User not found.\"}", null); return; }
+                        string currentName; sessionUsers.TryGetValue(activeSess.SessionId, out currentName);
+                        if (target.Username.Equals(currentName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            WriteResp(s, 400, "application/json", "{\"ok\":false,\"error\":\"Log in as another administrator before deleting this account.\"}", null);
+                            return;
+                        }
+                        int admins = 0; foreach (var user in authUsers.Values) if (user.Role == "admin") admins++;
+                        if (target.Role == "admin" && admins <= 1)
+                        {
+                            WriteResp(s, 400, "application/json", "{\"ok\":false,\"error\":\"The last administrator cannot be deleted.\"}", null);
+                            return;
+                        }
+                        authUsers.Remove(target.Username);
+                        if (!SaveAuthConfig()) { authUsers[target.Username] = target; WriteResp(s, 500, "application/json", "{\"ok\":false,\"error\":\"Could not delete user.\"}", null); return; }
+                        var revoke = new List<string>();
+                        foreach (var pair in sessionUsers) if (pair.Value.Equals(target.Username, StringComparison.OrdinalIgnoreCase)) revoke.Add(pair.Key);
+                        foreach (string id in revoke) { sessionMgr.RevokeSession(id); sessionUsers.Remove(id); }
+                    }
+                    SavePersistedSessions();
+                    WriteResp(s, 200, "application/json", "{\"ok\":true}", null);
+                    return;
+                }
 
                 if (route == "/api/quit")
                 {
@@ -956,9 +1045,7 @@ class Program
                 }
                 if (route == "/api/fs/zip")
                 {
-                    string fsP = Query(path, "path");
-                    if (!IsPathAllowed(fsP)) { WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"path_outside_allowed_root\"}"); return; }
-                    FsZipDownload(s, fsP);
+                    FsZipDownload(s, Query(path, "path"));
                     return;
                 }
                 if (route == "/api/fs/search")
@@ -966,6 +1053,33 @@ class Program
                     string fsDir = Query(path, "dir");
                     if (!IsPathAllowed(fsDir)) { WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"path_outside_allowed_root\"}"); return; }
                     WriteResp(s, 200, "application/json", FsSearchJson(fsDir, Query(path, "q")));
+                    return;
+                }
+                if (route == "/api/fs/props")
+                {
+                    string fsP = Query(path, "path");
+                    if (!IsPathAllowed(fsP)) { WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"path_outside_allowed_root\"}"); return; }
+                    WriteResp(s, 200, "application/json", FsPropsJson(fsP));
+                    return;
+                }
+                if (route == "/api/fs/hash")
+                {
+                    string fsP = Query(path, "path");
+                    if (!IsPathAllowed(fsP)) { WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"path_outside_allowed_root\"}"); return; }
+                    WriteResp(s, 200, "application/json", FsHashJson(fsP));
+                    return;
+                }
+                if (route == "/api/fs/extract")
+                {
+                    if (method != "POST") { WriteResp(s, 405, "application/json", "{\"ok\":false,\"error\":\"method_not_allowed\"}"); return; }
+                    string fsP = Query(path, "path"), fsTo = Query(path, "to");
+                    if (!IsPathAllowed(fsP) || !IsPathAllowed(fsTo)) { WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"path_outside_allowed_root\"}"); return; }
+                    WriteResp(s, 200, "application/json", FsExtractZip(fsP, fsTo));
+                    return;
+                }
+                if (route.StartsWith("/fonts/", StringComparison.Ordinal))
+                {
+                    ServeFont(s, route);
                     return;
                 }
                 if (route == "/media")
@@ -2967,23 +3081,46 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         {
             try
             {
-                if (!d.IsReady) continue;
+                bool ready = false;
+                try { ready = d.IsReady; } catch { }
+                string label = "", fmt = "", dtype = "";
+                long free = 0, total = 0;
+                try { label = d.VolumeLabel ?? ""; } catch { }
+                try { fmt = d.DriveFormat ?? ""; } catch { }
+                try { dtype = d.DriveType.ToString(); } catch { }
+                if (ready)
+                {
+                    try { free = d.AvailableFreeSpace; } catch { }
+                    try { total = d.TotalSize; } catch { }
+                }
                 if (!first) sb.Append(',');
                 first = false;
                 sb.Append("{\"path\":").Append(Quote(d.Name))
-                  .Append(",\"label\":").Append(Quote(d.VolumeLabel ?? ""))
-                  .Append(",\"free\":").Append(d.AvailableFreeSpace)
-                  .Append(",\"total\":").Append(d.TotalSize).Append('}');
+                  .Append(",\"label\":").Append(Quote(label))
+                  .Append(",\"ready\":").Append(ready ? "true" : "false")
+                  .Append(",\"format\":").Append(Quote(fmt))
+                  .Append(",\"type\":").Append(Quote(dtype))
+                  .Append(",\"free\":").Append(free)
+                  .Append(",\"total\":").Append(total).Append('}');
             }
             catch { }
         }
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string appRoot = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         sb.Append("],\"places\":[");
         var places = new[] {
             new[] { "Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) },
-            new[] { "Downloads", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") },
+            new[] { "Downloads", Path.Combine(home, "Downloads") },
             new[] { "Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) },
             new[] { "Pictures", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) },
-            new[] { "ADMIN", AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\') }
+            new[] { "Music", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic) },
+            new[] { "Videos", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) },
+            new[] { "Home", home },
+            new[] { "ADMIN", appRoot },
+            new[] { "Media", Path.Combine(appRoot, "media") },
+            new[] { "Uploads", Path.Combine(appRoot, "uploads") },
+            new[] { "Windows", Environment.GetFolderPath(Environment.SpecialFolder.Windows) },
+            new[] { "Program Files", Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) }
         };
         first = true;
         foreach (var pl in places)
@@ -2993,7 +3130,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             first = false;
             sb.Append("{\"name\":").Append(Quote(pl[0])).Append(",\"path\":").Append(Quote(pl[1])).Append('}');
         }
-        sb.Append("]}");
+        sb.Append("],\"home\":").Append(Quote(home)).Append('}');
         return sb.ToString();
     }
 
@@ -3012,7 +3149,10 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             files.Sort(delegate(FileInfo a, FileInfo b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
 
             var sb = new StringBuilder();
-            sb.Append("{\"ok\":true,\"path\":").Append(Quote(full)).Append(",\"parent\":").Append(Quote(parent)).Append(",\"items\":[");
+            sb.Append("{\"ok\":true,\"path\":").Append(Quote(full)).Append(",\"parent\":").Append(Quote(parent))
+              .Append(",\"mod\":").Append(Quote(di.LastWriteTime.ToString("yyyy-MM-dd HH:mm")))
+              .Append(",\"created\":").Append(Quote(di.CreationTime.ToString("yyyy-MM-dd HH:mm")))
+              .Append(",\"items\":[");
             bool first = true;
             foreach (var d in dirs)
             {
@@ -3020,6 +3160,9 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                 first = false;
                 sb.Append("{\"name\":").Append(Quote(d.Name))
                   .Append(",\"isDir\":true,\"size\":0,\"mod\":").Append(Quote(d.LastWriteTime.ToString("yyyy-MM-dd HH:mm")))
+                  .Append(",\"created\":").Append(Quote(d.CreationTime.ToString("yyyy-MM-dd HH:mm")))
+                  .Append(",\"attr\":").Append(Quote(d.Attributes.ToString()))
+                  .Append(",\"hidden\":").Append((d.Attributes & FileAttributes.Hidden) != 0 ? "true" : "false")
                   .Append(",\"ext\":\"\"}");
             }
             foreach (var f in files)
@@ -3029,6 +3172,9 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                 sb.Append("{\"name\":").Append(Quote(f.Name))
                   .Append(",\"isDir\":false,\"size\":").Append(f.Length)
                   .Append(",\"mod\":").Append(Quote(f.LastWriteTime.ToString("yyyy-MM-dd HH:mm")))
+                  .Append(",\"created\":").Append(Quote(f.CreationTime.ToString("yyyy-MM-dd HH:mm")))
+                  .Append(",\"attr\":").Append(Quote(f.Attributes.ToString()))
+                  .Append(",\"hidden\":").Append((f.Attributes & FileAttributes.Hidden) != 0 ? "true" : "false")
                   .Append(",\"ext\":").Append(Quote(f.Extension.ToLowerInvariant())).Append('}');
             }
             sb.Append("]}");
@@ -3241,20 +3387,49 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
     }
 
-    static void FsZipDownload(NetworkStream s, string dirPath)
+    static void FsZipDownload(NetworkStream s, string zipParam)
     {
-        if (string.IsNullOrWhiteSpace(dirPath) || !Directory.Exists(dirPath))
+        if (string.IsNullOrWhiteSpace(zipParam))
         {
-            WriteResp(s, 404, "text/plain; charset=utf-8", "folder not found");
+            WriteResp(s, 404, "text/plain; charset=utf-8", "nothing to zip");
+            return;
+        }
+        var paths = new List<string>();
+        foreach (string raw in zipParam.Split('|'))
+        {
+            string p = raw.Trim();
+            if (p.Length == 0) continue;
+            if (!IsPathAllowed(p)) { WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"path_outside_allowed_root\"}"); return; }
+            if (File.Exists(p) || Directory.Exists(p)) paths.Add(p);
+        }
+        if (paths.Count == 0)
+        {
+            WriteResp(s, 404, "text/plain; charset=utf-8", "file or folder not found");
             return;
         }
         string tmpZip = Path.Combine(Path.GetTempPath(), "ps-zip-" + Guid.NewGuid().ToString("N") + ".zip");
         try
         {
-            string cmd = "Compress-Archive -LiteralPath '" + dirPath.Replace("'", "''") + "' -DestinationPath '" + tmpZip.Replace("'", "''") + "' -Force";
+            var q = new StringBuilder();
+            q.Append("@(");
+            for (int i = 0; i < paths.Count; i++)
+            {
+                if (i > 0) q.Append(',');
+                q.Append("'").Append(paths[i].Replace("'", "''")).Append("'");
+            }
+            q.Append(")");
+            string cmd = "Compress-Archive -LiteralPath " + q + " -DestinationPath '" + tmpZip.Replace("'", "''") + "' -Force";
             RunPowerShellCmd(cmd);
             if (!File.Exists(tmpZip)) { WriteResp(s, 500, "text/plain; charset=utf-8", "zip failed"); return; }
-            string zipName = Path.GetFileName(dirPath.TrimEnd('\\', '/')) + ".zip";
+            string zipName;
+            if (paths.Count == 1)
+            {
+                string one = paths[0].TrimEnd('\\', '/');
+                string baseName = Path.GetFileName(one);
+                if (File.Exists(one)) baseName = Path.GetFileNameWithoutExtension(one);
+                zipName = baseName + ".zip";
+            }
+            else zipName = "selection.zip";
             long len = new FileInfo(tmpZip).Length;
             string head = "HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: " + len +
                 "\r\nContent-Disposition: attachment; filename=\"" + zipName.Replace("\"", "_") +
@@ -3272,6 +3447,88 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         finally { try { File.Delete(tmpZip); } catch { } }
     }
 
+    static string FsPropsJson(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return "{\"ok\":false,\"error\":\"empty path\"}";
+        try
+        {
+            bool isDir = Directory.Exists(path);
+            bool isFile = File.Exists(path);
+            if (!isDir && !isFile) return "{\"ok\":false,\"error\":\"not found\"}";
+            string full = Path.GetFullPath(path);
+            string created = "", modified = "", accessed = "", attrs = "";
+            long size = 0;
+            if (isDir)
+            {
+                var di = new DirectoryInfo(full);
+                created = di.CreationTime.ToString("yyyy-MM-dd HH:mm:ss");
+                modified = di.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss");
+                accessed = di.LastAccessTime.ToString("yyyy-MM-dd HH:mm:ss");
+                attrs = di.Attributes.ToString();
+                try
+                {
+                    int files = 0, dirs = 0;
+                    foreach (var fi in di.GetFiles()) { files++; try { size += fi.Length; } catch { } }
+                    foreach (var d in di.GetDirectories()) dirs++;
+                    return "{\"ok\":true,\"path\":" + Quote(full) + ",\"name\":" + Quote(di.Name) +
+                        ",\"isDir\":true,\"size\":" + size + ",\"files\":" + files + ",\"folders\":" + dirs +
+                        ",\"created\":" + Quote(created) + ",\"modified\":" + Quote(modified) + ",\"accessed\":" + Quote(accessed) +
+                        ",\"attributes\":" + Quote(attrs) + ",\"ext\":\"\"}";
+                }
+                catch { }
+            }
+            var f = new FileInfo(full);
+            created = f.CreationTime.ToString("yyyy-MM-dd HH:mm:ss");
+            modified = f.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss");
+            accessed = f.LastAccessTime.ToString("yyyy-MM-dd HH:mm:ss");
+            attrs = f.Attributes.ToString();
+            size = f.Length;
+            return "{\"ok\":true,\"path\":" + Quote(full) + ",\"name\":" + Quote(f.Name) +
+                ",\"isDir\":false,\"size\":" + size + ",\"created\":" + Quote(created) +
+                ",\"modified\":" + Quote(modified) + ",\"accessed\":" + Quote(accessed) +
+                ",\"attributes\":" + Quote(attrs) + ",\"ext\":" + Quote(f.Extension.ToLowerInvariant()) + "}";
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+    }
+
+    static string FsHashJson(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return "{\"ok\":false,\"error\":\"file not found\"}";
+        try
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                byte[] hash = sha.ComputeHash(fs);
+                var sb = new StringBuilder();
+                for (int i = 0; i < hash.Length; i++) sb.Append(hash[i].ToString("x2"));
+                long size = new FileInfo(path).Length;
+                return "{\"ok\":true,\"alg\":\"SHA-256\",\"hash\":" + Quote(sb.ToString()) + ",\"size\":" + size + "}";
+            }
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+    }
+
+    static string FsExtractZip(string zipPath, string destDir)
+    {
+        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath))
+            return "{\"ok\":false,\"error\":\"zip file not found\"}";
+        try
+        {
+            if (string.IsNullOrWhiteSpace(destDir))
+                destDir = Path.Combine(Path.GetDirectoryName(zipPath), Path.GetFileNameWithoutExtension(zipPath));
+            if (!IsPathAllowed(destDir)) return "{\"ok\":false,\"error\":\"path_outside_allowed_root\"}";
+            Directory.CreateDirectory(destDir);
+            string cmd = "Expand-Archive -LiteralPath '" + zipPath.Replace("'", "''") +
+                "' -DestinationPath '" + destDir.Replace("'", "''") + "' -Force";
+            RunPowerShellCmd(cmd);
+            Log("fs extract " + zipPath + " -> " + destDir);
+            return "{\"ok\":true,\"path\":" + Quote(destDir) + "}";
+        }
+        catch (Exception e) { return "{\"ok\":false,\"error\":" + Quote(e.Message) + "}"; }
+    }
+
     static string FsSearchJson(string dir, string q)
     {
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir) || string.IsNullOrWhiteSpace(q))
@@ -3280,7 +3537,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         var stack = new Stack<string>();
         stack.Push(dir);
         long deadline = unchecked((uint)Environment.TickCount) + 3000;
-        while (stack.Count > 0 && rows.Count < 100 && unchecked((uint)Environment.TickCount) < deadline)
+        while (stack.Count > 0 && rows.Count < 300 && unchecked((uint)Environment.TickCount) < deadline)
         {
             string cur = stack.Pop();
             try
@@ -3289,8 +3546,11 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                 {
                     string n = Path.GetFileName(d);
                     if (n.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                        rows.Add("{\"name\":" + Quote(n) + ",\"path\":" + Quote(d) + ",\"isDir\":true,\"size\":0}");
-                    if (rows.Count >= 100) break;
+                    {
+                        string mod = ""; try { mod = Directory.GetLastWriteTime(d).ToString("yyyy-MM-dd HH:mm"); } catch { }
+                        rows.Add("{\"name\":" + Quote(n) + ",\"path\":" + Quote(d) + ",\"isDir\":true,\"size\":0,\"mod\":" + Quote(mod) + ",\"ext\":\"\"}");
+                    }
+                    if (rows.Count >= 300) break;
                     stack.Push(d);
                 }
                 foreach (string f in Directory.GetFiles(cur))
@@ -3298,10 +3558,11 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                     string n = Path.GetFileName(f);
                     if (n.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        long sz = 0; try { sz = new FileInfo(f).Length; } catch { }
-                        rows.Add("{\"name\":" + Quote(n) + ",\"path\":" + Quote(f) + ",\"isDir\":false,\"size\":" + sz + "}");
+                        long sz = 0; string mod = "";
+                        try { var fi = new FileInfo(f); sz = fi.Length; mod = fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm"); } catch { }
+                        rows.Add("{\"name\":" + Quote(n) + ",\"path\":" + Quote(f) + ",\"isDir\":false,\"size\":" + sz + ",\"mod\":" + Quote(mod) + ",\"ext\":" + Quote(Path.GetExtension(f).ToLowerInvariant()) + "}");
                     }
-                    if (rows.Count >= 100) break;
+                    if (rows.Count >= 300) break;
                 }
             }
             catch { }
@@ -3541,23 +3802,152 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         s.Write(bytes, 0, bytes.Length);
     }
 
+    static void ServeFont(NetworkStream s, string route)
+    {
+        string name = route.Substring("/fonts/".Length);
+        string[] allowed = { "VictorMono-Regular.ttf", "VictorMono-Bold.ttf", "Terminess-Regular.ttf", "Terminess-Bold.ttf", "Ubuntu-Regular.ttf" };
+        bool found = false;
+        foreach (string item in allowed) if (item.Equals(name, StringComparison.OrdinalIgnoreCase)) { name = item; found = true; break; }
+        if (!found)
+        {
+            WriteResp(s, 404, "text/plain; charset=utf-8", "not found");
+            return;
+        }
+        string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fonts", name);
+        if (!File.Exists(file))
+        {
+            WriteResp(s, 404, "text/plain; charset=utf-8", "font not found");
+            return;
+        }
+        byte[] bytes = File.ReadAllBytes(file);
+        string head = "HTTP/1.1 200 OK\r\nContent-Type: font/ttf\r\nContent-Length: " + bytes.Length +
+            "\r\nCache-Control: public, max-age=604800\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n";
+        byte[] header = Encoding.ASCII.GetBytes(head);
+        s.Write(header, 0, header.Length);
+        s.Write(bytes, 0, bytes.Length);
+    }
+
     static void LoadAuthConfig()
     {
         lock (authGate)
         {
-            authConfigured = false;
-            authUsername = ""; authSalt = new byte[0]; authPasswordHash = new byte[0];
+            authUsers.Clear(); authConfigured = false;
             try
             {
                 if (!File.Exists(authConfigPath)) return;
                 string[] lines = File.ReadAllLines(authConfigPath, Encoding.UTF8);
-                if (lines.Length < 3 || lines[0].Trim().Length < 3) return;
-                byte[] salt = Convert.FromBase64String(lines[1].Trim());
-                byte[] hash = Convert.FromBase64String(lines[2].Trim());
-                if (salt.Length < 16 || hash.Length != 32) return;
-                authUsername = lines[0].Trim(); authSalt = salt; authPasswordHash = hash; authConfigured = true;
+                // Migrate the earlier single-account three-line format to an admin row.
+                if (lines.Length == 3 && lines[0].Trim().Length >= 3 && !lines[0].Contains("|"))
+                {
+                    byte[] oldSalt = Convert.FromBase64String(lines[1].Trim());
+                    byte[] oldHash = Convert.FromBase64String(lines[2].Trim());
+                    if (oldSalt.Length >= 16 && oldHash.Length == 32)
+                        authUsers[lines[0].Trim()] = new PortalUser { Username = lines[0].Trim(), Role = "admin", Salt = oldSalt, Hash = oldHash };
+                }
+                else
+                {
+                    foreach (string line in lines)
+                    {
+                        string[] row = line.Split('|');
+                        if (row.Length != 4 || !ValidUsername(row[0]) || (row[1] != "admin" && row[1] != "operator")) continue;
+                        byte[] salt = Convert.FromBase64String(row[2]);
+                        byte[] hash = Convert.FromBase64String(row[3]);
+                        if (salt.Length < 16 || hash.Length != 32) continue;
+                        authUsers[row[0]] = new PortalUser { Username = row[0], Role = row[1], Salt = salt, Hash = hash };
+                    }
+                }
+                authConfigured = authUsers.Count > 0;
             }
-            catch { authConfigured = false; }
+            catch { authUsers.Clear(); authConfigured = false; }
+        }
+    }
+
+    static bool SaveAuthConfig()
+    {
+        try
+        {
+            var rows = new List<string>();
+            foreach (var user in authUsers.Values)
+                rows.Add(user.Username + "|" + user.Role + "|" + Convert.ToBase64String(user.Salt) + "|" + Convert.ToBase64String(user.Hash));
+            File.WriteAllLines(authConfigPath, rows.ToArray(), new UTF8Encoding(false));
+            authConfigured = authUsers.Count > 0;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    static byte[] SessionStoreEntropy()
+    {
+        return Encoding.UTF8.GetBytes("PlaygroundPortal.PersistentSessions.v1");
+    }
+
+    static void LoadPersistedSessions()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(sessionStorePath) || !File.Exists(sessionStorePath)) return;
+            byte[] plain = ProtectedData.Unprotect(File.ReadAllBytes(sessionStorePath), SessionStoreEntropy(), DataProtectionScope.CurrentUser);
+            string[] rows = Encoding.UTF8.GetString(plain).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            lock (authGate)
+            {
+                foreach (string rowText in rows)
+                {
+                    string[] row = rowText.TrimEnd('\r').Split('|');
+                    long createdTicks, expiresTicks;
+                    if (row.Length != 5 || !ValidUsername(row[0]) || !long.TryParse(row[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out createdTicks) || !long.TryParse(row[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out expiresTicks) || !authUsers.ContainsKey(row[0])) continue;
+                    try
+                    {
+                        var entry = new Playground.Security.SessionEntry { SessionId = row[1], CsrfToken = row[2], CreatedUtc = new DateTime(createdTicks, DateTimeKind.Utc), ExpiresUtc = new DateTime(expiresTicks, DateTimeKind.Utc) };
+                        sessionMgr.RestoreSession(entry);
+                        if (sessionMgr.ValidateSession(entry.SessionId) != null) sessionUsers[entry.SessionId] = row[0];
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch (Exception e) { Log("persistent session restore skipped: " + e.GetType().Name); }
+    }
+
+    static void SavePersistedSessions()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(sessionStorePath)) return;
+            var rows = new List<string>();
+            lock (authGate)
+            {
+                foreach (var session in sessionMgr.SnapshotActiveSessions())
+                {
+                    string username; PortalUser user;
+                    if (!sessionUsers.TryGetValue(session.SessionId, out username) || !authUsers.TryGetValue(username, out user)) continue;
+                    rows.Add(username + "|" + session.SessionId + "|" + session.CsrfToken + "|" + session.CreatedUtc.Ticks.ToString(CultureInfo.InvariantCulture) + "|" + session.ExpiresUtc.Ticks.ToString(CultureInfo.InvariantCulture));
+                }
+            }
+            byte[] encrypted = ProtectedData.Protect(Encoding.UTF8.GetBytes(string.Join("\n", rows.ToArray())), SessionStoreEntropy(), DataProtectionScope.CurrentUser);
+            string temp = sessionStorePath + ".tmp";
+            File.WriteAllBytes(temp, encrypted);
+            if (File.Exists(sessionStorePath))
+            {
+                try { File.Replace(temp, sessionStorePath, null); }
+                catch { File.Copy(temp, sessionStorePath, true); File.Delete(temp); }
+            }
+            else File.Move(temp, sessionStorePath);
+        }
+        catch (Exception e) { Log("persistent session save failed: " + e.GetType().Name); }
+    }
+
+    static bool ValidUsername(string username)
+    {
+        return !string.IsNullOrEmpty(username) && Regex.IsMatch(username, "^[A-Za-z0-9._-]{3,64}$");
+    }
+
+    static bool IsAdminSession(Playground.Security.SessionEntry session)
+    {
+        if (session == null) return false;
+        lock (authGate)
+        {
+            string username; PortalUser user;
+            return sessionUsers.TryGetValue(session.SessionId, out username) && authUsers.TryGetValue(username, out user) && user.Role == "admin";
         }
     }
 
@@ -3579,11 +3969,13 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
     {
         if (method != "GET") return false;
         return route == "/" || route == "/index.html" || route == "/favicon.ico" ||
+            route.StartsWith("/fonts/", StringComparison.Ordinal) ||
             route == "/api/auth/status" || route == "/api/state" || route == "/api/perf" ||
             route == "/api/media" || route == "/api/sys" || route == "/api/procs" ||
             route == "/api/keylog/live" || route == "/api/keylog/state" || route == "/api/remaps" ||
             route == "/api/screen/stream.jpg" || route == "/api/fs/roots" || route == "/api/fs/list" ||
-            route == "/api/fs/download" || route == "/api/fs/preview" || route == "/api/fs/search";
+            route == "/api/fs/download" || route == "/api/fs/preview" || route == "/api/fs/search" ||
+            route == "/api/fs/props" || route == "/api/fs/hash" || route == "/api/fs/zip";
     }
 
     static string CookieValue(string header, string name)
@@ -3771,7 +4163,6 @@ kbd{background:#1b2030;border:1px solid #2f374a;border-radius:5px;padding:1px 6p
 <span class='pill'>Monitor</span>
 <button class='wide' id='screenoff'>Turn screen off</button>
 <button class='wide' id='screenon'>Turn screen on</button>
-<span class='pill' id='screenstate'>on</span>
 </div>
 </section>
 <section><h2>PC Monitor (Afterburner / RivaTuner)</h2>
@@ -3993,7 +4384,6 @@ function renderSys(){
   var pct=(sys.volume===null)?null:Math.round(sys.volume*100);
   if(pct!==null){var s=document.getElementById('vol');if(document.activeElement!==s)s.value=pct;document.getElementById('volnum').textContent=pct+'%';}
   var mb=document.getElementById('mute');mb.textContent=sys.muted?'Unmute':'Mute';mb.classList.toggle('on',sys.muted);
-  document.getElementById('screenstate').textContent=sys.screenOff?'off':'on';
   document.getElementById('screenoff').disabled=sys.screenOff;
   document.getElementById('screenon').disabled=!sys.screenOff;
 }

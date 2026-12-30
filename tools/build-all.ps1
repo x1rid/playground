@@ -16,6 +16,7 @@ function Build($src, $outFile, [string[]]$refs, [string]$target) {
 $wf = "$fw\System.Windows.Forms.dll"
 $wd = "$fw\System.Drawing.dll"
 $sc = "$fw\System.Core.dll"
+$sec = "$fw\System.Security.dll"
 $mg = "$fw\System.Management.dll"
 $wpf = "$fw\WPF"
 
@@ -24,5 +25,5 @@ Build 'KeyBlock.cs'  (Join-Path $root 'KeyBlock.exe')  @($wf, $wd) 'winexe'
 Build 'KeyRemap.cs'  (Join-Path $root 'KeyRemap.exe')  @($wf, $wd) 'winexe'
 Build 'Overlay.cs'   (Join-Path $root 'Overlay.exe')   @($wf, $wd) 'winexe'
 Build 'Player.cs'    (Join-Path $root 'Player.exe')    @("$wpf\PresentationFramework.dll", "$wpf\PresentationCore.dll", "$wpf\WindowsBase.dll", "$fw\System.Xaml.dll") 'winexe'
-Build @('Portal.cs', 'SessionManager.cs') (Join-Path $root 'Portal.exe.new') @($wf, $wd, $mg, $sc) 'winexe'
+Build @('Portal.cs', 'SessionManager.cs') (Join-Path $root 'Portal.exe.new') @($wf, $wd, $mg, $sc, $sec) 'winexe'
 Build 'Restore.cs'   (Join-Path $root 'Restore.exe')   @($mg, $wf, $sc) 'exe'
