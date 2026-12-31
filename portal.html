@@ -43,7 +43,7 @@ body{
   background:#000000;
   min-height:100vh;
 }
-body.guest button:not(.tabbtn):not([data-subtab]):not(#auth-submit):not(#auth-open):not(#auth-cancel):not(#portal-menu-toggle):not(#portal-menu-close):not(#logo-toggle):not(#right-toggle),
+body.guest button:not(.tabbtn):not(.lkd-tab):not(.lkd-reset):not([data-subtab]):not(#auth-submit):not(#auth-open):not(#auth-cancel):not(#portal-menu-toggle):not(#portal-menu-close):not(#logo-toggle):not(#right-toggle),
 body.guest input:not(#auth-user):not(#auth-password),body.guest select,body.guest textarea,
 body.guest [role="button"]{opacity:.42!important;filter:grayscale(1);pointer-events:none!important;cursor:not-allowed!important}
 body.guest #rc-actual-img,body.guest #rc-frame{pointer-events:none!important}
@@ -86,13 +86,21 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .cmdk-search{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
 .cmdk-search svg{width:19px;height:19px;color:var(--acc);flex:none}
 .cmdk-search input{width:100%;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;font-size:16px;padding:4px 0}
+.cmdk-chips{display:flex;align-items:center;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line);overscroll-behavior-x:contain;scrollbar-width:thin}
+.cmdk-chip{flex:none;white-space:nowrap}
 .cmdk-results{overflow:auto;padding:8px;overscroll-behavior:contain}
 .cmdk-group{padding:8px 10px 5px;color:var(--dim);font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
-.cmdk-item{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-align:left;color:var(--txt);border:1px solid transparent}
+.cmdk-group-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px}
+.cmdk-item{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-align:left;color:var(--txt);border:1px solid transparent;cursor:pointer}
 .cmdk-item:hover,.cmdk-item.active{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.24)}
 .cmdk-icon{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:9px;background:rgba(255,255,255,.055);color:var(--acc)}
 .cmdk-copy{min-width:0;flex:1}.cmdk-copy b{display:block;font-size:13px}.cmdk-copy small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
 .cmdk-item kbd,.cmdk-foot kbd{font:11px var(--mono);color:var(--mut);padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:rgba(255,255,255,.035)}
+.cmdk-pin{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid transparent;color:var(--mut);transition:.14s}
+.cmdk-pin:hover{color:var(--txt);background:rgba(255,255,255,.06);border-color:var(--line)}
+.cmdk-pin svg{width:15px;height:15px;--star-fill:none}
+.cmdk-pin.on{color:var(--warn)}
+.cmdk-pin.on svg{--star-fill:currentColor}
 .cmdk-empty{padding:30px 16px;text-align:center;color:var(--mut);font-size:13px}
 .cmdk-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);color:var(--dim);font-size:11px}
 .cmdk-foot span{display:inline-flex;align-items:center;gap:5px}
@@ -210,6 +218,10 @@ body.left-open:not(.right-collapsed) .column-splitter{display:flex}
 .vd-tools #rc-act-btns,.vd-tools #rc-rdp-btns{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .vd-tools #rc-act-btns{flex:1 1 auto}
 .vd-tools #rc-res{padding:3px 6px;min-height:28px}
+.pinned-strip{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--line);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;min-width:0}
+.pinned-strip .btn{flex:none;white-space:nowrap}
+.pinned-strip .pinned-star{--star-fill:currentColor;color:var(--warn)}
+.pinned-empty{color:var(--dim);font-size:11px;white-space:nowrap}
 .vd-tools .vd-both-note{flex:1 1 100%;margin:2px 0 0;font-size:11px}
 #holdtip{position:fixed;z-index:400;max-width:240px;padding:6px 9px;border:1px solid var(--line2);border-radius:8px;background:#0b1220;color:var(--txt);font:11.5px/1.35 PortalVictor,"Segoe UI",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
 #holdtip.on{opacity:1;transform:none}
@@ -804,12 +816,6 @@ body.left-open #ps-pop{display:none}
 .playback-rail #playbar{min-height:1.4em}
 .playback-rail #stopmedia{width:100%;justify-content:center;margin-top:8px}
 
-/* ---------- live keystroke stream ---------- */
-.klog{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#0b111f;max-height:340px;overflow-y:auto;padding:8px 10px;font-family:var(--mono);font-size:12.5px;line-height:1.6}
-.klog .kl{display:flex;gap:9px;padding:1px 0;border-top:1px solid rgba(148,163,184,.05)}
-.klog .kt{color:var(--dim);flex:none;font-size:11.5px}
-.klog .kk{color:#eaf2ff;white-space:pre-wrap;word-break:break-word;min-width:0}
-.klog .kw{color:var(--mut);font-size:11.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;max-width:45%}
 .tbl th.sortable{cursor:pointer;user-select:none}
 .tbl th.sortable:hover{color:#eaf2ff}
 .tbl th.sortable .arr{font-size:9px;color:#eaf2ff;margin-left:3px}
@@ -919,6 +925,110 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   .qa-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   .qa-btn{min-height:48px}
 }
+
+/* ---------- live input dashboard (backend-fed) ---------- */
+.lkd-card{
+  --lkd-u:46px; --lkd-gap:6px; --lkd-fn-h:calc(var(--lkd-u) * .72);
+  --lkd-radius:12px; --lkd-radius-key:9px;
+  padding:0; overflow:hidden; margin-bottom:var(--shell-gap);
+  background:var(--card); border:1px solid var(--line); border-radius:var(--rad);
+}
+.lkd-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line)}
+.lkd-head-title{display:flex;align-items:center;gap:9px;font:700 13px/1.2 PortalTerminess,PortalVictor,"Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--txt);white-space:nowrap}
+.lkd-head-title .ic{width:17px;height:17px;color:var(--acc)}
+.lkd-source{font:700 10px/1 var(--mono);letter-spacing:.06em}
+.lkd-tabs{display:flex;gap:6px;margin:0 auto;padding:3px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.lkd-tab{appearance:none;display:inline-flex;align-items:center;gap:7px;font:600 12px/1 PortalTerminess,PortalVictor,"Segoe UI",sans-serif;letter-spacing:.03em;color:var(--mut);background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 12px;cursor:pointer;transition:color .15s,background .15s,border-color .15s}
+.lkd-tab:hover{color:var(--txt);background:rgba(255,255,255,.05)}
+.lkd-tab.is-active{color:#dff4ff;background:#123443;border-color:rgba(56,189,248,.45);box-shadow:0 0 0 1px rgba(56,189,248,.15)}
+.lkd-tab-ico{font-size:14px;line-height:1}
+.lkd-card .lkd-reset{flex:none}
+.lkd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:14px 16px 0}
+.lkd-stat{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:var(--lkd-radius);padding:11px 13px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.lkd-stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lkd-stat-value{font:700 20px/1.15 var(--mono);color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkd-stat-coverage{grid-column:span 2}
+.lkd-coverage-bar{margin-top:7px;height:6px;border-radius:999px;background:#1b2330;overflow:hidden}
+.lkd-coverage-fill{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s ease}
+.lkd-panel{display:none;min-width:0;padding:16px 16px 18px;animation:fadein .2s ease}
+.lkd-panel.is-active{display:block}
+.lkd-readout{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;margin-bottom:18px;padding:16px;border-radius:var(--lkd-radius);background:linear-gradient(180deg,rgba(56,189,248,.07),rgba(255,255,255,.02));border:1px solid var(--line)}
+.lkd-readout-key{font:700 clamp(26px,5vw,46px)/1 var(--mono);color:#eaf6ff;text-align:center;word-break:break-word;text-shadow:0 0 24px rgba(56,189,248,.35)}
+.lkd-readout-code{font:500 12px/1.2 var(--mono);color:var(--dim);text-align:center}
+.lkd-readout.flash{animation:lkd-flash .3s ease}
+@keyframes lkd-flash{0%{box-shadow:inset 0 0 0 1px rgba(56,189,248,.65),0 0 22px rgba(56,189,248,.25)}100%{box-shadow:none}}
+.lkd-kb-scroll{display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-width:0}
+.lkd-keyboard{display:flex;gap:calc(var(--lkd-gap) * 3);align-items:flex-start;width:max-content;margin:0 auto;transform-origin:top center;padding:clamp(12px,1.6vw,20px);border-radius:14px;background:#0b0e14;border:1px solid var(--line);box-shadow:0 18px 40px -24px rgba(0,0,0,.85)}
+.lkd-kb-main{display:flex;flex-direction:column;gap:var(--lkd-gap)}
+.lkd-kb-row{display:flex;gap:var(--lkd-gap)}
+.lkd-kb-extras{display:flex;gap:calc(var(--lkd-gap) * 2)}
+.lkd-kb-nav{display:flex;flex-direction:column;gap:var(--lkd-gap)}
+.lkd-kb-nav-rows{display:flex;flex-direction:column;gap:var(--lkd-gap)}
+.lkd-kb-nav-row{display:flex;gap:var(--lkd-gap)}
+.lkd-kb-arrows{margin-top:var(--lkd-gap);display:grid;grid-template-columns:repeat(3,var(--lkd-u));grid-template-rows:repeat(2,var(--lkd-u));gap:var(--lkd-gap)}
+.lkd-kb-arrows .lkd-arrow-up{grid-column:2;grid-row:1}
+.lkd-kb-arrows .lkd-arrow-left{grid-column:1;grid-row:2}
+.lkd-kb-arrows .lkd-arrow-down{grid-column:2;grid-row:2}
+.lkd-kb-arrows .lkd-arrow-right{grid-column:3;grid-row:2}
+.lkd-kb-numpad{display:grid;grid-template-columns:repeat(4,var(--lkd-u));grid-auto-rows:var(--lkd-u);gap:var(--lkd-gap);margin-top:calc(var(--lkd-fn-h) + var(--lkd-gap))}
+.lkd-kb-numpad .lkd-key{width:auto;height:auto}
+.lkd-key{position:relative;height:var(--lkd-u);width:calc(var(--lkd-u) * var(--w,1) + var(--lkd-gap) * (var(--w,1) - 1));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:var(--lkd-radius-key);background:#171d28;border:1px solid rgba(148,163,184,.16);border-bottom:2px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#cdd8ea;font:600 13px/1 PortalVictor,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;cursor:default;transition:transform .05s ease,box-shadow .12s ease,background .12s ease,color .12s ease,border-color .12s ease}
+.lkd-key.fn{height:var(--lkd-fn-h);font-size:10px}
+.lkd-key.mod{font-size:10.5px;color:var(--mut)}
+.lkd-key .lkd-k-sub{font-size:.72em;opacity:.55;line-height:1}
+.lkd-key .lkd-k-label{line-height:1}
+.lkd-key-spacer{background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:none}
+.lkd-key.is-tested{border-color:rgba(56,189,248,.4);background:#131f2c;color:#dbeafe}
+.lkd-key.is-press{transform:translateY(1px);border-color:var(--acc);border-bottom-width:1px;background:#087da8;color:#eaf7ff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 16px rgba(56,189,248,.4)}
+.lkd-key.is-press .lkd-k-sub{opacity:.85}
+.lkd-hint{margin:14px 0 0;text-align:center;color:var(--dim);font-size:11.5px;line-height:1.5}
+.lkd-mouse-wrap{display:flex;gap:32px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 0 2px}
+.lkd-mouse{position:relative;width:190px;height:300px;border-radius:95px 95px 70px 70px;background:#121924;border:1px solid rgba(148,163,184,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -24px rgba(0,0,0,.85);flex:none}
+.lkd-mouse-tail{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:6px;height:30px;border-radius:6px;background:rgba(148,163,184,.28)}
+.lkd-mouse-btn{position:absolute;top:0;height:132px;width:50%;display:grid;place-items:start center;padding-top:22px;font:700 14px var(--mono);color:var(--dim);cursor:default;transition:all .1s}
+.lkd-m-left{left:0;border-radius:95px 0 0 0;border-right:1px solid rgba(148,163,184,.22)}
+.lkd-m-right{right:0;border-radius:0 95px 0 0}
+.lkd-mouse-wheel{position:absolute;left:50%;top:30px;transform:translateX(-50%);width:26px;height:64px;border-radius:13px;background:#1b2330;border:1px solid rgba(148,163,184,.3);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0;z-index:3;transition:all .1s}
+.lkd-wheel-up,.lkd-wheel-down{font-size:9px;color:var(--dim);transition:all .1s}
+.lkd-wheel-grip{flex:1;width:60%;margin:3px 0;border-radius:6px;background:repeating-linear-gradient(0deg,rgba(148,163,184,.25) 0 2px,transparent 2px 4px)}
+.lkd-mouse-side{position:absolute;left:-14px;width:14px;height:30px;border-radius:6px 0 0 6px;background:#1b2330;border:1px solid rgba(148,163,184,.3);border-right:0;display:grid;place-items:center;font:700 10px var(--mono);color:var(--dim);transition:all .1s}
+.lkd-m-back{top:96px}
+.lkd-m-fwd{top:132px}
+.lkd-mouse [data-button].is-press,.lkd-mouse .lkd-mouse-wheel.is-press,.lkd-mouse .lkd-wheel-up.is-press,.lkd-mouse .lkd-wheel-down.is-press{background:#087da8;color:#eaf7ff;border-color:var(--acc);box-shadow:0 0 16px rgba(56,189,248,.45)}
+.lkd-mouse [data-button].is-press .lkd-wheel-up,.lkd-mouse [data-button].is-press .lkd-wheel-down{color:#eaf7ff}
+.lkd-mouse-info{min-width:260px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:var(--lkd-radius);padding:6px 15px}
+.lkd-mi-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lkd-mi-row:last-of-type{border-bottom:0}
+.lkd-mi-row span{color:var(--mut);font-size:12px}
+.lkd-mi-row b{font:700 13px var(--mono);color:var(--acc);text-align:right}
+.lkd-mouse-area-hint{color:var(--dim);font-size:11px;margin:10px 0 6px;line-height:1.45}
+.lkd-gp-status{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:var(--lkd-radius);padding:12px 14px;color:var(--mut);font-size:12.5px}
+.lkd-gp-dot{width:9px;height:9px;border-radius:50%;background:var(--dim);box-shadow:0 0 0 0 rgba(52,211,153,.5);flex:none}
+.lkd-gp-status.connected{color:var(--txt)}
+.lkd-gp-status.connected .lkd-gp-dot{background:var(--ok);animation:pulse 2.4s infinite}
+.lkd-gp-stage{margin-top:16px;display:grid;gap:18px}
+.lkd-gp-pad-name{font:600 12px var(--mono);color:var(--mut);margin-bottom:10px;word-break:break-all}
+.lkd-gp-buttons{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.lkd-gp-btn{background:#171d28;border:1px solid rgba(148,163,184,.16);border-radius:9px;padding:9px 5px;text-align:center;transition:all .08s}
+.lkd-gp-btn-name{font:700 11px var(--mono);color:var(--mut);display:block}
+.lkd-gp-btn-val{font:500 10px var(--mono);color:var(--dim)}
+.lkd-gp-btn.pressed{background:#087da8;border-color:var(--acc);box-shadow:0 0 14px rgba(56,189,248,.35)}
+.lkd-gp-btn.pressed .lkd-gp-btn-name,.lkd-gp-btn.pressed .lkd-gp-btn-val{color:#eaf7ff}
+.lkd-gp-axes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.lkd-gp-stick{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:var(--lkd-radius);padding:12px;text-align:center}
+.lkd-gp-stick-pad{position:relative;width:110px;height:110px;margin:9px auto 7px;border-radius:50%;background:#0b0e14;border:1px solid var(--line2)}
+.lkd-gp-stick-dot{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--acc);box-shadow:0 0 14px rgba(56,189,248,.55);transition:transform .04s linear}
+.lkd-gp-stick-label{font:600 11px var(--mono);color:var(--mut)}
+.lkd-gp-stick-val{font:500 10px var(--mono);color:var(--dim)}
+.lkd-gp-empty{padding:24px 16px;text-align:center;color:var(--dim);font-size:12px}
+@media (max-width:760px){
+  .lkd-head-title{flex:1 1 100%}
+  .lkd-tabs{order:3;width:100%;margin:0;justify-content:center}
+  .lkd-tab{flex:1;justify-content:center;padding:8px 8px}
+  .lkd-card .lkd-reset{margin-left:auto}
+  .lkd-stat-coverage{grid-column:span 2}
+}
+@media (max-width:560px){.lkd-tab-txt{display:none}.lkd-tab-ico{font-size:16px}}
 </style>
 </head>
 <body class="guest">
@@ -961,7 +1071,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   <symbol id="i-pc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="var(--star-fill,none)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
@@ -992,7 +1102,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       <div class="brand"><h1><b>PLAYGROUND</b> PORTAL</h1></div>
       <div class="hspace"></div>
       <button class="btn xs" id="cmdk-open" type="button" title="Open command palette (Ctrl+K)">⌕ <span>Quick actions</span> <kbd style="font:10px var(--mono);opacity:.75">Ctrl K</kbd></button>
-      <span class="pill" id="rec-indicator" title="Keystroke collection is active" style="display:none;border-color:rgba(251,113,133,.5);color:var(--bad)"><span class="dot" style="background:var(--bad)"></span><span id="rec-ind-text">COLLECTING</span></span>
+      <button class="btn xs" id="cmdk-browse" type="button" title="Browse all actions"><svg class="ic"><use href="#i-list"/></svg><span>Browse all actions</span></button>
       <div class="hdr-utils">
         <button class="panic-trigger" id="panic-button" type="button" aria-label="Panic: stop active effects and restore input" title="Panic · stop media and capture, clear input holds and remaps, restore screen and taskbar"><svg class="ic"><use href="#i-panic"/></svg></button>
         <button class="portal-menu-trigger" id="portal-menu-toggle" type="button" aria-label="Open account and settings menu" aria-expanded="false" title="Account &amp; settings"><svg class="ic"><use href="#i-user"/></svg></button>
@@ -1000,6 +1110,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
     </div>
     <nav class="tabnav" id="tabnav" aria-label="Primary navigation">
       <button class="tabbtn on" data-tab="kb" data-group="control"><svg class="ic"><use href="#i-key"/></svg>Input Wizard</button>
+      <button class="tabbtn" data-tab="live" data-group="live"><svg class="ic"><use href="#i-gauge"/></svg>Live Dashboard</button>
       <button class="tabbtn" data-tab="media" data-group="mediafiles"><svg class="ic"><use href="#i-play"/></svg>Screen Wizard</button>
       <button class="tabbtn" data-tab="proc" data-group="monitor"><svg class="ic"><use href="#i-cpu"/></svg>Janitor</button>
       <button class="tabbtn" data-tab="term" data-group="terminal"><svg class="ic"><use href="#i-term"/></svg>Terminal</button>
@@ -1066,6 +1177,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 <div class="cmdk-backdrop" id="cmdk-backdrop" aria-hidden="true">
   <section class="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
     <div class="cmdk-search"><svg class="ic"><use href="#i-search"/></svg><input id="cmdk-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search pages, controls, and actions…" aria-label="Search commands"><kbd>ESC</kbd></div>
+    <div class="cmdk-chips" id="cmdk-chips" role="group" aria-label="Filter actions by category"></div>
     <div class="cmdk-results" id="cmdk-results" role="listbox" aria-label="Commands"></div>
     <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Run</span><span><kbd>Esc</kbd> Close</span><span style="margin-left:auto">Playground Portal</span></div>
   </section>
@@ -1148,6 +1260,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       </span>
     </div>
   </div>
+  <div class="pinned-strip" id="pinned-strip" role="toolbar" aria-label="Pinned quick actions"></div>
   </div>
   <div class="viewer-alert" id="rc-overlay" aria-hidden="true"><div><b id="rc-overlay-title"></b><span class="sub" id="rc-overlay-msg"></span><br><button class="btn xs" id="rc-retry" type="button" style="margin-top:10px;display:none">Retry stream</button></div></div>
   <div id="rc-cover" class="viewer-alert rdp-alert" style="display:flex">
@@ -1232,6 +1345,83 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 </aside>
 
 <section id="drawer-zone" class="drawer-zone" aria-label="Category details">
+<!-- ================= LIVE DASHBOARD ================= -->
+<section class="panel" id="tab-live">
+  <div class="card lkd-card" id="lkd-card">
+    <div class="lkd-head">
+      <div class="lkd-head-title"><svg class="ic"><use href="#i-gauge"/></svg><span>Live Dashboard</span></div>
+      <span class="b lkd-source" id="lkd-source" title="Keyboard and mouse are captured by the portal backend hooks; gamepads by XInput">CONNECTING…</span>
+      <div class="lkd-tabs" role="tablist" aria-label="Live input testers">
+        <button class="lkd-tab is-active" id="lkd-tab-keyboard" type="button" role="tab" aria-selected="true" aria-controls="lkd-panel-keyboard" data-lkd-panel="keyboard"><span class="lkd-tab-ico">⌨</span><span class="lkd-tab-txt">Keyboard</span></button>
+        <button class="lkd-tab" id="lkd-tab-mouse" type="button" role="tab" aria-selected="false" aria-controls="lkd-panel-mouse" data-lkd-panel="mouse" tabindex="-1"><span class="lkd-tab-ico">🖱</span><span class="lkd-tab-txt">Mouse</span></button>
+        <button class="lkd-tab" id="lkd-tab-gamepad" type="button" role="tab" aria-selected="false" aria-controls="lkd-panel-gamepad" data-lkd-panel="gamepad" tabindex="-1"><span class="lkd-tab-ico">🎮</span><span class="lkd-tab-txt">Gamepad</span></button>
+      </div>
+      <button class="btn xs lkd-reset" id="lkd-reset" type="button" title="Reset all stats and tested keys">Reset</button>
+    </div>
+
+    <section class="lkd-stats" id="lkd-stats" aria-live="polite" aria-label="Live input statistics">
+      <div class="lkd-stat"><span class="lkd-stat-label">Last input</span><span class="lkd-stat-value" id="lkd-stat-last">—</span></div>
+      <div class="lkd-stat"><span class="lkd-stat-label">Total presses</span><span class="lkd-stat-value" id="lkd-stat-total">0</span></div>
+      <div class="lkd-stat"><span class="lkd-stat-label">Unique inputs</span><span class="lkd-stat-value" id="lkd-stat-unique">0</span></div>
+      <div class="lkd-stat"><span class="lkd-stat-label">Most pressed</span><span class="lkd-stat-value" id="lkd-stat-most">—</span></div>
+      <div class="lkd-stat lkd-stat-coverage"><span class="lkd-stat-label">Keyboard coverage</span><span class="lkd-stat-value" id="lkd-stat-coverage">0%</span><span class="lkd-coverage-bar"><span class="lkd-coverage-fill" id="lkd-coverage-fill"></span></span></div>
+    </section>
+
+    <section class="lkd-panel is-active" id="lkd-panel-keyboard" role="tabpanel" aria-labelledby="lkd-tab-keyboard">
+      <div class="lkd-readout" id="lkd-readout">
+        <span class="lkd-readout-key" id="lkd-readout-key">Press any key</span>
+        <span class="lkd-readout-code" id="lkd-readout-code">captured globally by the backend input hooks</span>
+      </div>
+      <div class="lkd-kb-scroll" id="lkd-kb-scroll">
+        <div class="lkd-keyboard" id="lkd-keyboard">
+          <div class="lkd-kb-main" id="lkd-kb-main"></div>
+          <div class="lkd-kb-extras">
+            <div class="lkd-kb-nav">
+              <div class="lkd-kb-nav-rows" id="lkd-kb-nav-rows"></div>
+              <div class="lkd-kb-arrows" id="lkd-kb-arrows"></div>
+            </div>
+            <div class="lkd-kb-numpad" id="lkd-kb-numpad"></div>
+          </div>
+        </div>
+      </div>
+      <p class="lkd-hint">Every key you press on this PC is captured by the portal backend (global low-level hook) and streamed here. Multiple keys can be held at once; tested keys stay marked so you can spot dead keys. This is a read-only tester.</p>
+    </section>
+
+    <section class="lkd-panel" id="lkd-panel-mouse" role="tabpanel" aria-labelledby="lkd-tab-mouse" hidden>
+      <div class="lkd-mouse-wrap">
+        <div class="lkd-mouse" id="lkd-mouse" aria-label="Live mouse visualization">
+          <div class="lkd-mouse-btn lkd-m-left" data-button="0"><span>L</span></div>
+          <div class="lkd-mouse-btn lkd-m-right" data-button="2"><span>R</span></div>
+          <div class="lkd-mouse-wheel" data-button="1" aria-label="Middle button and scroll">
+            <span class="lkd-wheel-up" data-wheel="up">▲</span>
+            <span class="lkd-wheel-grip"></span>
+            <span class="lkd-wheel-down" data-wheel="down">▼</span>
+          </div>
+          <div class="lkd-mouse-side lkd-m-back" data-button="3" title="Back / Button 4">4</div>
+          <div class="lkd-mouse-side lkd-m-fwd" data-button="4" title="Forward / Button 5">5</div>
+          <div class="lkd-mouse-tail"></div>
+        </div>
+        <div class="lkd-mouse-info">
+          <div class="lkd-mi-row"><span>Last button</span><b id="lkd-mouse-last">—</b></div>
+          <div class="lkd-mi-row"><span>Position</span><b id="lkd-mouse-pos">0, 0</b></div>
+          <div class="lkd-mi-row"><span>Movement (dx, dy)</span><b id="lkd-mouse-delta">0, 0</b></div>
+          <div class="lkd-mi-row"><span>Scroll</span><b id="lkd-mouse-scroll">—</b></div>
+          <div class="lkd-mi-row"><span>Double click</span><b id="lkd-mouse-dbl">—</b></div>
+          <p class="lkd-mouse-area-hint">Move, click and scroll anywhere on this PC; the portal backend streams the real mouse input here.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="lkd-panel" id="lkd-panel-gamepad" role="tabpanel" aria-labelledby="lkd-tab-gamepad" hidden>
+      <div class="lkd-gp-status" id="lkd-gp-status">
+        <span class="lkd-gp-dot"></span>
+        <span id="lkd-gp-status-text">No controller detected — connect an Xbox-compatible controller and press any button.</span>
+      </div>
+      <div class="lkd-gp-stage" id="lkd-gp-stage"></div>
+    </section>
+  </div>
+</section>
+
 <!-- ================= INPUT WIZARD (combined) ================= -->
 <section class="panel on" id="tab-kb">
   <div class="card iw-home">
@@ -1424,7 +1614,6 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       <button class="mt-navbtn" type="button" data-mtv="startup">Startup apps</button>
       <button class="mt-navbtn" type="button" data-mtv="users">Users</button>
       <button class="mt-navbtn" type="button" data-mtv="services">Services</button>
-      <button class="mt-navbtn" type="button" data-mtv="keylog">Keystroke Monitor</button>
     </div>
     <div class="mt-tools">
       <span class="b ok" id="perf-live">LIVE</span><span class="sub mono" id="perf-updated"></span>
@@ -1557,33 +1746,6 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
         <span id="sv-count" class="sub mono"></span>
       </div>
       <div class="tblwrap"><table class="tbl" id="services-tbl"><thead><tr><th>Name</th><th>Display name</th><th style="width:96px">Status</th><th style="width:110px">Startup type</th><th style="width:72px">PID</th><th>Account</th><th style="width:170px"></th></tr></thead><tbody id="sv-tbody"></tbody></table></div>
-    </div>
-    <!-- Keystroke Monitor -->
-    <div class="mt-page" data-mtp="keylog">
-      <div class="tools-section consent-banner" style="padding:8px 14px;margin:8px 0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(251,191,36,.06);color:var(--warn);font-size:11.5px;line-height:1.4">
-        <span>⚠</span> <strong>Consent required</strong> — Keystroke capture stays off until you opt in below.
-      </div>
-      <!-- Opt-in checkboxes: must be checked before any collection starts -->
-      <div class="row" style="margin:10px 0 12px;gap:18px;flex-wrap:wrap">
-        <label class="sub row" style="cursor:pointer"><input type="checkbox" id="opt-klog">Start keylogger (keystroke capture)</label>
-      </div>
-      <div class="grid g2">
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Live keystrokes</div>
-          <p class="sub" style="margin:-6px 0 12px">Streams keypresses to <span class="mono" id="klog-sink">C:\ADMIN\logs\keystrokes-live.jsonl</span>. <span class="muted" style="color:var(--dim)">Opens only after explicit opt‑in.</span></p>
-          <div class="row">
-            <button class="btn acc" id="kl-start"><svg class="ic"><use href="#i-play"/></svg>Start keylogger</button>
-            <button class="btn danger" id="kl-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop keylogger</button>
-            <span class="b bad" id="kl-state" style="margin-left:auto">stopped</span>
-          </div>
-          <div class="row" style="margin-top:8px">
-            <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="kautoscroll" checked>Autoscroll</label>
-            <button class="btn xs" id="kl-clear"><svg class="ic"><use href="#i-trash"/></svg>Clear stream</button>
-            <span class="sub" id="kl-count"></span>
-          </div>
-          <div class="klog" id="klog"><span class="sub">No keystrokes yet.</span></div>
-        </div>
-      </div>
     </div>
   </div>
   <div class="mt-statusbar">
@@ -1845,7 +2007,7 @@ refreshAuthMode();
 
 /* ================= tabs ================= */
 var tabbtns = document.querySelectorAll('.tabbtn');
-var TAB_GROUP = { kb:'control', remote:'control', proc:'monitor', media:'mediafiles', term:'terminal', files:'files' };
+var TAB_GROUP = { kb:'control', live:'live', remote:'control', proc:'monitor', media:'mediafiles', term:'terminal', files:'files' };
 function syncTabsFromPanel(){
   var active=document.querySelector('#drawer-zone .panel.on');
   if(!active) return;
@@ -1874,9 +2036,10 @@ function showTab(name){
   else if (name === 'admin') name = 'term';
   var grp = TAB_GROUP[name] || 'control';
   for (var i=0;i<tabbtns.length;i++) tabbtns[i].classList.toggle('on', tabbtns[i].getAttribute('data-group')===grp);
-  var panels = ['kb','media','term'];
+  var panels = ['kb','live','media','term'];
   for (var j=0;j<panels.length;j++){ var p=$id('tab-'+panels[j]); if(p) p.classList.toggle('on', panels[j]===name); }
   try{ localStorage.setItem('ps-tab', name); }catch(e){}
+  if ((name === 'kb' || name === 'live') && window.lkdFit) requestAnimationFrame(function(){ window.lkdFit(); });
   if (name !== 'kb') hideInputWizard();
   if (wantsTerm){
     if (document.body.classList.contains('left-open')) dockTerminal();
@@ -1920,6 +2083,7 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
   var commands=[
     /* Panels */
     {name:'Input Wizard',detail:'Keyboard, mouse, remap and remote input',group:'Panels',tab:'kb',terms:'keyboard mouse input remap control panel'},
+    {name:'Live Dashboard',detail:'Live keyboard, mouse and gamepad input tester',group:'Panels',tab:'live',terms:'live input dashboard keyboard mouse gamepad tester keylog keystroke monitor'},
     {name:'Screen Wizard',detail:'Upload, preview and play media files',group:'Panels',tab:'media',terms:'video audio upload media files panel'},
     {name:'Janitor',detail:'Hardware metrics, sensors and processes',group:'Panels',tab:'proc',terms:'system cpu gpu ram process janitor monitor sensors panel'},
     {name:'Terminal',detail:'Open the PowerShell terminal',group:'Panels',run:function(){ openTerminalCanvas(); },terms:'powershell console shell pty panel'},
@@ -2037,50 +2201,218 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
     launch('osk.exe','','On-Screen Keys','on screen keyboard osk'),
     launch('magnify.exe','','Magnifier','zoom magnifier')
   ];
-  var filtered=[],active=0,previousFocus=null,recent=[];
-  try{recent=JSON.parse(localStorage.getItem('ps-quick-recent')||'[]');if(!Array.isArray(recent))recent=[];}catch(e){recent=[];}
-  function open(){ previousFocus=document.activeElement; backdrop.classList.add('on');backdrop.setAttribute('aria-hidden','false');input.value='';render();input.focus(); }
-  function close(){backdrop.classList.remove('on');backdrop.setAttribute('aria-hidden','true');if(previousFocus&&previousFocus.focus)previousFocus.focus();}
-  function run(c){
-    close();
-    recent=[c.name].concat(recent.filter(function(n){return n!==c.name;})).slice(0,6);
-    try{localStorage.setItem('ps-quick-recent',JSON.stringify(recent));}catch(e){}
-    if(c.tab){showTab(c.tab);if(!c.selector&&!c.run)return;}
-    if(c.run){try{c.run();}catch(e){toast(c.name+' failed','bad');}return;}
-    if(c.action){if(c.action==='viewerCompact'&&window.toggleViewerCompact)window.toggleViewerCompact();return;}
+  var filtered=[],active=0,previousFocus=null,chipFilter='';
+  var PINNED_KEY='portal-pinned-actions', HISTORY_KEY='portal-action-history', HISTORY_MAX=200;
+  var DEFAULT_PINNED=['window-show-desktop','power-lock-desktop','window-alt-tab','power-mute-unmute','window-snap-left','window-snap-right'];
+  var GROUP_ORDER=['Window','Power','Screen','Input','Launch','Panels','Janitor'];
+  function slugify(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'action'; }
+  var commandMap={}, commandOrder={};
+  (function(){
+    var used={};
+    commands.forEach(function(c,idx){
+      var base=slugify(c.group)+'-'+slugify(c.name), id=base, n=2;
+      while(used[id]){ id=base+'-'+(n++); }
+      used[id]=true; c.id=id; commandMap[id]=c; commandOrder[id]=idx;
+    });
+  })();
+  function groupRank(g){ var i=GROUP_ORDER.indexOf(g); return i<0?GROUP_ORDER.length:i; }
+  var orderedCommands=commands.slice().sort(function(a,b){
+    var ra=groupRank(a.group), rb=groupRank(b.group);
+    if(ra!==rb) return ra-rb;
+    return commandOrder[a.id]-commandOrder[b.id];
+  });
+  function loadPinned(){
+    try{
+      var raw=localStorage.getItem(PINNED_KEY);
+      if(raw===null) return DEFAULT_PINNED.slice();
+      var arr=JSON.parse(raw);
+      if(!Array.isArray(arr)) return DEFAULT_PINNED.slice();
+      var out=[],seen={};
+      arr.forEach(function(id){ if(typeof id==='string'&&commandMap[id]&&!seen[id]){seen[id]=true;out.push(id);} });
+      return out;
+    }catch(e){ return DEFAULT_PINNED.slice(); }
+  }
+  var pinned=loadPinned();
+  function savePinned(){ try{ localStorage.setItem(PINNED_KEY,JSON.stringify(pinned)); }catch(e){} }
+  var actionHistory=[], historyTrimmed=false;
+  try{
+    var rawHist=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');
+    if(Array.isArray(rawHist)){
+      actionHistory=rawHist.filter(function(e){return e&&typeof e.id==='string'&&commandMap[e.id];}).map(function(e){return {id:e.id,ts:Number(e.ts)||0};});
+      if(actionHistory.length>HISTORY_MAX){ historyTrimmed=true; actionHistory=actionHistory.slice(actionHistory.length-HISTORY_MAX); }
+    }
+  }catch(e){ actionHistory=[]; }
+  function saveHistory(){ try{ localStorage.setItem(HISTORY_KEY,JSON.stringify(actionHistory)); }catch(e){} }
+  if(historyTrimmed) saveHistory();
+  function recordHistory(id){
+    if(!commandMap[id]) return;
+    actionHistory.push({id:id,ts:Date.now()});
+    if(actionHistory.length>HISTORY_MAX) actionHistory=actionHistory.slice(actionHistory.length-HISTORY_MAX);
+    saveHistory();
+  }
+  function recentIds(){
+    var seen={},out=[];
+    for(var i=actionHistory.length-1;i>=0&&out.length<5;i--){
+      var id=actionHistory[i].id;
+      if(!commandMap[id]||seen[id]) continue;
+      seen[id]=true;out.push(id);
+    }
+    return out;
+  }
+  function mostUsedIds(exclude){
+    var counts={},last={};
+    actionHistory.forEach(function(e){
+      if(!commandMap[e.id]) return;
+      counts[e.id]=(counts[e.id]||0)+1;
+      if((e.ts||0)>=(last[e.id]||0)) last[e.id]=e.ts||0;
+    });
+    return Object.keys(counts).filter(function(id){return exclude.indexOf(id)===-1;})
+      .sort(function(a,b){
+        if(counts[b]!==counts[a]) return counts[b]-counts[a];
+        if((last[b]||0)!==(last[a]||0)) return (last[b]||0)-(last[a]||0);
+        return (commandOrder[a]||0)-(commandOrder[b]||0);
+      }).slice(0,5);
+  }
+  function isPinned(id){return pinned.indexOf(id)!==-1;}
+  function togglePin(id){
+    if(!commandMap[id]) return;
+    var i=pinned.indexOf(id);
+    if(i===-1) pinned.push(id); else pinned.splice(i,1);
+    savePinned(); renderStrip();
+    if(backdrop.classList.contains('on')) render();
+  }
+  function renderStrip(){
+    var strip=$id('pinned-strip'); if(!strip) return;
+    strip.innerHTML='';
+    if(!pinned.length){
+      var empty=document.createElement('span'); empty.className='pinned-empty'; empty.textContent='No pinned actions — open Quick actions to pin'; strip.appendChild(empty); return;
+    }
+    pinned.forEach(function(id){
+      var c=commandMap[id]; if(!c) return;
+      var b=document.createElement('button'); b.type='button'; b.className='btn xs pinned-btn'; b.title=c.detail||c.name; b.setAttribute('data-action',id);
+      b.innerHTML='<svg class="ic pinned-star" aria-hidden="true"><use href="#i-star"/></svg><span>'+esc(c.name)+'</span>';
+      b.addEventListener('click',function(){ run(c); });
+      strip.appendChild(b);
+    });
+  }
+  function open(){ previousFocus=document.activeElement; chipFilter=''; input.value=''; active=0; backdrop.classList.add('on'); backdrop.setAttribute('aria-hidden','false'); render(); input.focus(); }
+  function close(){ if(!backdrop.classList.contains('on')) return; backdrop.classList.remove('on'); backdrop.setAttribute('aria-hidden','true'); if(previousFocus&&previousFocus.focus){try{previousFocus.focus();}catch(e){}} }
+  function dispatch(c){
+    if(c.tab){ showTab(c.tab); if(!c.selector&&!c.run) return true; }
+    if(c.run){ try{c.run();}catch(e){toast(c.name+' failed','bad'); return false;} return true; }
+    if(c.action){ if(c.action==='viewerCompact'&&window.toggleViewerCompact) window.toggleViewerCompact(); return true; }
     var el=document.querySelector(c.selector);
-    if(!el){toast(c.name+' is not available in the current view','bad');return;}
-    if(el.disabled){toast(c.name+' is currently unavailable','bad');return;}
-    if(c.name==='Retry Screen Stream' && !el.offsetParent){toast('Screen stream retry is not currently available','bad');return;}
-    el.click();
+    if(!el){ toast(c.name+' is not available in the current view','bad'); return false; }
+    if(el.disabled){ toast(c.name+' is currently unavailable','bad'); return false; }
+    if(c.name==='Retry Screen Stream' && !el.offsetParent){ toast('Screen stream retry is not currently available','bad'); return false; }
+    el.click(); return true;
+  }
+  function run(c){
+    if(!c) return;
+    if(backdrop.classList.contains('on')) close();
+    if(dispatch(c)) recordHistory(c.id);
+  }
+  function chipGroups(){
+    var out=GROUP_ORDER.slice();
+    commands.forEach(function(c){ if(out.indexOf(c.group)===-1) out.push(c.group); });
+    return out.filter(function(g){ return commands.some(function(c){return c.group===g;}); });
+  }
+  function renderChips(){
+    var chips=$id('cmdk-chips'); if(!chips) return;
+    chips.innerHTML='';
+    function addChip(label,val,isAll){
+      var b=document.createElement('button'); b.type='button'; b.className='btn xs cmdk-chip';
+      var on=isAll?!chipFilter:chipFilter===val;
+      if(on) b.classList.add('acc');
+      b.textContent=label; b.setAttribute('aria-pressed',on?'true':'false');
+      b.addEventListener('click',function(){
+        if(isAll) chipFilter='';
+        else chipFilter=(chipFilter===val?'':val);
+        active=0; render(); input.focus();
+      });
+      chips.appendChild(b);
+    }
+    addChip('All','',true);
+    chipGroups().forEach(function(g){ addChip(g,g,false); });
+  }
+  function makeRow(c){
+    var idx=filtered.indexOf(c), isAct=idx===active&&idx!==-1;
+    var row=document.createElement('div'); row.className='cmdk-item'+(isAct?' active':''); row.setAttribute('role','option'); row.setAttribute('data-id',c.id); row.setAttribute('aria-selected',isAct?'true':'false');
+    var glyph=c.tab?'▤':(c.group.indexOf('Power')===0?'◉':(c.group==='Remote screen'?'▣':'⌘'));
+    var pinOn=isPinned(c.id);
+    row.innerHTML='<span class="cmdk-icon" aria-hidden="true">'+glyph+'</span><span class="cmdk-copy"><b>'+esc(c.name)+'</b><small>'+esc(c.detail)+'</small></span>'+(c.tab?'<kbd>Open</kbd>':'<kbd>↵</kbd>')+
+      '<button type="button" class="cmdk-pin'+(pinOn?' on':'')+'" title="'+(pinOn?'Unpin action':'Pin action')+'" aria-label="'+(pinOn?'Unpin ':'Pin ')+esc(c.name)+'" aria-pressed="'+(pinOn?'true':'false')+'"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button>';
+    var pinBtn=row.querySelector('.cmdk-pin');
+    pinBtn.addEventListener('click',function(e){ e.stopPropagation(); togglePin(c.id); });
+    row.addEventListener('mouseenter',function(){ if(idx>=0){ active=idx; syncActive(); } });
+    row.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.cmdk-pin')) return; run(c); });
+    return row;
+  }
+  function appendGroup(title,items){
+    if(!items.length) return;
+    var heading=document.createElement('div'); heading.className='cmdk-group'; heading.textContent=title; results.appendChild(heading);
+    var wrap=document.createElement('div'); wrap.className='cmdk-group-items';
+    items.forEach(function(c){ wrap.appendChild(makeRow(c)); });
+    results.appendChild(wrap);
   }
   function render(){
+    renderChips();
     var q=input.value.trim().toLowerCase();
-    filtered=commands.filter(function(c){return (c.name+' '+c.detail+' '+c.group+' '+(c.terms||'')).toLowerCase().indexOf(q)!==-1;});
-    filtered.sort(function(a,b){var ai=recent.indexOf(a.name),bi=recent.indexOf(b.name);return (ai<0?999:ai)-(bi<0?999:bi);});
-    active=Math.max(0,Math.min(active,filtered.length-1));results.innerHTML='';
-    if(!filtered.length){results.innerHTML='<div class="cmdk-empty">No matching commands. Try another search.</div>';return;}
-    var groups={};
-    if(!q){var recentItems=recent.map(function(n){return commands.find(function(c){return c.name===n;});}).filter(Boolean);if(recentItems.length)groups.Recent=recentItems;}
-    filtered.forEach(function(c){if(!q&&recent.indexOf(c.name)!==-1)return;(groups[c.group]||(groups[c.group]=[])).push(c);});
-    Object.keys(groups).forEach(function(group){var heading=document.createElement('div');heading.className='cmdk-group';heading.textContent=group;results.appendChild(heading);
-      groups[group].forEach(function(c){var idx=filtered.indexOf(c),row=document.createElement('button');row.type='button';row.className='cmdk-item'+(idx===active?' active':'');row.setAttribute('role','option');row.setAttribute('aria-selected',idx===active?'true':'false');
-        var glyph=c.tab?'▤':(c.group.indexOf('Power')===0?'◉':(c.group==='Remote screen'?'▣':'⌘'));
-        row.innerHTML='<span class="cmdk-icon" aria-hidden="true">'+glyph+'</span><span class="cmdk-copy"><b>'+esc(c.name)+'</b><small>'+esc(c.detail)+'</small></span>'+(c.tab?'<kbd>Open</kbd>':'<kbd>↵</kbd>');
-        row.addEventListener('mouseenter',function(){active=idx;syncActive();});row.addEventListener('click',function(){run(c);});results.appendChild(row);
-      });
+    var showExtras=!q&&!chipFilter;
+    filtered=orderedCommands.filter(function(c){
+      if(chipFilter&&c.group!==chipFilter) return false;
+      if(q&&c.name.toLowerCase().indexOf(q)===-1) return false;
+      return true;
     });
+    active=filtered.length?Math.max(0,Math.min(active,filtered.length-1)):0;
+    results.innerHTML='';
+    if(showExtras){
+      var rid=recentIds();
+      appendGroup('Recent',rid.map(function(id){return commandMap[id];}).filter(Boolean));
+      var mid=mostUsedIds(rid);
+      appendGroup('Most used',mid.map(function(id){return commandMap[id];}).filter(Boolean));
+    }
+    var total=0;
+    chipGroups().forEach(function(g){
+      var items=filtered.filter(function(c){return c.group===g;});
+      if(items.length){ appendGroup(g,items); total+=items.length; }
+    });
+    if(!total&&!showExtras) results.innerHTML='<div class="cmdk-empty">No matching commands. Try another search.</div>';
     syncActive();
   }
-  function syncActive(){var rows=results.querySelectorAll('.cmdk-item');for(var i=0;i<rows.length;i++){rows[i].classList.toggle('active',filtered.indexOf(commands.find(function(c){return c.name===rows[i].querySelector('b').textContent;}))===active);rows[i].setAttribute('aria-selected',rows[i].classList.contains('active')?'true':'false');}var chosen=results.querySelector('.cmdk-item.active');if(chosen)chosen.scrollIntoView({block:'nearest'});}
+  function syncActive(){
+    var activeCmd=filtered[active], activeId=activeCmd?activeCmd.id:'';
+    var rows=results.querySelectorAll('.cmdk-item');
+    for(var i=0;i<rows.length;i++){
+      var on=rows[i].getAttribute('data-id')===activeId;
+      rows[i].classList.toggle('active',on);
+      rows[i].setAttribute('aria-selected',on?'true':'false');
+    }
+    var chosen=results.querySelector('.cmdk-item.active');
+    if(chosen) chosen.scrollIntoView({block:'nearest'});
+  }
   input.addEventListener('input',function(){active=0;render();});
   input.addEventListener('keydown',function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(filtered.length){active=(active+(e.key==='ArrowDown'?1:-1)+filtered.length)%filtered.length;syncActive();}}else if(e.key==='Enter'){e.preventDefault();if(filtered[active])run(filtered[active]);}else if(e.key==='Escape'){e.preventDefault();close();}});
   backdrop.addEventListener('mousedown',function(e){if(e.target===backdrop)close();});
   $id('cmdk-open').addEventListener('click',open);
+  var browseBtn=$id('cmdk-browse'); if(browseBtn) browseBtn.addEventListener('click',open);
   document.addEventListener('keydown',function(e){
-    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(backdrop.classList.contains('on'))close();else open();return;}
-    if(e.key==='Escape'&&backdrop.classList.contains('on'))close();
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){
+      if(e.repeat) return;
+      e.preventDefault(); e.stopPropagation();
+      if(backdrop.classList.contains('on')) close(); else open();
+      return;
+    }
+  }, true);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&backdrop.classList.contains('on')){ e.preventDefault(); close(); }
   });
+  var originMap={ 'act-desktop':'window-show-desktop', 'act-taskbar':'power-taskbar', 'act-lock':'power-lock-desktop', 'act-logout':'power-sign-out', 'act-sleep':'power-sleep', 'act-restart':'power-restart', 'act-shutdown':'power-shut-down', 'mute':'power-mute-unmute', 'volup':'power-volume-up', 'voldown':'power-volume-down' };
+  Object.keys(originMap).forEach(function(elId){ var el=$id(elId); if(el) el.addEventListener('click',function(){ recordHistory(originMap[elId]); }); });
+  var remoteAlt=document.querySelector('#rc-act-bar [data-hk="18,9"]');
+  if(remoteAlt) remoteAlt.addEventListener('click',function(){ recordHistory('window-alt-tab'); });
+  renderStrip();
+  render();
 })();
 
 /* keep the header and viewer columns aligned */
@@ -2856,24 +3188,6 @@ $id('pssecret').addEventListener('keydown',function(e){if(e.key==='Enter'){e.pre
 setInterval(function(){if(psActive)psPoll();},250);
 psSetActive(false);
 
-/* ================= tools tab ================= */
-/* ================= live keystream ================= */
-var klOff = -1, klN = 0;
-function kfmt(ms){ var d=new Date(ms||0); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+'.'+('00'+d.getMilliseconds()).slice(-3); }
-function kpretty(k){ if(!k) return ''; var s=String(k); if(s==='[ENTER]')return '\u21b5'; if(s==='[TAB]')return '\u21e5'; if(s==='[ESC]')return 'esc'; if(s==='[SPACE]')return '\u00b7'; if(s==='\n'||s===' ')return s; return s.replace(/^\[/,'').replace(/\]$/,''); }
-function klogRow(rec){ var d=document.createElement('div'); d.className='kl'; var t=document.createElement('span'); t.className='kt'; t.textContent=kfmt(rec.t); var k=document.createElement('span'); k.className='kk'; k.textContent=kpretty(rec.k)||'\u00b7'; var w=document.createElement('span'); w.className='kw'; w.title=rec.w||''; w.textContent=(rec.w||'').replace(/ \[[^\]]*\]$/,''); d.appendChild(t); d.appendChild(k); d.appendChild(w); return d; }
-function klogPoll(){ fetch('/api/keylog/live?since='+klOff).then(function(r){return r.json();}).then(function(j){ if(!j.ok) return; var st=$id('kl-state'); st.textContent=j.running?'listening':'stopped'; st.className='b '+(j.running?'ok':'bad'); klOff=j.offset; window.__klRunning=j.running; var txt=j.text||''; if(txt){ var lines=txt.split('\n'); for(var i=0;i<lines.length;i++){ var ln=lines[i]; if(!ln) continue; try{ var rec=JSON.parse(ln); if(rec.e){ var el=document.createElement('div'); el.className='kl ev'; el.innerHTML='<span class="kt">'+kfmt(rec.t)+'</span><span class="kk">'+(rec.e==='start'?'\u2014 keylogger started \u2014':'\u2014 keylogger stopped \u2014')+'</span>'; $id('klog').appendChild(el); klN++; } else { var row=klogRow(rec); $id('klog').appendChild(row); klN++; if(klN>1500){ $id('klog').removeChild($id('klog').firstChild); klN--; } } }catch(e){} } } var auto=$id('kautoscroll'); if(auto&&auto.checked) $id('klog').scrollTop=$id('klog').scrollHeight; $id('kl-count').textContent=klN+' keys \u00b7 sink '+fmtSize(j.size||0); }).catch(function(){ }); }
-$id('kl-start').onclick = function(){
-  // Explicit opt-in required before starting the keylogger (collection)
-  if(!document.getElementById('opt-klog').checked){ toast('Opt-in required: keylogger collection is disabled'); return; }
-  post('/api/keylog/start',{}).then(function(j){ toast(j.ok?(j.note||'Keylogger started'):(j.error||'Start failed'), j.ok?'ok':'bad'); klogPoll(); });
-};
-$id('kl-stop').onclick  = function(){ post('/api/keylog/stop',{}).then(function(j){ toast(j.killed>0?('Killed '+j.killed+' process(es)'):'Not running','ok'); klogPoll(); updateRecIndicator(); }); };
-$id('kl-clear').onclick = function(){ $id('klog').innerHTML=''; klN=0; post('/api/keylog/clear',{}).then(function(j){ toast('Stream cleared ('+(j.before||0)+' bytes)','ok'); }); };
-setInterval(klogPoll, 700); klogPoll();
-function updateRecIndicator(){ var klRunning=window.__klRunning===true; if(klRunning){ $id('rec-indicator').style.display='inline-flex'; $id('rec-ind-text').textContent='KEYLOGGER ACTIVE'; } else { $id('rec-indicator').style.display='none'; } }
-setInterval(updateRecIndicator, 1500); updateRecIndicator();
-
 /* ================= processes / task manager ================= */
 var procs = [];
 var procSort={key:'mem',dir:-1};
@@ -3202,14 +3516,13 @@ function mtShowView(v){
   for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-mtv')===mtView);
   var pages=document.querySelectorAll('.mt-page');
   for(var j=0;j<pages.length;j++) pages[j].classList.toggle('on', pages[j].getAttribute('data-mtp')===mtView);
-  var names={processes:'Processes',performance:'Performance',sensors:'Temperatures & sensors',details:'Details',startup:'Startup apps',users:'Users',services:'Services',keylog:'Keystroke Monitor'};
+  var names={processes:'Processes',performance:'Performance',sensors:'Temperatures & sensors',details:'Details',startup:'Startup apps',users:'Users',services:'Services'};
   var ts=$id('mt-title-sub'); if(ts) ts.textContent=names[mtView]||mtView;
   if(mtView==='performance'||mtView==='sensors') requestAnimationFrame(redrawCharts);
   if(mtView==='details') renderDetails();
   else if(mtView==='startup') loadStartup();
   else if(mtView==='users') loadUsers();
   else if(mtView==='services') loadServices();
-  else if(mtView==='keylog') klogPoll();
   else if(mtView==='sensors') renderSensors();
   else if(mtView==='processes') renderProcs();
 }
@@ -5342,6 +5655,567 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
   });
   document.addEventListener('focusout', hide);
   window.addEventListener('scroll', hide, true);
+})();
+
+/* ================= live input dashboard (backend-fed) ================= */
+(function(){
+  var card = $id('lkd-card');
+  if (!card) return;
+
+  /* ---------------- key data (port of keyboard-mouse-tester keymaps) ---------------- */
+  var KEY_NAMES = {
+    Escape: 'Escape', Backquote: 'Backtick `', Minus: 'Minus -', Equal: 'Equals =',
+    Backspace: 'Backspace', Tab: 'Tab', BracketLeft: 'Open Bracket [', BracketRight: 'Close Bracket ]',
+    Backslash: 'Backslash \\', CapsLock: 'Caps Lock', Semicolon: 'Semicolon ;', Quote: "Quote '",
+    Enter: 'Enter', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Comma: 'Comma ,',
+    Period: 'Period .', Slash: 'Slash /', ControlLeft: 'Left Ctrl', ControlRight: 'Right Ctrl',
+    MetaLeft: 'Left Meta / Win', MetaRight: 'Right Meta / Win', AltLeft: 'Left Alt', AltRight: 'Right Alt',
+    ContextMenu: 'Context Menu', Space: 'Space', PrintScreen: 'Print Screen', ScrollLock: 'Scroll Lock',
+    Pause: 'Pause / Break', Insert: 'Insert', Home: 'Home', PageUp: 'Page Up', Delete: 'Delete',
+    End: 'End', PageDown: 'Page Down', ArrowUp: 'Arrow Up', ArrowDown: 'Arrow Down',
+    ArrowLeft: 'Arrow Left', ArrowRight: 'Arrow Right', NumLock: 'Num Lock', NumpadDivide: 'Numpad /',
+    NumpadMultiply: 'Numpad *', NumpadSubtract: 'Numpad −', NumpadAdd: 'Numpad +',
+    NumpadEnter: 'Numpad Enter', NumpadDecimal: 'Numpad .', IntlBackslash: 'Intl Backslash'
+  };
+  function spacer(w){ return { spacer: true, w: w }; }
+  var MAIN_ROWS = [
+    [
+      { code: 'Escape', label: 'Esc', cls: 'mod' }, spacer(1),
+      { code: 'F1', label: 'F1', cls: 'fn' }, { code: 'F2', label: 'F2', cls: 'fn' },
+      { code: 'F3', label: 'F3', cls: 'fn' }, { code: 'F4', label: 'F4', cls: 'fn' }, spacer(0.5),
+      { code: 'F5', label: 'F5', cls: 'fn' }, { code: 'F6', label: 'F6', cls: 'fn' },
+      { code: 'F7', label: 'F7', cls: 'fn' }, { code: 'F8', label: 'F8', cls: 'fn' }, spacer(0.5),
+      { code: 'F9', label: 'F9', cls: 'fn' }, { code: 'F10', label: 'F10', cls: 'fn' },
+      { code: 'F11', label: 'F11', cls: 'fn' }, { code: 'F12', label: 'F12', cls: 'fn' }
+    ],
+    [
+      { code: 'Backquote', label: '`', sub: '~' }, { code: 'Digit1', label: '1', sub: '!' },
+      { code: 'Digit2', label: '2', sub: '@' }, { code: 'Digit3', label: '3', sub: '#' },
+      { code: 'Digit4', label: '4', sub: '$' }, { code: 'Digit5', label: '5', sub: '%' },
+      { code: 'Digit6', label: '6', sub: '^' }, { code: 'Digit7', label: '7', sub: '&' },
+      { code: 'Digit8', label: '8', sub: '*' }, { code: 'Digit9', label: '9', sub: '(' },
+      { code: 'Digit0', label: '0', sub: ')' }, { code: 'Minus', label: '-', sub: '_' },
+      { code: 'Equal', label: '=', sub: '+' }, { code: 'Backspace', label: '⌫', w: 2, cls: 'mod' }
+    ],
+    [
+      { code: 'Tab', label: 'Tab ⇄', w: 1.5, cls: 'mod' }, { code: 'KeyQ', label: 'Q' },
+      { code: 'KeyW', label: 'W' }, { code: 'KeyE', label: 'E' }, { code: 'KeyR', label: 'R' },
+      { code: 'KeyT', label: 'T' }, { code: 'KeyY', label: 'Y' }, { code: 'KeyU', label: 'U' },
+      { code: 'KeyI', label: 'I' }, { code: 'KeyO', label: 'O' }, { code: 'KeyP', label: 'P' },
+      { code: 'BracketLeft', label: '[', sub: '{' }, { code: 'BracketRight', label: ']', sub: '}' },
+      { code: 'Backslash', label: '\\', sub: '|', w: 1.5 }
+    ],
+    [
+      { code: 'CapsLock', label: 'Caps', w: 1.75, cls: 'mod' }, { code: 'KeyA', label: 'A' },
+      { code: 'KeyS', label: 'S' }, { code: 'KeyD', label: 'D' }, { code: 'KeyF', label: 'F' },
+      { code: 'KeyG', label: 'G' }, { code: 'KeyH', label: 'H' }, { code: 'KeyJ', label: 'J' },
+      { code: 'KeyK', label: 'K' }, { code: 'KeyL', label: 'L' }, { code: 'Semicolon', label: ';', sub: ':' },
+      { code: 'Quote', label: "'", sub: '"' }, { code: 'Enter', label: 'Enter ⏎', w: 2.25, cls: 'mod' }
+    ],
+    [
+      { code: 'ShiftLeft', label: 'Shift ⇧', w: 2.25, cls: 'mod' }, { code: 'KeyZ', label: 'Z' },
+      { code: 'KeyX', label: 'X' }, { code: 'KeyC', label: 'C' }, { code: 'KeyV', label: 'V' },
+      { code: 'KeyB', label: 'B' }, { code: 'KeyN', label: 'N' }, { code: 'KeyM', label: 'M' },
+      { code: 'Comma', label: ',', sub: '<' }, { code: 'Period', label: '.', sub: '>' },
+      { code: 'Slash', label: '/', sub: '?' }, { code: 'ShiftRight', label: 'Shift ⇧', w: 2.75, cls: 'mod' }
+    ],
+    [
+      { code: 'ControlLeft', label: 'Ctrl', w: 1.25, cls: 'mod' }, { code: 'MetaLeft', label: '⊞', w: 1.25, cls: 'mod' },
+      { code: 'AltLeft', label: 'Alt', w: 1.25, cls: 'mod' }, { code: 'Space', label: '', w: 6.25 },
+      { code: 'AltRight', label: 'Alt', w: 1.25, cls: 'mod' }, { code: 'MetaRight', label: '⊞', w: 1.25, cls: 'mod' },
+      { code: 'ContextMenu', label: '☰', w: 1.25, cls: 'mod' }, { code: 'ControlRight', label: 'Ctrl', w: 1.25, cls: 'mod' }
+    ]
+  ];
+  var NAV_ROWS = [
+    [{ code: 'PrintScreen', label: 'PrtSc', cls: 'mod' }, { code: 'ScrollLock', label: 'ScrLk', cls: 'mod' }, { code: 'Pause', label: 'Pause', cls: 'mod' }],
+    [{ code: 'Insert', label: 'Ins', cls: 'mod' }, { code: 'Home', label: 'Home', cls: 'mod' }, { code: 'PageUp', label: 'PgUp', cls: 'mod' }],
+    [{ code: 'Delete', label: 'Del', cls: 'mod' }, { code: 'End', label: 'End', cls: 'mod' }, { code: 'PageDown', label: 'PgDn', cls: 'mod' }]
+  ];
+  var ARROW_KEYS = {
+    up: { code: 'ArrowUp', label: '↑' }, left: { code: 'ArrowLeft', label: '←' },
+    down: { code: 'ArrowDown', label: '↓' }, right: { code: 'ArrowRight', label: '→' }
+  };
+  var NUMPAD_KEYS = [
+    { code: 'NumLock', label: 'Num', cls: 'mod', gc: '1', gr: '1' },
+    { code: 'NumpadDivide', label: '/', gc: '2', gr: '1' }, { code: 'NumpadMultiply', label: '*', gc: '3', gr: '1' },
+    { code: 'NumpadSubtract', label: '−', gc: '4', gr: '1' }, { code: 'Numpad7', label: '7', gc: '1', gr: '2' },
+    { code: 'Numpad8', label: '8', gc: '2', gr: '2' }, { code: 'Numpad9', label: '9', gc: '3', gr: '2' },
+    { code: 'NumpadAdd', label: '+', gc: '4', gr: '2 / span 2' }, { code: 'Numpad4', label: '4', gc: '1', gr: '3' },
+    { code: 'Numpad5', label: '5', gc: '2', gr: '3' }, { code: 'Numpad6', label: '6', gc: '3', gr: '3' },
+    { code: 'Numpad1', label: '1', gc: '1', gr: '4' }, { code: 'Numpad2', label: '2', gc: '2', gr: '4' },
+    { code: 'Numpad3', label: '3', gc: '3', gr: '4' }, { code: 'NumpadEnter', label: '⏎', cls: 'mod', gc: '4', gr: '4 / span 2' },
+    { code: 'Numpad0', label: '0', gc: '1 / span 2', gr: '5' }, { code: 'NumpadDecimal', label: '.', gc: '3', gr: '5' }
+  ];
+  var MOUSE_BUTTONS = { 0: 'Left Click', 1: 'Middle Click', 2: 'Right Click', 3: 'Back (Button 4)', 4: 'Forward (Button 5)' };
+  var GP_BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Home'];
+
+  function keyName(code){
+    if (KEY_NAMES[code]) return KEY_NAMES[code];
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit\d$/.test(code)) return code.slice(5);
+    if (/^Numpad\d$/.test(code)) return 'Numpad ' + code.slice(6);
+    if (/^F\d{1,2}$/.test(code)) return code;
+    if (/^VK_/.test(code)) return code.replace(/^VK_/, 'VK 0x');
+    return code || 'Unknown';
+  }
+  function makeEl(tag, cls, text){
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  /* ---------------- live statistics ---------------- */
+  var Stats = {
+    total: 0, counts: new Map(), names: new Map(), testedKb: new Set(), kbTotal: 0, els: {},
+    init: function(){
+      this.els = {
+        last: $id('lkd-stat-last'), total: $id('lkd-stat-total'), unique: $id('lkd-stat-unique'),
+        most: $id('lkd-stat-most'), coverage: $id('lkd-stat-coverage'), fill: $id('lkd-coverage-fill')
+      };
+    },
+    record: function(id, name, isKbLayout){
+      this.total++;
+      this.counts.set(id, (this.counts.get(id) || 0) + 1);
+      this.names.set(id, name);
+      if (isKbLayout) this.testedKb.add(id.replace(/^kb:/, ''));
+      this.render(name);
+    },
+    render: function(lastName){
+      var e = this.els;
+      if (!e.total) return;
+      if (lastName != null) e.last.textContent = lastName;
+      e.total.textContent = this.total;
+      e.unique.textContent = this.counts.size;
+      var topId = null, topN = 0;
+      this.counts.forEach(function(n, id){ if (n > topN){ topN = n; topId = id; } });
+      e.most.textContent = topId ? (this.names.get(topId) + ' ×' + topN) : '—';
+      var pct = this.kbTotal ? Math.round((this.testedKb.size / this.kbTotal) * 100) : 0;
+      if (pct > 100) pct = 100;
+      e.coverage.textContent = pct + '%';
+      e.fill.style.width = pct + '%';
+    },
+    reset: function(){
+      this.total = 0; this.counts.clear(); this.names.clear(); this.testedKb.clear();
+      this.els.last.textContent = '—'; this.els.total.textContent = '0'; this.els.unique.textContent = '0';
+      this.els.most.textContent = '—'; this.els.coverage.textContent = '0%'; this.els.fill.style.width = '0%';
+    }
+  };
+
+  /* ---------------- keyboard tester (driven by backend events) ---------------- */
+  var Keyboard = {
+    pressed: new Set(),
+    build: function(){
+      var main = $id('lkd-kb-main');
+      MAIN_ROWS.forEach(function(row, i){
+        var rowEl = makeEl('div', 'lkd-kb-row' + (i === 0 ? ' fn-row' : ''));
+        row.forEach(function(def){ rowEl.appendChild(Keyboard.cap(def, i === 0)); });
+        main.appendChild(rowEl);
+      });
+      var navRows = $id('lkd-kb-nav-rows');
+      NAV_ROWS.forEach(function(row){
+        var rowEl = makeEl('div', 'lkd-kb-nav-row');
+        row.forEach(function(def){ rowEl.appendChild(Keyboard.cap(def, false)); });
+        navRows.appendChild(rowEl);
+      });
+      var arrows = $id('lkd-kb-arrows');
+      arrows.appendChild(Keyboard.cap({ code: ARROW_KEYS.up.code, label: ARROW_KEYS.up.label, cls: 'arrow-up' }, false));
+      arrows.appendChild(Keyboard.cap({ code: ARROW_KEYS.left.code, label: ARROW_KEYS.left.label, cls: 'arrow-left' }, false));
+      arrows.appendChild(Keyboard.cap({ code: ARROW_KEYS.down.code, label: ARROW_KEYS.down.label, cls: 'arrow-down' }, false));
+      arrows.appendChild(Keyboard.cap({ code: ARROW_KEYS.right.code, label: ARROW_KEYS.right.label, cls: 'arrow-right' }, false));
+      var numpad = $id('lkd-kb-numpad');
+      NUMPAD_KEYS.forEach(function(def){
+        var cap = Keyboard.cap(def, false);
+        cap.style.gridColumn = def.gc; cap.style.gridRow = def.gr;
+        numpad.appendChild(cap);
+      });
+      Stats.kbTotal = card.querySelectorAll('#lkd-keyboard .lkd-key[data-code]').length;
+      Keyboard.fit();
+    },
+    cap: function(def, isFn){
+      if (def.spacer){
+        var s = makeEl('div', 'lkd-key lkd-key-spacer');
+        s.style.setProperty('--w', def.w || 1);
+        return s;
+      }
+      var classes = 'lkd-key' + (isFn ? ' fn' : '') + (def.cls ? ' ' + def.cls : '');
+      var k = makeEl('div', classes);
+      k.setAttribute('data-code', def.code);
+      k.style.setProperty('--w', def.w || 1);
+      if (def.sub) k.appendChild(makeEl('span', 'lkd-k-sub', def.sub));
+      k.appendChild(makeEl('span', 'lkd-k-label', def.label));
+      return k;
+    },
+    caps: function(code){
+      return card.querySelectorAll('#lkd-keyboard .lkd-key[data-code="' + code + '"]');
+    },
+    press: function(code){
+      if (this.pressed.has(code)) return;
+      this.pressed.add(code);
+      var caps = this.caps(code);
+      caps.forEach(function(n){ n.classList.add('is-press', 'is-tested'); });
+      Stats.record('kb:' + code, keyName(code), caps.length > 0);
+      this.setReadout(code);
+    },
+    release: function(code){
+      this.pressed.delete(code);
+      this.caps(code).forEach(function(n){ n.classList.remove('is-press'); });
+    },
+    setReadout: function(code){
+      var r = $id('lkd-readout');
+      $id('lkd-readout-key').textContent = keyName(code);
+      $id('lkd-readout-code').textContent = 'code: ' + code;
+      r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+    },
+    clearPressed: function(){
+      this.pressed.forEach(function(code){
+        Keyboard.caps(code).forEach(function(n){ n.classList.remove('is-press'); });
+      });
+      this.pressed.clear();
+    },
+    syncDown: function(codes){
+      var set = {};
+      for (var i = 0; i < codes.length; i++) set[codes[i]] = true;
+      var cur = [];
+      this.pressed.forEach(function(c){ cur.push(c); });
+      cur.forEach(function(code){
+        if (!set[code]) {
+          Keyboard.pressed.delete(code);
+          Keyboard.caps(code).forEach(function(n){ n.classList.remove('is-press'); });
+        }
+      });
+      codes.forEach(function(code){
+        if (!Keyboard.pressed.has(code)) {
+          Keyboard.pressed.add(code);
+          Keyboard.caps(code).forEach(function(n){ n.classList.add('is-press'); });
+        }
+      });
+    },
+    fit: function(){
+      var scroll = $id('lkd-kb-scroll'), kb = $id('lkd-keyboard');
+      if (!scroll || !kb) return;
+      var avail = scroll.clientWidth;
+      if (!avail) return;
+      var natW = kb.offsetWidth;
+      if (!natW) return;
+      var scale = Math.min(1, avail / natW);
+      kb.style.transform = scale < 1 ? 'scale(' + scale + ')' : 'none';
+      scroll.style.height = Math.ceil(kb.offsetHeight * scale) + 'px';
+    },
+    reset: function(){
+      this.pressed.clear();
+      card.querySelectorAll('#lkd-keyboard .lkd-key').forEach(function(n){ n.classList.remove('is-press', 'is-tested'); });
+      $id('lkd-readout-key').textContent = 'Press any key';
+      $id('lkd-readout-code').textContent = 'captured globally by the backend input hooks';
+      $id('lkd-readout').classList.remove('flash');
+    }
+  };
+  window.lkdFit = function(){ Keyboard.fit(); };
+
+  /* ---------------- mouse tester (driven by backend events) ---------------- */
+  var Mouse = {
+    wheelTimer: null, lastClick: null, havePos: false, lastX: 0, lastY: 0,
+    region: function(b){
+      var mouseEl = $id('lkd-mouse');
+      return mouseEl ? mouseEl.querySelector('[data-button="' + b + '"]') : null;
+    },
+    clearWheel: function(){
+      var mouseEl = $id('lkd-mouse');
+      if (mouseEl) mouseEl.querySelectorAll('.lkd-wheel-up,.lkd-wheel-down').forEach(function(w){ w.classList.remove('is-press'); });
+    },
+    flashWheel: function(which){
+      var mouseEl = $id('lkd-mouse');
+      var w = mouseEl ? mouseEl.querySelector(which) : null;
+      if (!w) return;
+      w.classList.add('is-press');
+      clearTimeout(this.wheelTimer);
+      this.wheelTimer = setTimeout(function(){ Mouse.clearWheel(); }, 160);
+    },
+    down: function(button, x, y, t){
+      var r = this.region(button);
+      if (r) r.classList.add('is-press');
+      var name = MOUSE_BUTTONS[button] || ('Button ' + button);
+      $id('lkd-mouse-last').textContent = name;
+      if (typeof x === 'number') { $id('lkd-mouse-pos').textContent = Math.round(x) + ', ' + Math.round(y); }
+      var lc = this.lastClick;
+      if (lc && lc.button === button && t >= lc.t && (t - lc.t) <= 500 && Math.abs(x - lc.x) <= 6 && Math.abs(y - lc.y) <= 6) {
+        $id('lkd-mouse-dbl').textContent = 'Detected ✓';
+        this.lastClick = null;
+      } else {
+        this.lastClick = { button: button, x: x, y: y, t: t };
+      }
+      Stats.record('mouse:' + button, name, false);
+    },
+    up: function(button){
+      var r = this.region(button);
+      if (r) r.classList.remove('is-press');
+    },
+    wheel: function(axis, delta){
+      var up = delta > 0;
+      var label, statsName;
+      if (axis === 'x') {
+        label = up ? 'Right ▶' : 'Left ◀';
+        statsName = up ? 'Scroll Right' : 'Scroll Left';
+        this.flashWheel(up ? '.lkd-wheel-down' : '.lkd-wheel-up');
+      } else {
+        label = up ? 'Up ▲' : 'Down ▼';
+        statsName = up ? 'Scroll Up' : 'Scroll Down';
+        this.flashWheel(up ? '.lkd-wheel-up' : '.lkd-wheel-down');
+      }
+      $id('lkd-mouse-scroll').textContent = label;
+      Stats.record('scroll:' + (axis === 'x' ? 'h' : 'v') + (up ? '+' : '-'), statsName, false);
+    },
+    clearPressed: function(){
+      var mouseEl = $id('lkd-mouse');
+      if (mouseEl) mouseEl.querySelectorAll('.is-press').forEach(function(n){ n.classList.remove('is-press'); });
+      if (this.wheelTimer){ clearTimeout(this.wheelTimer); this.wheelTimer = null; }
+      this.lastClick = null;
+    },
+    syncDown: function(down){
+      var mouseEl = $id('lkd-mouse');
+      if (!mouseEl) return;
+      for (var b = 0; b < 5; b++){
+        var r = this.region(b);
+        if (!r) continue;
+        if (down && down[b]) r.classList.add('is-press');
+        else r.classList.remove('is-press');
+      }
+    },
+    applyPosition: function(x, y){
+      if (!this.havePos) {
+        this.havePos = true; this.lastX = x; this.lastY = y;
+      } else {
+        var dx = x - this.lastX, dy = y - this.lastY;
+        if (dx || dy) $id('lkd-mouse-delta').textContent = Math.round(dx) + ', ' + Math.round(dy);
+        this.lastX = x; this.lastY = y;
+      }
+      $id('lkd-mouse-pos').textContent = Math.round(x) + ', ' + Math.round(y);
+    },
+    reset: function(){
+      ['lkd-mouse-last', 'lkd-mouse-scroll', 'lkd-mouse-dbl'].forEach(function(id){ $id(id).textContent = '—'; });
+      $id('lkd-mouse-pos').textContent = '0, 0';
+      $id('lkd-mouse-delta').textContent = '0, 0';
+      this.havePos = false; this.lastX = 0; this.lastY = 0;
+      this.clearPressed();
+    }
+  };
+
+  /* ---------------- gamepad tester (snapshot from backend XInput) ---------------- */
+  var Gamepads = {
+    ui: {}, sig: null,
+    build: function(pads){
+      var stage = $id('lkd-gp-stage');
+      if (!stage) return;
+      var sig = pads.map(function(p){ return p.index + '|' + (p.id || ''); }).join('~');
+      if (sig === this.sig) return;
+      this.sig = sig;
+      this.ui = {};
+      stage.innerHTML = '';
+      pads.forEach(function(pad){
+        var wrap = makeEl('div', 'lkd-gp-pad');
+        wrap.appendChild(makeEl('div', 'lkd-gp-pad-name', '🎮 ' + (pad.id || ('Controller #' + (pad.index + 1)))));
+        var btnGrid = makeEl('div', 'lkd-gp-buttons');
+        var btnEls = [];
+        var count = pad.buttons ? pad.buttons.length : 17;
+        for (var i = 0; i < count; i++){
+          var b = makeEl('div', 'lkd-gp-btn');
+          b.appendChild(makeEl('span', 'lkd-gp-btn-name', GP_BTN[i] || ('B' + i)));
+          b.appendChild(makeEl('span', 'lkd-gp-btn-val', '0.00'));
+          btnGrid.appendChild(b);
+          btnEls.push(b);
+        }
+        wrap.appendChild(btnGrid);
+        var dot = makeEl('span', 'lkd-gp-stick-dot');
+        var val = makeEl('div', 'lkd-gp-stick-val', 'x 0.00, y 0.00');
+        var stick = makeEl('div', 'lkd-gp-stick');
+        stick.appendChild(makeEl('div', 'lkd-gp-stick-label', 'Left Stick'));
+        var padCircle = makeEl('div', 'lkd-gp-stick-pad');
+        padCircle.appendChild(dot);
+        stick.appendChild(padCircle);
+        stick.appendChild(val);
+        var rightDot = null, rightVal = null, rightStick = null;
+        if (pad.axes && pad.axes.length >= 4){
+          rightDot = makeEl('span', 'lkd-gp-stick-dot');
+          rightVal = makeEl('div', 'lkd-gp-stick-val', 'x 0.00, y 0.00');
+          rightStick = makeEl('div', 'lkd-gp-stick');
+          rightStick.appendChild(makeEl('div', 'lkd-gp-stick-label', 'Right Stick'));
+          var padCircle2 = makeEl('div', 'lkd-gp-stick-pad');
+          padCircle2.appendChild(rightDot);
+          rightStick.appendChild(padCircle2);
+          rightStick.appendChild(rightVal);
+        }
+        var axesWrap = makeEl('div', 'lkd-gp-axes');
+        axesWrap.appendChild(stick);
+        if (rightStick) axesWrap.appendChild(rightStick);
+        wrap.appendChild(axesWrap);
+        stage.appendChild(wrap);
+        Gamepads.ui[pad.index] = {
+          btnEls: btnEls,
+          leftDot: dot, leftVal: val,
+          rightDot: rightDot, rightVal: rightVal
+        };
+      });
+    },
+    apply: function(pads){
+      var status = $id('lkd-gp-status'), text = $id('lkd-gp-status-text');
+      pads = pads || [];
+      if (!pads.length){
+        status.classList.remove('connected');
+        text.textContent = 'No controller detected — connect an Xbox-compatible controller and press any button.';
+        if (this.sig !== ''){
+          this.sig = '';
+          this.ui = {};
+          $id('lkd-gp-stage').innerHTML = '';
+        }
+        return;
+      }
+      status.classList.add('connected');
+      text.textContent = pads.length + ' controller' + (pads.length > 1 ? 's' : '') +
+        ' connected · live XInput data from the portal backend';
+      this.build(pads);
+      pads.forEach(function(pad){
+        var ui = Gamepads.ui[pad.index];
+        if (!ui) return;
+        var btns = pad.buttons || [];
+        for (var i = 0; i < ui.btnEls.length; i++){
+          var v = Number(btns[i] || 0);
+          var e = ui.btnEls[i];
+          e.classList.toggle('pressed', v >= 0.5);
+          var valEl = e.querySelector('.lkd-gp-btn-val');
+          if (valEl) valEl.textContent = v.toFixed(2);
+        }
+        var ax = pad.axes || [];
+        var lx = Number(ax[0] || 0), ly = Number(ax[1] || 0);
+        ui.leftDot.style.transform = 'translate(' + (lx * 42) + 'px,' + (ly * 42) + 'px)';
+        ui.leftVal.textContent = 'x ' + lx.toFixed(2) + ', y ' + ly.toFixed(2);
+        if (ui.rightDot){
+          var rx = Number(ax[2] || 0), ry = Number(ax[3] || 0);
+          ui.rightDot.style.transform = 'translate(' + (rx * 42) + 'px,' + (ry * 42) + 'px)';
+          ui.rightVal.textContent = 'x ' + rx.toFixed(2) + ', y ' + ry.toFixed(2);
+        }
+      });
+    }
+  };
+
+  /* ---------------- backend event stream ---------------- */
+  var sourceEl = $id('lkd-source');
+  function setSource(mode, text){
+    if (!sourceEl) return;
+    sourceEl.className = 'b lkd-source ' + mode;
+    sourceEl.textContent = text;
+  }
+
+  function applyEvent(ev){
+    if (!ev || !ev.type) return;
+    if (ev.type === 'kb'){
+      if (ev.action === 'down') Keyboard.press(ev.code);
+      else if (ev.action === 'up') Keyboard.release(ev.code);
+      return;
+    }
+    if (ev.type === 'ms'){
+      if (ev.action === 'down') Mouse.down(ev.button, ev.x, ev.y, ev.t);
+      else if (ev.action === 'up') Mouse.up(ev.button);
+      else if (ev.action === 'wheel') Mouse.wheel(ev.axis || 'y', ev.delta || 0);
+      return;
+    }
+    if (ev.type === 'gp'){
+      if (ev.action === 'down' && typeof ev.button === 'number'){
+        var name = GP_BTN[ev.button] || ('B' + ev.button);
+        Stats.record('gp' + ev.pad + ':' + ev.button, '🎮 ' + name, false);
+      }
+      return;
+    }
+  }
+  function applyEvents(list){
+    for (var i = 0; i < list.length; i++) applyEvent(list[i]);
+  }
+  function applySnapshot(state){
+    if (!state) return;
+    Keyboard.syncDown(state.keys || []);
+    if (state.mouse){
+      Mouse.syncDown(state.mouse.down || []);
+      Mouse.applyPosition(Number(state.mouse.x) || 0, Number(state.mouse.y) || 0);
+    }
+    Gamepads.apply(state.gamepads || []);
+  }
+
+  var liveSeq = -1, pollBusy = false, pollTimer = null, failCount = 0;
+  function schedulePoll(ms){
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = setTimeout(function(){ pollTimer = null; pollOnce(); }, ms);
+  }
+  function pollOnce(){
+    if (pollBusy) return;
+    if (document.hidden){ schedulePoll(500); return; }
+    pollBusy = true;
+    fetch('/api/input/live?since=' + liveSeq + '&wait=1', { cache: 'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){
+        pollBusy = false;
+        if (!j || !j.ok) throw new Error('bad response');
+        failCount = 0;
+        if (j.state) setSource(j.state.capture ? 'ok' : 'bad', j.state.capture ? 'BACKEND · LIVE' : 'CAPTURE OFF');
+        if (j.dropped){ Keyboard.clearPressed(); Mouse.clearPressed(); }
+        applyEvents(j.events || []);
+        if (j.state) applySnapshot(j.state);
+        liveSeq = (typeof j.next === 'number') ? j.next : (typeof j.seq === 'number' ? j.seq : liveSeq);
+        if (document.hidden) schedulePoll(500);
+        else pollOnce();
+      })
+      .catch(function(){
+        pollBusy = false;
+        failCount++;
+        if (failCount >= 2) setSource('bad', 'BACKEND OFFLINE');
+        schedulePoll(Math.min(3000, 400 * failCount));
+      });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && !pollBusy){
+      if (pollTimer){ clearTimeout(pollTimer); pollTimer = null; }
+      pollOnce();
+    }
+  });
+
+  /* ---------------- tabs + reset ---------------- */
+  var tabs = Array.prototype.slice.call(card.querySelectorAll('.lkd-tab'));
+  var panels = Array.prototype.slice.call(card.querySelectorAll('.lkd-panel'));
+  function activate(name, focusTab){
+    tabs.forEach(function(tab){
+      var on = tab.getAttribute('data-lkd-panel') === name;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focusTab) tab.focus();
+    });
+    panels.forEach(function(panel){
+      var on = panel.id === 'lkd-panel-' + name;
+      panel.classList.toggle('is-active', on);
+      panel.hidden = !on;
+    });
+    if (name === 'keyboard') requestAnimationFrame(function(){ Keyboard.fit(); });
+  }
+  tabs.forEach(function(tab, idx){
+    tab.addEventListener('click', function(){ activate(tab.getAttribute('data-lkd-panel')); });
+    tab.addEventListener('keydown', function(e){
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      var next = e.key === 'Home' ? 0 : (e.key === 'End' ? tabs.length - 1 : (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length);
+      activate(tabs[next].getAttribute('data-lkd-panel'), true);
+    });
+  });
+  $id('lkd-reset').addEventListener('click', function(){
+    Stats.reset(); Keyboard.reset(); Mouse.reset();
+  });
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){ if (!$id('lkd-panel-keyboard').hidden) Keyboard.fit(); });
+    ro.observe($id('lkd-panel-keyboard'));
+  }
+  window.addEventListener('resize', function(){ if (!$id('lkd-panel-keyboard').hidden) Keyboard.fit(); });
+  window.addEventListener('load', function(){ if (!$id('lkd-panel-keyboard').hidden) Keyboard.fit(); });
+
+  Stats.init();
+  Keyboard.build();
+  pollOnce();
 })();
 
 /* ================= boot + intervals ================= */

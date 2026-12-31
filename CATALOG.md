@@ -51,6 +51,4 @@ Add a show: drop `shows\<name>.json`. Run with `PLAY.bat -Show <name>`.
 | Player.exe | native fullscreen player; `Player.exe "<file>" [loop] [kind] [fallbackUrl] [profileDir]` |
 | lib\player-watch.ps1 | relaunches `Player.exe` if it is killed during a show (used by the `video` module) |
 | Restore.exe | watchdog + `-now`, `-getvol`, `-setvol` |
-| keylogger.exe | stealth keystroke logger (`stealthkeylogger\payload\`): WH_KEYBOARD_LL hook, appends to `%TEMP%\xxxxxxxx.tmp`, flush on ENTER/right-click; `-tag <path>` sets the classic text sink; **`-live <path>`** adds a JSONL live stream (one record per keypress, flushed immediately) consumed by the portal's Tools tab |
-| KEYLOG.bat / KEYLOG-STOP.bat | start/stop the keylogger (release build has no console window) |
-| lib\skl-build.ps1 | rebuilds the keylogger (`-Mode Release\Debug`) with the bundled zig toolchain, deploys `payload\` |
+| Portal.exe (live input) | `/api/input/live?since=<seq>&wait=1` streams in-memory keyboard/mouse hook events and XInput gamepad state to the **Live Dashboard** ribbon tab; no separate keylogger process, no file capture |

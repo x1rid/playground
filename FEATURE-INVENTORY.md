@@ -88,10 +88,12 @@ UNVERIFIED — counted only, not enumerated or run. Open question: `/api/media` 
 `.bak-phase1` backups exist for `Portal.cs`/`portal.html`. Remote-control protocol and
 every feature family PRESENT / UNVERIFIED.
 
-## J. Stealth keylogger
+## J. Stealth keylogger (removed)
 
-`stealthkeylogger\` (18 files) + `/api/keylog/state` → `running:false` with a sink path under `logs\`. Class:
-PRESENT / RUNNING-state-read VERIFIED; capture behavior UNVERIFIED this phase.
+Replaced by the Live Dashboard backend: `Portal.exe` streams keyboard/mouse
+events from its existing low-level hooks and XInput gamepads through
+`GET /api/input/live` using an in-memory ring buffer. `stealthkeylogger\`,
+`KEYLOG*.bat`, `lib\skl-build.ps1` and the `/api/keylog/*` routes were removed.
 
 ## K. Toolchain & build
 

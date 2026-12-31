@@ -90,13 +90,12 @@ The page is a three-part control room:
   - Hold (or keyboard-focus) a control for ~0.5 s to see its tooltip.
   - RDP mode adds relay start/reload/open-in-new-tab and a resolution picker
     (Fit, 16:9 presets, or custom width×height).
-- **Right: category tabs** — **Input Wizard**, **Janitor**, **Screen Wizard**,
-  **Explorer**, **Admin**. The active category renders in the lower drawer; the
-  live viewer stays visible on every tab.
-- **Header** — brand, **Quick actions** command palette (`Ctrl+K`), collection
-  indicator (shown while keylogger is running), **Panic** button (stop media and
-  capture, release input, clear remaps, restore monitor and taskbar), and the
-  account menu (log in/out, manage users, idle timeout).
+- **Ribbon tabs** — **Input Wizard**, **Live Dashboard**, **Screen Wizard**,
+  **Janitor**, **Terminal**, **Explorer**. The active category renders in the
+  lower drawer; the live viewer stays visible on every tab.
+- **Header** — brand, **Quick actions** command palette (`Ctrl+K`), **Panic**
+  button (stop media and capture, release input, clear remaps, restore monitor
+  and taskbar), and the account menu (log in/out, manage users, idle timeout).
 
 ### Accounts and access
 
@@ -159,9 +158,11 @@ and *open on PC*.
 
 ### Admin
 
-- **Live keystrokes** — consent-gated live view of the keylogger stream
-  (`logs\keystrokes-live.jsonl`) with start/stop/clear and autoscroll. The
-  header shows a collecting badge while it is active.
+- **Live Dashboard** — a ribbon tab that renders real system input streamed by
+  the portal backend: keyboard (all keys, multi-key chords), mouse (buttons,
+  position/delta, wheel, side buttons) and XInput gamepads. Capture is
+  in-memory, read-only observation by the existing portal hooks; nothing is
+  written to disk.
 - **Windows PowerShell** — a persistent interactive PowerShell session embedded
   in the page (Enter runs, supports `Read-Host` and secure prompts).
 
@@ -250,13 +251,11 @@ The page talks to `Portal.exe` over local HTTP. Keep routes stable.
 | `GET /api/fs/props?path=` | file/folder properties |
 | `GET /api/fs/hash?path=` | SHA-256 hash |
 
-### Keylogger
+### Live input dashboard
 
 | Endpoint | Meaning |
 |---|---|
-| `GET /api/keylog/state` | running flag and sink path |
-| `GET /api/keylog/start` / `stop` / `clear` | control the capture process |
-| `GET /api/keylog/live?since=<offset>` | incremental live stream records |
+| `GET /api/input/live?since=<seq>&wait=1` | in-memory input event stream (long-poll friendly) plus held keys, mouse state and connected gamepads |
 
 ### Auth
 
@@ -381,7 +380,6 @@ this console and drives it from the page.
 | `logs\sensors.json` | latest sensor snapshot read by Janitor |
 | `logs\rc-relay.log` | LAN relay: operator slots, roles, guacd tunnel lifecycle |
 | `logs\guacd.log` | guacd daemon output |
-| `logs\keystrokes-live.jsonl` | live keylogger stream (when started) |
 
 ---
 
@@ -419,27 +417,15 @@ The sensor bridge is a separate .NET project under `lhm\bridge\`
 
 ---
 
-## Keylogger (keystroke capture)
+## Live input capture backend
 
-Integrated under `stealthkeylogger\` — a C++/WinAPI keystroke capture tool
-(keystrokes only; consent-gated in the portal, with a visible collecting badge
-while active).
+The Live Dashboard is fed directly by `Portal.exe`: the existing
+`WH_KEYBOARD_LL` / `WH_MOUSE_LL` hooks (plus an `xinput1_4.dll` polling thread
+for gamepads) push events into an in-memory ring buffer. `/api/input/live`
+serves incremental events and a held-state snapshot with a short long-poll, so
+the page never reads a keystroke file and no separate keylogger process is
+spawned. Stop `Portal.exe` (or enable SafeMode) and capture stops; nothing
+survives a restart.
 
-- **Payload** — `stealthkeylogger\payload\keylogger.exe`, started by
-  `KEYLOG.bat` or the portal's **Start keylogger** button. System-wide
-  `WH_KEYBOARD_LL` hook, no admin rights needed; keystrokes append to a random
-  `%TEMP%\xxxxxxxx.tmp` (flush on ENTER or right-click); `-tag <path>` sets an
-  explicit log path, `-live <path>` streams JSONL records to the portal.
-- **Rebuild** — `powershell -File lib\skl-build.ps1 [-Mode Release|Debug]`
-  assembles the syscall stub, compiles with zig c++, flips the PE subsystem so
-  release has no console window, and deploys `payload\`.
-- **Stop** — `KEYLOG-STOP.bat`, `taskkill /im keylogger.exe /f`, or the portal's
-  **Stop keylogger** button.
-- **Portal stream** — the Admin tab tails `logs\keystrokes-live.jsonl` via
-  `/api/keylog/live?since=<byte-offset>` and renders timestamp, pretty-printed
-  key token, and foreground window title; **Clear** truncates the sink.
-
-Agent notes: toolchain is `C:\ADMIN\tools\zig\zig.exe` (portable zig 0.17.1, no
-installer). Source patches vs upstream: `main.cpp` adds `-tag <path>` and drops
-the demo console output; build command is `zig c++ -std=c++17 -O2` over
-`main.cpp + IndirectSyscalls.cpp + APIHashing.cpp + dosyscall.o`.
+Agent notes: the old `stealthkeylogger\`, `KEYLOG*.bat`, `lib\skl-build.ps1`
+and `/api/keylog/*` routes were removed with this replacement.

