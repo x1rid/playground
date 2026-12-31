@@ -952,11 +952,17 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .lkd-coverage-fill{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s ease}
 .lkd-panel{display:none;min-width:0;padding:16px 16px 18px;animation:fadein .2s ease}
 .lkd-panel.is-active{display:block}
-.lkd-readout{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;margin-bottom:18px;padding:16px;border-radius:var(--lkd-radius);background:linear-gradient(180deg,rgba(56,189,248,.07),rgba(255,255,255,.02));border:1px solid var(--line)}
+.lkd-readout{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;margin-bottom:18px;padding:16px 76px 16px 16px;border-radius:var(--lkd-radius);background:linear-gradient(180deg,rgba(56,189,248,.07),rgba(255,255,255,.02));border:1px solid var(--line)}
 .lkd-readout-key{font:700 clamp(26px,5vw,46px)/1 var(--mono);color:#eaf6ff;text-align:center;word-break:break-word;text-shadow:0 0 24px rgba(56,189,248,.35)}
 .lkd-readout-code{font:500 12px/1.2 var(--mono);color:var(--dim);text-align:center}
-.lkd-readout.flash{animation:lkd-flash .3s ease}
-@keyframes lkd-flash{0%{box-shadow:inset 0 0 0 1px rgba(56,189,248,.65),0 0 22px rgba(56,189,248,.25)}100%{box-shadow:none}}
+.lkd-typed-toggle{position:absolute;top:10px;right:10px;z-index:2}
+.lkd-typed-line{display:none;width:100%;max-width:100%;font:600 clamp(20px,3.2vw,32px)/1.25 var(--mono);color:#eaf6ff;white-space:pre;overflow-x:auto;overflow-y:hidden;text-align:left;min-height:1.25em;scrollbar-width:thin}
+.lkd-readout.is-typed .lkd-readout-key,.lkd-readout.is-typed .lkd-readout-code{display:none}
+.lkd-readout.is-typed .lkd-typed-line{display:block}
+.lkd-typed-line:empty::before{content:"Start typing…";color:var(--dim);font-weight:400}
+.lkd-typed-caret{display:inline-block;width:2px;height:1.05em;margin:0 -1px;vertical-align:-0.14em;background:var(--acc);pointer-events:none}
+.lkd-typed-sel{background:rgba(56,189,248,.34);color:#fff;border-radius:2px}
+.lkd-typed-ph{color:var(--dim);font-weight:400}
 .lkd-kb-scroll{display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-width:0}
 .lkd-keyboard{display:flex;gap:calc(var(--lkd-gap) * 3);align-items:flex-start;width:max-content;margin:0 auto;transform-origin:top center;padding:clamp(12px,1.6vw,20px);border-radius:14px;background:#0b0e14;border:1px solid var(--line);box-shadow:0 18px 40px -24px rgba(0,0,0,.85)}
 .lkd-kb-main{display:flex;flex-direction:column;gap:var(--lkd-gap)}
@@ -972,14 +978,14 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .lkd-kb-arrows .lkd-arrow-right{grid-column:3;grid-row:2}
 .lkd-kb-numpad{display:grid;grid-template-columns:repeat(4,var(--lkd-u));grid-auto-rows:var(--lkd-u);gap:var(--lkd-gap);margin-top:calc(var(--lkd-fn-h) + var(--lkd-gap))}
 .lkd-kb-numpad .lkd-key{width:auto;height:auto}
-.lkd-key{position:relative;height:var(--lkd-u);width:calc(var(--lkd-u) * var(--w,1) + var(--lkd-gap) * (var(--w,1) - 1));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:var(--lkd-radius-key);background:#171d28;border:1px solid rgba(148,163,184,.16);border-bottom:2px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#cdd8ea;font:600 13px/1 PortalVictor,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;cursor:default;transition:transform .05s ease,box-shadow .12s ease,background .12s ease,color .12s ease,border-color .12s ease}
+.lkd-key{position:relative;height:var(--lkd-u);width:calc(var(--lkd-u) * var(--w,1) + var(--lkd-gap) * (var(--w,1) - 1));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:var(--lkd-radius-key);background:#171d28;border:1px solid rgba(148,163,184,.16);border-bottom:2px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#cdd8ea;font:600 13px/1 PortalVictor,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;cursor:default;transition:none}
 .lkd-key.fn{height:var(--lkd-fn-h);font-size:10px}
 .lkd-key.mod{font-size:10.5px;color:var(--mut)}
 .lkd-key .lkd-k-sub{font-size:.72em;opacity:.55;line-height:1}
 .lkd-key .lkd-k-label{line-height:1}
 .lkd-key-spacer{background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:none}
 .lkd-key.is-tested{border-color:rgba(56,189,248,.4);background:#131f2c;color:#dbeafe}
-.lkd-key.is-press{transform:translateY(1px);border-color:var(--acc);border-bottom-width:1px;background:#087da8;color:#eaf7ff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 16px rgba(56,189,248,.4)}
+.lkd-key.is-press{border-color:var(--acc);background:#087da8;color:#eaf7ff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 16px rgba(56,189,248,.4)}
 .lkd-key.is-press .lkd-k-sub{opacity:.85}
 .lkd-hint{margin:14px 0 0;text-align:center;color:var(--dim);font-size:11.5px;line-height:1.5}
 .lkd-mouse-wrap{display:flex;gap:32px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 0 2px}
@@ -1369,8 +1375,10 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 
     <section class="lkd-panel is-active" id="lkd-panel-keyboard" role="tabpanel" aria-labelledby="lkd-tab-keyboard">
       <div class="lkd-readout" id="lkd-readout">
+        <button class="btn xs lkd-typed-toggle" id="lkd-typed-toggle" type="button" aria-pressed="false" title="Toggle single-line typed preview (Enter / Shift+Enter starts a new line)">Typed</button>
         <span class="lkd-readout-key" id="lkd-readout-key">Press any key</span>
         <span class="lkd-readout-code" id="lkd-readout-code">captured globally by the backend input hooks</span>
+        <span class="lkd-typed-line" id="lkd-typed-line" aria-live="off"></span>
       </div>
       <div class="lkd-kb-scroll" id="lkd-kb-scroll">
         <div class="lkd-keyboard" id="lkd-keyboard">
@@ -5830,7 +5838,243 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
         numpad.appendChild(cap);
       });
       Stats.kbTotal = card.querySelectorAll('#lkd-keyboard .lkd-key[data-code]').length;
+      var typedBtn = $id('lkd-typed-toggle');
+      if (typedBtn) {
+        typedBtn.addEventListener('click', function(){ Keyboard.toggleTyped(); });
+      }
       Keyboard.fit();
+    },
+    typedMode: false,
+    typedText: '',
+    typedCursor: 0,
+    typedAnchor: 0,
+    typedUndo: [],
+    typedRedo: [],
+    typedClipboard: '',
+    capsLock: false,
+    toggleTyped: function(){
+      this.typedMode = !this.typedMode;
+      var r = $id('lkd-readout');
+      var btn = $id('lkd-typed-toggle');
+      if (r) r.classList.toggle('is-typed', this.typedMode);
+      if (btn) {
+        btn.classList.toggle('on', this.typedMode);
+        btn.setAttribute('aria-pressed', this.typedMode ? 'true' : 'false');
+      }
+      this.updateTypedLine();
+    },
+    typedHasSel: function(){ return this.typedCursor !== this.typedAnchor; },
+    typedSelRange: function(){
+      return [Math.min(this.typedCursor, this.typedAnchor), Math.max(this.typedCursor, this.typedAnchor)];
+    },
+    typedPushUndo: function(){
+      var snap = { t: this.typedText, c: this.typedCursor, a: this.typedAnchor };
+      var last = this.typedUndo[this.typedUndo.length - 1];
+      if (!last || last.t !== snap.t || last.c !== snap.c || last.a !== snap.a) {
+        this.typedUndo.push(snap);
+        if (this.typedUndo.length > 200) this.typedUndo.shift();
+      }
+      this.typedRedo.length = 0;
+    },
+    typedReplace: function(start, end, str){
+      this.typedPushUndo();
+      this.typedText = this.typedText.slice(0, start) + str + this.typedText.slice(end);
+      this.typedCursor = this.typedAnchor = start + str.length;
+      this.updateTypedLine();
+    },
+    typedWordLeft: function(pos){
+      var s = this.typedText, i = pos;
+      while (i > 0 && /\s/.test(s[i - 1])) i--;
+      if (i === 0) return 0;
+      var isWord = /[A-Za-z0-9_]/.test(s[i - 1]);
+      while (i > 0 && !/\s/.test(s[i - 1]) && (/[A-Za-z0-9_]/.test(s[i - 1]) === isWord)) i--;
+      return i;
+    },
+    typedWordRight: function(pos){
+      var s = this.typedText, n = s.length, i = pos;
+      while (i < n && /\s/.test(s[i])) i++;
+      if (i >= n) return n;
+      var isWord = /[A-Za-z0-9_]/.test(s[i]);
+      while (i < n && !/\s/.test(s[i]) && (/[A-Za-z0-9_]/.test(s[i]) === isWord)) i++;
+      return i;
+    },
+    typedMove: function(pos, extend){
+      this.typedCursor = Math.max(0, Math.min(this.typedText.length, pos));
+      if (!extend) this.typedAnchor = this.typedCursor;
+      this.updateTypedLine();
+    },
+    codeToChar: function(code){
+      var shift = this.pressed.has('ShiftLeft') || this.pressed.has('ShiftRight');
+      if (/^Key[A-Z]$/.test(code)) {
+        var ch = code.slice(3);
+        var upper = this.capsLock ? !shift : shift;
+        return upper ? ch : ch.toLowerCase();
+      }
+      var digitMap = { '1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')' };
+      if (/^Digit\d$/.test(code)) {
+        var d = code.slice(5);
+        return shift ? digitMap[d] : d;
+      }
+      if (/^Numpad\d$/.test(code)) return code.slice(6);
+      var map = {
+        Space: ' ', Tab: '    ',
+        Minus: shift ? '_' : '-', Equal: shift ? '+' : '=',
+        BracketLeft: shift ? '{' : '[', BracketRight: shift ? '}' : ']',
+        Backslash: shift ? '|' : '\\', Semicolon: shift ? ':' : ';',
+        Quote: shift ? '"' : "'", Backquote: shift ? '~' : '`',
+        Comma: shift ? '<' : ',', Period: shift ? '>' : '.',
+        Slash: shift ? '?' : '/',
+        NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*',
+        NumpadDivide: '/', NumpadDecimal: '.'
+      };
+      return Object.prototype.hasOwnProperty.call(map, code) ? map[code] : '';
+    },
+    handleTypedKey: function(code){
+      if (code === 'CapsLock') { this.capsLock = !this.capsLock; return; }
+      var ctrl = this.pressed.has('ControlLeft') || this.pressed.has('ControlRight');
+      var shift = this.pressed.has('ShiftLeft') || this.pressed.has('ShiftRight');
+      var alt = this.pressed.has('AltLeft') || this.pressed.has('AltRight');
+
+      if (code === 'Enter' || code === 'NumpadEnter') {
+        if (this.typedText.length) this.typedPushUndo();
+        this.typedText = '';
+        this.typedCursor = this.typedAnchor = 0;
+        this.updateTypedLine();
+        return;
+      }
+      if (code === 'Escape') {
+        if (this.typedHasSel()) this.typedMove(this.typedCursor, false);
+        return;
+      }
+
+      if (ctrl && !alt) {
+        if (code === 'KeyA') {
+          this.typedAnchor = 0;
+          this.typedCursor = this.typedText.length;
+          this.updateTypedLine();
+          return;
+        }
+        if (code === 'KeyC') {
+          if (this.typedHasSel()) {
+            var rc = this.typedSelRange();
+            this.typedClipboard = this.typedText.slice(rc[0], rc[1]);
+          }
+          return;
+        }
+        if (code === 'KeyX') {
+          if (this.typedHasSel()) {
+            var rx = this.typedSelRange();
+            this.typedClipboard = this.typedText.slice(rx[0], rx[1]);
+            this.typedReplace(rx[0], rx[1], '');
+          }
+          return;
+        }
+        if (code === 'KeyV') {
+          if (this.typedClipboard) {
+            var rv = this.typedSelRange();
+            this.typedReplace(rv[0], rv[1], this.typedClipboard);
+          }
+          return;
+        }
+        if (code === 'KeyZ' && !shift) {
+          if (this.typedUndo.length) {
+            this.typedRedo.push({ t: this.typedText, c: this.typedCursor, a: this.typedAnchor });
+            var u = this.typedUndo.pop();
+            this.typedText = u.t; this.typedCursor = u.c; this.typedAnchor = u.a;
+            this.updateTypedLine();
+          }
+          return;
+        }
+        if (code === 'KeyY' || (code === 'KeyZ' && shift)) {
+          if (this.typedRedo.length) {
+            this.typedUndo.push({ t: this.typedText, c: this.typedCursor, a: this.typedAnchor });
+            var rd = this.typedRedo.pop();
+            this.typedText = rd.t; this.typedCursor = rd.c; this.typedAnchor = rd.a;
+            this.updateTypedLine();
+          }
+          return;
+        }
+        if (code === 'KeyT' && !shift && !this.typedHasSel() && this.typedCursor >= 2) {
+          var c = this.typedCursor;
+          var swapped = this.typedText[c - 1] + this.typedText[c - 2];
+          this.typedReplace(c - 2, c, swapped);
+          return;
+        }
+      }
+
+      if (code === 'Backspace') {
+        if (this.typedHasSel()) {
+          var rb = this.typedSelRange();
+          this.typedReplace(rb[0], rb[1], '');
+        } else if (ctrl && shift) {
+          if (this.typedCursor > 0) this.typedReplace(0, this.typedCursor, '');
+        } else if (ctrl) {
+          var wl = this.typedWordLeft(this.typedCursor);
+          if (wl < this.typedCursor) this.typedReplace(wl, this.typedCursor, '');
+        } else if (this.typedCursor > 0) {
+          this.typedReplace(this.typedCursor - 1, this.typedCursor, '');
+        }
+        return;
+      }
+      if (code === 'Delete') {
+        if (this.typedHasSel()) {
+          var rdel = this.typedSelRange();
+          this.typedReplace(rdel[0], rdel[1], '');
+        } else if (ctrl && shift) {
+          if (this.typedCursor < this.typedText.length) this.typedReplace(this.typedCursor, this.typedText.length, '');
+        } else if (ctrl) {
+          var wr = this.typedWordRight(this.typedCursor);
+          if (wr > this.typedCursor) this.typedReplace(this.typedCursor, wr, '');
+        } else if (this.typedCursor < this.typedText.length) {
+          this.typedReplace(this.typedCursor, this.typedCursor + 1, '');
+        }
+        return;
+      }
+
+      if (code === 'ArrowLeft') {
+        if (!shift && this.typedHasSel()) this.typedMove(this.typedSelRange()[0], false);
+        else this.typedMove(ctrl ? this.typedWordLeft(this.typedCursor) : this.typedCursor - 1, shift);
+        return;
+      }
+      if (code === 'ArrowRight') {
+        if (!shift && this.typedHasSel()) this.typedMove(this.typedSelRange()[1], false);
+        else this.typedMove(ctrl ? this.typedWordRight(this.typedCursor) : this.typedCursor + 1, shift);
+        return;
+      }
+      if (code === 'Home') { this.typedMove(0, shift); return; }
+      if (code === 'End') { this.typedMove(this.typedText.length, shift); return; }
+
+      if (ctrl || alt) return;
+      var ch = this.codeToChar(code);
+      if (ch) {
+        var r = this.typedSelRange();
+        this.typedReplace(r[0], r[1], ch);
+      }
+    },
+    updateTypedLine: function(){
+      var el = $id('lkd-typed-line');
+      if (!el) return;
+      el.textContent = '';
+      var s = this.typedText;
+      if (!s.length) {
+        el.appendChild(makeEl('span', 'lkd-typed-caret'));
+        el.appendChild(makeEl('span', 'lkd-typed-ph', 'Start typing…'));
+        return;
+      }
+      if (this.typedHasSel()) {
+        var r = this.typedSelRange();
+        if (r[0] > 0) el.appendChild(document.createTextNode(s.slice(0, r[0])));
+        var sel = makeEl('span', 'lkd-typed-sel', s.slice(r[0], r[1]));
+        el.appendChild(sel);
+        if (r[1] < s.length) el.appendChild(document.createTextNode(s.slice(r[1])));
+        sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } else {
+        if (this.typedCursor > 0) el.appendChild(document.createTextNode(s.slice(0, this.typedCursor)));
+        var caret = makeEl('span', 'lkd-typed-caret');
+        el.appendChild(caret);
+        if (this.typedCursor < s.length) el.appendChild(document.createTextNode(s.slice(this.typedCursor)));
+        caret.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     },
     cap: function(def, isFn){
       if (def.spacer){
@@ -5855,6 +6099,7 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
       var caps = this.caps(code);
       caps.forEach(function(n){ n.classList.add('is-press', 'is-tested'); });
       Stats.record('kb:' + code, keyName(code), caps.length > 0);
+      this.handleTypedKey(code);
       this.setReadout(code);
     },
     release: function(code){
@@ -5862,10 +6107,8 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
       this.caps(code).forEach(function(n){ n.classList.remove('is-press'); });
     },
     setReadout: function(code){
-      var r = $id('lkd-readout');
       $id('lkd-readout-key').textContent = keyName(code);
       $id('lkd-readout-code').textContent = 'code: ' + code;
-      r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
     },
     clearPressed: function(){
       this.pressed.forEach(function(code){
@@ -5904,10 +6147,15 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
     },
     reset: function(){
       this.pressed.clear();
+      this.typedText = '';
+      this.typedCursor = 0;
+      this.typedAnchor = 0;
+      this.typedUndo.length = 0;
+      this.typedRedo.length = 0;
+      this.updateTypedLine();
       card.querySelectorAll('#lkd-keyboard .lkd-key').forEach(function(n){ n.classList.remove('is-press', 'is-tested'); });
       $id('lkd-readout-key').textContent = 'Press any key';
       $id('lkd-readout-code').textContent = 'captured globally by the backend input hooks';
-      $id('lkd-readout').classList.remove('flash');
     }
   };
   window.lkdFit = function(){ Keyboard.fit(); };
