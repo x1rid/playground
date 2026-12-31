@@ -156,20 +156,34 @@ copy/cut/paste, drag-and-drop or picker uploads, new folder/file with in-page
 text editor, rename, delete, zip download, extract, properties, SHA-256 hash,
 and *open on PC*.
 
-### Admin
+### Terminal
 
-- **Live Dashboard** — a ribbon tab that renders real system input streamed by
-  the portal backend: keyboard (all keys, multi-key chords), mouse (buttons,
-  position/delta, wheel, side buttons) and XInput gamepads. Capture is
-  in-memory, read-only observation by the existing portal hooks; nothing is
-  written to disk.
-- **Windows PowerShell** — a persistent interactive PowerShell session embedded
-  in the page (Enter runs, supports `Read-Host` and secure prompts).
+- **Windows PowerShell** — an interactive Windows PowerShell 5.1 console hosted
+  in the portal. Start it after logging in. It keeps variables and the current
+  location between commands, formats pipeline objects, and shows error,
+  warning, verbose, debug and progress output.
+- Enter runs the current command. Shift+Enter inserts a newline for multiline
+  commands. Tab completes commands and parameters; Up/Down recall commands from
+  the current page session. `Read-Host`, secure input and key prompts are sent
+  back through the terminal.
+- **Ctrl+C** interrupts the active command; **Ctrl+L** clears the visible
+  output; **Clear** clears the view; **Stop** closes the PowerShell runspace.
+  The **Start** button reconnects to the active runspace for the same login.
+- The console closes on Stop, logout, portal shutdown, or after five minutes
+  without a connected browser. Commands run with the Windows account and
+  privileges of `Portal.exe`; use the console only from an authorized operator
+  session. Safe mode disables command execution.
+
+The **Live Dashboard** is a separate ribbon tab. It displays keyboard, mouse
+and XInput gamepad events in memory; it does not use the PowerShell console.
 
 ### Keyboard shortcuts
 
 - `Ctrl+K` — command palette (search pages, controls and actions).
-- `Enter` — run the current PowerShell command in the Admin console.
+- `Enter` — run the current PowerShell command in Terminal.
+- `Shift+Enter` — add a line to a multiline PowerShell command.
+- `Tab` — PowerShell completion; `Up` / `Down` — command history.
+- `Ctrl+C` — interrupt; `Ctrl+L` — clear the terminal view.
 
 ---
 
@@ -195,10 +209,28 @@ The page talks to `Portal.exe` over local HTTP. Keep routes stable.
 | `GET /api/perf` | performance snapshot and sensor data |
 | `GET /api/procs` / `GET /api/kill?pid=&tree=` | process list / terminate |
 | `GET /api/remaps` / `POST /api/remap` / `POST /api/remapclear` | key and mouse remaps |
-| `POST /api/run` | `{mode:"ps",cmd}` or `{mode:"prog",prog,args}` |
+| `POST /api/run` | legacy one-shot `{mode:"ps",cmd}` or program launch `{mode:"prog",prog,args,wd}` |
 | `GET /api/osd?state=on\|off` | PC-screen OSD overlay |
 | `GET /api/monlaunch?app=rtss\|afterburner` | launch a monitor app if installed |
 | `GET /api/quit` | shut down the portal |
+
+### Interactive PowerShell console
+
+The Terminal uses these authenticated `POST` routes. They require the portal
+session cookie and its CSRF header; guests are rejected, and safe mode disables
+them.
+
+| Endpoint | Meaning |
+|---|---|
+| `/api/ps/start` | Start or reconnect to the caller's persistent runspace |
+| `/api/ps/poll` | Fetch output records and prompt / busy state after a record cursor |
+| `/api/ps/complete` | Return command-line completion matches |
+| `/api/ps/input` / `/api/ps/key` | Answer text, secure or key prompts |
+| `/api/ps/interrupt` | Interrupt the current pipeline and release a waiting prompt |
+| `/api/ps/stop` | Stop the caller's runspace |
+
+`/api/run` is retained for one-shot commands used by existing portal actions;
+the Terminal uses `/api/ps/*` so state and output survive between commands.
 
 ### Media
 
@@ -408,8 +440,10 @@ powershell -File C:\ADMIN\tools\build-all.ps1
 Compiles `InputLock.exe`, `KeyBlock.exe`, `KeyRemap.exe`, `Overlay.exe`,
 `Player.exe`, `Restore.exe` and `Portal.exe.new` (from `Portal.cs`,
 `SessionManager.cs` and `PowerShellConsole.cs`) with the built-in .NET Framework
-compiler. No SDK needed. The portal also references `System.Management.dll` (to
-find its player browser).
+compiler. No SDK is needed. The portal references `System.Management.dll` for
+process / player-browser inspection and the installed Windows PowerShell
+`System.Management.Automation.dll` from the .NET Framework GAC for its hosted
+PowerShell runspace. The build stops with an error if that assembly is missing.
 
 The sensor bridge is a separate .NET project under `lhm\bridge\`
 (`SensorBridge.csproj`), published to `lhm\bridge\out\`; the scheduled task runs
