@@ -4,6 +4,23 @@ Cumulative per-phase record. Newest phase first. Source of truth for feature mat
 
 ---
 
+## Phase 8 — Replace the one-shot PowerShell runner (2026-12-30)
+
+Scope: Phase 8 tasks 5–7 for the PowerShell runner only. The Program Launcher and its `/api/run` mode `prog` remain in place. Overall Phase 8 stays open for the other media acceptance items.
+
+1. **Phase objective:** Replace per-command process execution in the UI with a persistent, interactive Windows PowerShell console and proper formatted output.
+2. **Files inspected:** `AGENTS.md`, `portalroad.md`, `PHASE-REPORTS.md`, `FEATURE-INVENTORY.md`, `CATALOG.md`, `Portal.cs`, `portal.html`, `tools\build-all.ps1`, `lib\portal-update.ps1`, `docs\api-contracts.md`, and the existing Phase 0 test artifacts.
+3. **Files modified:** `Portal.cs`, new `PowerShellConsole.cs`, `portal.html`, `tools\build-all.ps1`, new `tools\tests\PowerShellConsoleSmoke.cs`, `FEATURE-INVENTORY.md`, `CATALOG.md`, and this report. The existing build script rebuilt native helper binaries and the updater installed `Portal.exe`.
+4. **Changes implemented:** Added an authenticated persistent PowerShell 5.1 runspace, formatted pipeline output through `Out-Default`, output/error/warning/progress/debug records, command history, Tab completion, multiline input, Ctrl+C, `Read-Host`, secure prompt input, `Clear-Host`, explicit Start/Stop, logout/portal-exit cleanup, and a five-minute disconnected-browser reap. The runner continues to require explicit operator input. Existing `/api/run` remains and its program-launch mode is unchanged.
+5. **Existing functionality preserved:** Program Launcher (`mode=prog`), legacy `/api/run` PowerShell mode for existing backend callers, existing portal authentication + CSRF enforcement, safe-mode block, media and other page controls. Preservation is established by source/build inspection; the entire portal feature set was not runtime-regression-tested.
+6. **Tests performed:** Built all native helpers; separately compiled and ran `tools\tests\PowerShellConsoleSmoke.cs` against the installed Windows PowerShell automation assembly; checked the edited browser script with `node --check`; fetched the live portal page and sent an unauthenticated console-start request.
+7. **Actual test results:** Build completed successfully; smoke checks passed for session start, banner, persistent variables, Tab command completion, formatted process objects, error stream, `Read-Host` prompt/response, `Clear-Host`, and explicit Stop. `node --check` passed. Live page returned HTTP 200 and included console controls; unauthenticated start returned HTTP 403 as required.
+8. **Known problems:** No live authenticated browser-to-console test was run. The new portal is active in session 1, and the UI route serves successfully; an unauthenticated start request is correctly rejected with HTTP 403 before reaching the console handler. This is a Windows PowerShell console surface, not PowerShell ISE/Windows Terminal UI; native console programs and nested prompts are not exposed through the browser host.
+9. **Remaining work:** Exercise the console through an authenticated browser, confirm logout and timeout cleanup, and run the remaining Phase 8 media/upload/playback checks before closing Phase 8. Manual pre-change checkpoint: `backup\powershell-console-20261230-212118\` (includes original source files and Portal.exe).
+10. **Acceptance status:** Runner-specific criteria (explicit execution, persistent output, understandable error/output behavior) are satisfied by implementation and component smoke tests. **Overall Phase 8 acceptance is not satisfied yet** because browser integration and the remaining media workflow checks are outstanding.
+
+---
+
 ## Phase 1 — Define the layout structure without changing behavior (2026-12-17)
 
 Scope: **design/documentation only.** No code changes; `portal.html` untouched (sha256 verified identical before/after, §I). Sources read in full this phase: `portalroad.md` (33,255 chars), `portal.html` (94,072 chars / 1,302 CRLF lines / sha256 `253b4967…c2c`), `AGENTS.md`, `MASTER-DEVELOPMENT-DIRECTIVE.md`, `FEATURE-INVENTORY.md`.

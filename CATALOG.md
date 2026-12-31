@@ -33,7 +33,7 @@ Add a show: drop `shows\<name>.json`. Run with `PLAY.bat -Show <name>`.
 
 | Tool | Purpose |
 |---|---|
-| Portal.exe | input-control portal; `Portal.exe [port] [bind]` (manual, persistent). Blocks keys/mouse (including full keyboard or full mouse disable), volume/mute, monitor off/on, live PC telemetry (FPS/temps/CPU/GPU/RAM/Disk/Net + corner OSD), media upload/play, live process list + kill, PowerShell command runner and background program launcher. |
+| Portal.exe | input-control portal; `Portal.exe [port] [bind]` (manual, persistent). Blocks keys/mouse (including full keyboard or full mouse disable), volume/mute, monitor off/on, live PC telemetry (FPS/temps/CPU/GPU/RAM/Disk/Net + corner OSD), media upload/play, live process list + kill, authenticated interactive Windows PowerShell console with persistent runspace and background program launcher. |
 | portal-auth.dat | username plus salted PBKDF2 password hash; created on first setup from localhost. Guests can view read-only; operator sessions can modify after login. |
 | lib\portal-update.ps1 | swaps a freshly built `Portal.exe.new` into place: stops only the portal in this folder, replaces the binary, relaunches via `portal-launch.ps1`. Use it because the running portal holds `Portal.exe` open. |
 | portal.html | editable portal page (served live; fallback is built into Portal.exe) |

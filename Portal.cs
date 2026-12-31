@@ -11,6 +11,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Runtime.InteropServices;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -287,6 +288,19 @@ class Program
     [STAThread]
     static void Main(string[] args)
     {
+        AppDomain.CurrentDomain.AssemblyResolve += delegate(object sender, ResolveEventArgs e)
+        {
+            if (!e.Name.StartsWith("System.Management.Automation,", StringComparison.OrdinalIgnoreCase)) return null;
+            string gacRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "Microsoft.NET\\assembly\\GAC_MSIL\\System.Management.Automation");
+            if (!Directory.Exists(gacRoot)) return null;
+            foreach (string versionDir in Directory.GetDirectories(gacRoot))
+            {
+                string powershellAssembly = Path.Combine(versionDir, "System.Management.Automation.dll");
+                if (File.Exists(powershellAssembly)) return Assembly.LoadFrom(powershellAssembly);
+            }
+            return null;
+        };
         try { SetProcessDPIAware(); } catch { }
         int port = 5225;
         string bind = "0.0.0.0";
@@ -307,6 +321,7 @@ class Program
         };
         Application.ApplicationExit += delegate(object s, EventArgs e)
         {
+            PowerShellConsole.StopAll();
             Log("STOP ApplicationExit");
         };
         listenPort = port;
@@ -578,6 +593,7 @@ class Program
                 }
                 if (route == "/api/auth/logout" && method == "POST")
                 {
+                    if (!string.IsNullOrEmpty(sidCookie)) PowerShellConsole.StopForOwner(sidCookie);
                     if (!string.IsNullOrEmpty(sidCookie)) { sessionMgr.RevokeSession(sidCookie); lock (authGate) sessionUsers.Remove(sidCookie); }
                     SavePersistedSessions();
                     string clr = "Set-Cookie: portal_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
@@ -861,6 +877,36 @@ class Program
                         return;
                     }
                     WriteResp(s, 400, "application/json", "{\"ok\":false,\"error\":\"bad mode\"}");
+                    return;
+                }
+                if (route.StartsWith("/api/ps/", StringComparison.Ordinal) && method == "POST")
+                {
+                    if (SafeMode)
+                    {
+                        WriteResp(s, 403, "application/json", "{\"ok\":false,\"error\":\"disabled_in_safe_mode\"}");
+                        return;
+                    }
+                    string body = ReadBody(s, buf, bodyStart, n, lines);
+                    string result;
+                    if (route == "/api/ps/start") result = PowerShellConsole.Start(activeSess.SessionId);
+                    else if (route == "/api/ps/poll")
+                    {
+                        long since = 0;
+                        Int64.TryParse(JsonStr(body, "since"), out since);
+                        result = PowerShellConsole.Poll(activeSess.SessionId, since);
+                    }
+                    else if (route == "/api/ps/complete")
+                    {
+                        int cursor = 0;
+                        Int32.TryParse(JsonStr(body, "cursor"), out cursor);
+                        result = PowerShellConsole.Complete(activeSess.SessionId, JsonStr(body, "line"), cursor);
+                    }
+                    else if (route == "/api/ps/input") result = PowerShellConsole.Send(activeSess.SessionId, JsonStr(body, "text"), false);
+                    else if (route == "/api/ps/key") result = PowerShellConsole.Send(activeSess.SessionId, JsonStr(body, "key"), true);
+                    else if (route == "/api/ps/interrupt") result = PowerShellConsole.Interrupt(activeSess.SessionId);
+                    else if (route == "/api/ps/stop") result = PowerShellConsole.Stop(activeSess.SessionId);
+                    else { WriteResp(s, 404, "application/json", "{\"ok\":false,\"error\":\"unknown_console_route\"}"); return; }
+                    WriteResp(s, 200, "application/json", result);
                     return;
                 }
                 // ---- live keystroke stream --------------------------------

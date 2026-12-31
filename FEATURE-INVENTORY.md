@@ -140,3 +140,15 @@ Design deliverable recorded in `PHASE-REPORTS.md` § Phase 1 (2026-12-17). Cross
 | Modal preview/editor/toasts/icon sprite | fixed overlay layer + body-level sprite (unchanged) |
 
 Verification note: endpoint cross-check run during Phase 1 found all 55 `/api/…` literals referenced by portal.html present in `Portal.cs`, **including `/api/kill`** — corrects the Phase 0 feature-matrix row that claimed no kill endpoint.
+
+## O. PowerShell console replacement (2026-12-30)
+
+| Capability | Evidence | Class |
+|---|---|---|
+| Persistent Windows PowerShell runspace implementation | `PowerShellConsole.cs`; smoke checks cover variable persistence, `Out-Default` object formatting, command completion, error records, `Read-Host`, `Clear-Host`, and explicit stop | VERIFIED (component smoke) |
+| Console routes `/api/ps/start`, `poll`, `complete`, `input`, `key`, `interrupt`, `stop` | `Portal.cs`; source check plus unauthenticated `POST /api/ps/start` returns HTTP 403 from the existing login gate | PRESENT / UNVERIFIED (authenticated live route) |
+| Browser console and keyboard controls | `portal.html`; script passes `node --check`; live page returns HTTP 200 with console controls; start/reconnect, multiline input, history, Tab completion, Ctrl+C, clear, secure-input field and stream polling | PRESENT / UNVERIFIED (authenticated browser interaction) |
+| Session lifecycle | Owner is the authenticated portal session; explicit Stop, logout and portal exit close it; five-minute disconnected-browser reap | VERIFIED (component start/stop smoke); logout/shutdown and timeout paths are PRESENT / UNVERIFIED |
+| Existing program launcher and `/api/run` contract | `/api/run` mode `prog` remains intact; legacy mode `ps` remains for internal callers | Preserved by source inspection; runtime UNVERIFIED |
+
+The UI's former one-shot PowerShell Runner was replaced. The Program Launcher and its existing contract were preserved. The portal frontend/backend integration has not been exercised in a live authenticated browser session.

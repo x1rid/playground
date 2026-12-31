@@ -43,7 +43,7 @@ body{
   background:#000000;
   min-height:100vh;
 }
-body.guest button:not(.tabbtn):not([data-subtab]):not(#auth-submit):not(#auth-open):not(#auth-cancel):not(#portal-menu-toggle):not(#portal-menu-close),
+body.guest button:not(.tabbtn):not([data-subtab]):not(#auth-submit):not(#auth-open):not(#auth-cancel):not(#portal-menu-toggle):not(#portal-menu-close):not(#logo-toggle):not(#right-toggle),
 body.guest input:not(#auth-user):not(#auth-password),body.guest select,body.guest textarea,
 body.guest [role="button"]{opacity:.42!important;filter:grayscale(1);pointer-events:none!important;cursor:not-allowed!important}
 body.guest #rc-actual-img,body.guest #rc-frame{pointer-events:none!important}
@@ -101,19 +101,13 @@ input,select,textarea{font:inherit;color:var(--txt)}
 /* ---------- header ---------- */
 .hdr{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   background:rgba(0,0,0,.92);border-bottom:1px solid var(--line)}
-.hdr-in{max-width:var(--shell-max);margin:0 auto;padding:14px var(--shell-pad) 0}
-@media (min-width:701px){
-  /* The header belongs to the controls column; let the screen viewer use the
-     otherwise empty header-height area on the left. */
-  .hdr{background:transparent;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .hdr::before{content:"";position:absolute;inset:0 0 0 calc((100vw - min(100vw,var(--shell-max)))/2 + var(--viewer-col) + var(--split-w) + 2 * var(--shell-gap));
-    z-index:0;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);pointer-events:none}
-  .hdr-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(320px,var(--viewer-col)) var(--split-w) minmax(0,1fr);column-gap:var(--shell-gap);padding-left:0}
-  .hdr-in>.hrow,.hdr-in>.tabnav{grid-column:3}
-}
+.hdr-in{position:relative;z-index:1;max-width:var(--shell-max);margin:0 auto;padding:14px var(--shell-pad) 0}
 .hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#eaf6ff;
-  background:#147fa3;box-shadow:none}
+.logo{width:38px;height:38px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;color:#eaf6ff;cursor:pointer;
+  background:#147fa3;box-shadow:none;transition:transform .15s,box-shadow .18s}
+.logo:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgba(56,189,248,.35),0 0 18px rgba(56,189,248,.22)}
+.logo:active{transform:translateY(0) scale(.96)}
+body.left-open .logo{box-shadow:0 0 0 1px rgba(56,189,248,.5),0 0 18px rgba(56,189,248,.22)}
 .logo .ic{width:20px;height:20px}
 .brand h1{margin:0;font-size:17px;letter-spacing:.14em;font-weight:800;line-height:1.1}
 .brand h1 b{color:var(--txt)}
@@ -142,7 +136,8 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .tabbtn .ic{width:15px;height:15px}
 
 /* ---------- persistent live viewer dock (Phase 2/3) ---------- */
-.viewer-dock{margin:0;position:sticky;top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px));display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.viewer-dock{margin:0;position:sticky;top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px));display:none;flex-direction:column;min-height:0;overflow:hidden}
+body.left-open .viewer-dock{display:flex}
 .viewer-dock.compact{height:min(calc(100vh - var(--hdr-h,150px) - 24px),560px)}
 .vd-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025);position:relative}
 .vd-head .sec-title{margin:0}
@@ -176,14 +171,15 @@ input,select,textarea{font:inherit;color:var(--txt)}
 #rc-actual-wrap:fullscreen{display:flex;align-items:center;justify-content:center;background:#000}
 #rc-actual-wrap:fullscreen #rc-actual-img{max-height:100vh;width:auto;max-width:100%}
 .viewer-info{grid-area:info;display:flex;flex-direction:column;gap:var(--shell-gap);min-width:0;margin-top:var(--shell-pad)}
-.column-splitter{grid-area:split;position:sticky;top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px));width:var(--split-w);align-self:start;display:flex;justify-content:center;cursor:col-resize;touch-action:none;user-select:none;z-index:12}
+.column-splitter{grid-area:split;position:sticky;top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px));width:var(--split-w);align-self:start;display:none;justify-content:center;cursor:col-resize;touch-action:none;user-select:none;z-index:12}
+body.left-open:not(.right-collapsed) .column-splitter{display:flex}
 .column-splitter::before{content:"";width:3px;height:100%;border-radius:3px;background:rgba(255,255,255,.12);transition:background .15s, width .15s}
 .column-splitter:hover::before,.column-splitter:focus-visible::before,.column-splitter.dragging::before{width:4px;background:var(--acc)}
 .column-splitter:focus-visible{outline:0}
 @media (min-width:701px){
-  .viewer-dock{position:fixed;left:var(--viewer-left,0px);top:var(--viewer-dock-offset,0px);width:var(--viewer-col);height:var(--viewer-dock-height,100vh);transform:none}
-  .viewer-dock.compact{height:var(--viewer-dock-height,min(100vh,560px))}
-  .column-splitter{position:fixed;left:calc(var(--viewer-left,0px) + var(--viewer-col) + var(--shell-gap));top:var(--viewer-dock-offset,0px);height:var(--viewer-dock-height,100vh);transform:none}
+  body.left-open .viewer-dock{position:fixed;left:var(--viewer-left,0px);top:var(--viewer-dock-offset,var(--hdr-h,150px));width:var(--viewer-col);height:var(--viewer-dock-height,calc(100vh - var(--hdr-h,150px) - 16px));transform:none}
+  body.left-open .viewer-dock.compact{height:var(--viewer-dock-height,min(100vh,560px))}
+  body.left-open:not(.right-collapsed) .column-splitter{position:fixed;left:calc(var(--viewer-left,0px) + var(--viewer-col) + var(--shell-gap));top:var(--viewer-dock-offset,var(--hdr-h,150px));height:var(--viewer-dock-height,calc(100vh - var(--hdr-h,150px) - 16px));transform:none}
 }
 #rail-left,#rail-right{display:none!important}
 .viewer-info>.vd-pane,.viewer-info>.vd-status,.viewer-info>.vd-note{margin:0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(255,255,255,.025)}
@@ -227,10 +223,37 @@ input,select,textarea{font:inherit;color:var(--txt)}
 .rdp-alert{display:flex;flex-direction:column;gap:4px}
 
 /* ---------- control-room shell (Phase 3) ---------- */
-.cr-shell{max-width:var(--shell-max);margin:0 auto;padding:0 var(--shell-pad) var(--shell-pad) 0;
-  display:grid;gap:var(--shell-gap);align-items:start;
-  grid-template-columns:minmax(320px,var(--viewer-col)) var(--split-w) minmax(300px,1fr);
-  grid-template-areas:"viewer split info" "viewer split drawer"}
+.cr-shell{max-width:var(--shell-max);margin:0 auto;padding:0 var(--shell-pad) var(--shell-pad);
+  display:grid;gap:var(--shell-gap);align-items:start;min-height:calc(100vh - var(--hdr-h,150px));
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"info" "drawer"}
+body.left-open .cr-shell{grid-template-areas:"viewer" "info" "drawer"}
+#canvas-dock{grid-area:canvas;display:none;min-width:0;scroll-margin-top:calc(var(--hdr-h,150px) + 12px)}
+body:not(.left-open).canvas-open #canvas-dock{display:flex;flex-direction:column;gap:var(--shell-gap)}
+body:not(.left-open).canvas-open .cr-shell{grid-template-areas:"canvas";min-height:calc(100vh - var(--hdr-h,150px))}
+body:not(.left-open).canvas-open .viewer-info,body:not(.left-open).canvas-open #drawer-zone{display:none!important}
+@media (min-width:701px){
+  body.left-open:not(.right-collapsed) .cr-shell{grid-template-columns:minmax(320px,var(--viewer-col)) var(--split-w) minmax(300px,1fr);
+    grid-template-areas:"viewer split info" "viewer split drawer";padding-left:0}
+}
+#canvas-dock .canvas-window{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
+  transform:none!important;width:100%!important;max-width:100%!important;min-width:0!important;z-index:auto!important;resize:none!important;
+  height:calc(100vh - var(--hdr-h,150px) - 28px)!important;max-height:none!important;min-height:420px!important;margin:0}
+#canvas-dock #tab-proc.canvas-window{height:calc(100vh - var(--hdr-h,150px) - 28px)!important;min-height:460px!important}
+#canvas-dock .explorer-window.maxed{position:relative!important;left:auto!important;top:auto!important;transform:none!important;
+  width:100%!important;height:calc(100vh - var(--hdr-h,150px) - 28px)!important;border-radius:14px;resize:none}
+#canvas-dock .ps-shell.canvas-window{height:calc(100vh - var(--hdr-h,150px) - 28px)!important;min-height:380px;max-height:none;margin:0}
+#canvas-dock .ps-shell.canvas-window .term-screen{height:auto;flex:1;min-height:0}
+body.right-collapsed .viewer-info,body.right-collapsed #drawer-zone{display:none!important}
+.panel-edge{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;width:18px;height:64px;padding:0;
+  display:grid;place-items:center;border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;
+  background:rgba(16,16,16,.72);color:var(--dim);opacity:.28;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:opacity .18s,background .18s,color .18s,width .18s}
+.panel-edge:hover,.panel-edge:focus-visible{opacity:1;color:var(--txt);background:#171717;width:22px}
+.panel-edge .ic{width:14px;height:14px;transition:transform .2s}
+body.right-collapsed .panel-edge{opacity:.62}
+body.right-collapsed .panel-edge:hover{opacity:1}
+body.right-collapsed .panel-edge .ic{transform:rotate(180deg)}
 #viewer-dock{grid-area:viewer;min-width:0}
 #rail-left{grid-area:rail-l}
 #rail-right{grid-area:rail-r}
@@ -738,6 +761,46 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .cmd-box .cmd-out{display:block}
 .cmd-box.ok{border-color:rgba(52,211,153,.35)}
 .cmd-box.bad{border-color:rgba(251,113,133,.4);color:#ffc4cd}
+.ps-shell{margin-top:10px;display:flex;flex-direction:column;min-height:0;border:1px solid #2b2b2b;border-radius:10px;overflow:hidden;
+  background:#0c0c0c;color:#cccccc;font-family:"Cascadia Mono","Consolas","Courier New",monospace;
+  box-shadow:0 14px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .15s,box-shadow .15s}
+.ps-shell:focus-within{border-color:#2f6792;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(56,189,248,.25)}
+.term-bar{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 8px 0 0;background:#202020;border-bottom:1px solid #2b2b2b;color:#9a9a9a}
+.term-tab{display:flex;align-items:center;gap:7px;align-self:stretch;padding:0 14px;min-width:0;background:#0c0c0c;color:#f2f2f2;
+  font:600 12px/1 "Segoe UI",sans-serif;border-bottom:2px solid #3b8eea;white-space:nowrap}
+.term-tab .ic{width:15px;height:15px;color:#4cc2ff;flex:none}
+.term-tab span{overflow:hidden;text-overflow:ellipsis}
+.ps-status{font:11px/1.2 "Segoe UI",sans-serif;color:#8a8a8a;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-status.on{color:#16c60c}.ps-status.busy{color:#f9f1a5}
+.term-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.term-actions .btn{min-height:24px;padding:3px 7px;font-size:10.5px;border-radius:5px;background:#2d2d2d;color:#d8d8d8;border:1px solid #3a3a3a}
+.term-actions .btn:hover:not(:disabled){background:#3a3a3a;border-color:#4d4d4d;transform:none}
+.term-actions .btn.acc{background:#0e639c;border-color:#1177bb;color:#fff}
+.term-actions .btn.acc:hover:not(:disabled){background:#1177bb;border-color:#2b8ccc}
+.term-actions .btn.danger{background:#4b2323;border-color:#6b3030;color:#ffd7d7}
+.term-actions .btn.danger:hover:not(:disabled){background:#5f2b2b;border-color:#843a3a}
+.term-actions .btn:disabled{opacity:.4}
+#ps-pop{min-width:26px;padding:3px 6px}
+.term-screen{height:360px;overflow:auto;padding:10px 12px;background:#0c0c0c;color:#cccccc;
+  font:13px/1.45 "Cascadia Mono","Consolas","Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;
+  scrollbar-color:#424242 #0c0c0c;scrollbar-width:thin;caret-color:#f2f2f2}
+.term-screen::-webkit-scrollbar{width:10px;height:10px}
+.term-screen::-webkit-scrollbar-track{background:#0c0c0c}
+.term-screen::-webkit-scrollbar-thumb{background:#3c3c3c;border:2px solid #0c0c0c;border-radius:6px}
+.term-screen::-webkit-scrollbar-thumb:hover{background:#555}
+.ps-record{white-space:pre-wrap;overflow-wrap:anywhere}
+.ps-record.error{color:#f14c4c}.ps-record.warning{color:#e5e510}.ps-record.verbose{color:#3b8eea}.ps-record.debug{color:#9a9a9a}
+.ps-record.progress{color:#4cc2ff}.ps-record.command{color:#f2f2f2}.ps-record.input{color:#4cc2ff}.ps-record.system{color:#8a8a8a}
+.ps-record .ps-red{color:#f14c4c}.ps-record .ps-yellow{color:#e5e510}.ps-record .ps-green{color:#16c60c}.ps-record .ps-cyan{color:#4cc2ff}.ps-record .ps-blue{color:#3b8eea}.ps-record .ps-magenta{color:#d670d6}.ps-record .ps-gray{color:#9a9a9a}
+.ps-input-row{display:flex;align-items:flex-start;gap:8px;padding:8px 12px 10px;border-top:1px solid #1f1f1f;background:#0c0c0c}
+.ps-prompt{flex:none;color:#16c60c;white-space:pre-wrap;line-height:1.45;font-weight:600}
+.ps-input{flex:1;min-width:80px;min-height:24px;max-height:140px;resize:vertical;border:0!important;outline:0!important;box-shadow:none!important;padding:0!important;
+  background:transparent!important;color:#f2f2f2!important;font:13px/1.45 "Cascadia Mono","Consolas","Courier New",monospace!important;caret-color:#f2f2f2}
+.ps-input::placeholder{color:#5c5c5c}
+.ps-input:disabled{opacity:.45;cursor:not-allowed}
+.ps-shell .ps-screen:empty::before{content:""}
+#ps-pop .ic{width:13px;height:13px}
+body.left-open #ps-pop{display:none}
 .playback-rail #playbar{min-height:1.4em}
 .playback-rail #stopmedia{width:100%;justify-content:center;margin-top:8px}
 
@@ -788,16 +851,15 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   #cmdk-open{white-space:nowrap}
   .hdr-utils{top:10px;transform:none}
   .column-splitter{display:none}
-  .cr-shell{grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"viewer" "info" "drawer"}
-  .viewer-dock{top:var(--hdr-h,150px);height:calc(100vh - var(--hdr-h,150px))}
+  .cr-shell{grid-template-columns:minmax(0,1fr)}
+  body.left-open .viewer-dock{position:relative;top:auto;height:auto;max-height:56vh}
   .rail{position:static;max-height:none;overflow:visible;padding:0}
 }
 @media (max-width:760px){
   .vd-stage.both{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
   .vd-stage.both>#rc-actual-wrap,.vd-stage.both>#rc-rdp-wrap{height:auto;min-height:0}
   .vd-stage.both #rc-frame{height:100%}
-  .cr-shell{padding:0 12px 12px 0;gap:12px}
+  .cr-shell{padding:0 12px 12px;gap:12px}
   .hdr-in{padding:10px 14px 0}
   .hdr-power{flex:1 1 100%}
   .tiles,.rail .tiles{grid-template-columns:1fr 1fr}
@@ -831,6 +893,31 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   .viewer-alert{padding:12px;box-sizing:border-box}
   .viewer-alert>div{max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere}
   .viewer-alert .sub{max-width:100%;overflow-wrap:anywhere}
+}
+
+/* ---------- quick actions ribbon ---------- */
+.qa-card{padding:14px}
+.qa-card .sec-title{margin:0 0 12px}
+.qa-group{padding:12px 0 14px;border-top:1px solid var(--line)}
+.qa-group:first-of-type{border-top:0;padding-top:0}
+.qa-group:last-child{padding-bottom:0}
+.qa-label{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.qa-label .ic{width:13px;height:13px;color:var(--acc)}
+.qa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px}
+.qa-btn{display:flex;align-items:center;gap:9px;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:#151515;color:var(--txt);font:600 11.5px PortalVictor,"Segoe UI",sans-serif;text-align:left;transition:.14s}
+.qa-btn:hover{background:#1c1c1c;border-color:var(--line2);transform:translateY(-1px)}
+.qa-btn:active{transform:translateY(1px) scale(.98)}
+.qa-btn .ic{width:16px;height:16px;flex:none;color:var(--acc)}
+.qa-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-btn.v .ic{color:var(--acc2)}
+.qa-btn.g .ic{color:var(--ok)}
+.qa-btn.y .ic{color:var(--warn)}
+.qa-btn.r{border-color:rgba(251,113,133,.24);background:rgba(251,113,133,.035)}
+.qa-btn.r .ic{color:var(--bad)}
+.qa-btn.r:hover{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.08)}
+@media(max-width:760px){
+  .qa-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+  .qa-btn{min-height:48px}
 }
 </style>
 </head>
@@ -879,13 +966,29 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 6.1"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 019.5 4a7 7 0 1010.5 10.5z"/></symbol>
+  <symbol id="i-hib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 019.5 5a6.5 6.5 0 109.5 9.5z"/><path d="M16 17h4M18 15v4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><circle cx="12" cy="15" r="1"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-taskview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="12" height="10" rx="2"/><path d="M8 19h11a2 2 0 002-2V9"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></symbol>
+  <symbol id="i-paint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18h1.5a2 2 0 001.5-3.2 1.6 1.6 0 011.2-2.6H18a3 3 0 003-3.1A9 9 0 0012 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></symbol>
 </svg>
 
 <!-- ================= header ================= -->
 <header class="hdr">
   <div class="hdr-in">
     <div class="hrow">
-      <div class="logo"><svg class="ic"><use href="#i-mask"/></svg></div>
+      <button class="logo" id="logo-toggle" type="button" aria-label="Toggle screens panel" aria-expanded="false" title="Screens"><svg class="ic"><use href="#i-mask"/></svg></button>
       <div class="brand"><h1><b>PLAYGROUND</b> PORTAL</h1></div>
       <div class="hspace"></div>
       <button class="btn xs" id="cmdk-open" type="button" title="Open command palette (Ctrl+K)">⌕ <span>Quick actions</span> <kbd style="font:10px var(--mono);opacity:.75">Ctrl K</kbd></button>
@@ -897,10 +1000,10 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
     </div>
     <nav class="tabnav" id="tabnav" aria-label="Primary navigation">
       <button class="tabbtn on" data-tab="kb" data-group="control"><svg class="ic"><use href="#i-key"/></svg>Input Wizard</button>
-      <button class="tabbtn" data-tab="proc" data-group="monitor"><svg class="ic"><use href="#i-cpu"/></svg>Janitor</button>
       <button class="tabbtn" data-tab="media" data-group="mediafiles"><svg class="ic"><use href="#i-play"/></svg>Screen Wizard</button>
+      <button class="tabbtn" data-tab="proc" data-group="monitor"><svg class="ic"><use href="#i-cpu"/></svg>Janitor</button>
+      <button class="tabbtn" data-tab="term" data-group="terminal"><svg class="ic"><use href="#i-term"/></svg>Terminal</button>
       <button class="tabbtn" data-tab="files" data-group="files" aria-label="Open File Explorer"><svg class="ic"><use href="#i-folder"/></svg>Explorer</button>
-      <button class="tabbtn" data-tab="tools" data-group="admin"><svg class="ic"><use href="#i-wrench"/></svg>Admin</button>
     </nav>
   </div>
 </header>
@@ -969,6 +1072,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 </div>
 
 <main class="cr-shell" id="cr-shell">
+<section class="canvas-dock" id="canvas-dock" aria-label="Canvas workspace" hidden></section>
 <!-- ================= PERSISTENT LIVE VIEWER (Phase 2) ================= -->
 <section class="viewer-dock" id="viewer-dock" aria-label="Live and Virtual Desktop screens">
   <div class="vd-stage" id="rc-stage">
@@ -1184,48 +1288,36 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
   </div>
 </section>
 
-<!-- ================= TOOLS ================= -->
-<section class="panel" id="tab-tools">
-  <details class="card rail-card tools-detail" open>
-    <summary><svg class="ic"><use href="#i-wrench"/></svg>Advanced Tools<span class="caret" aria-hidden="true">&#9656;</span><span class="rline"></span></summary>
-    <div class="rail-body">
-      <div class="tools-section consent-banner" style="padding:8px 14px;margin:8px 0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(251,191,36,.06);color:var(--warn);font-size:11.5px;line-height:1.4">
-        <span>⚠</span> <strong>Consent required</strong> — Keystroke capture stays off until you opt in below.
-      </div>
-      <!-- Opt-in checkboxes: must be checked before any collection starts -->
-      <div class="row" style="margin:10px 0 12px;gap:18px;flex-wrap:wrap">
-        <label class="sub row" style="cursor:pointer"><input type="checkbox" id="opt-klog">Start keylogger (keystroke capture)</label>
-      </div>
-      <div class="grid g2">
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Live keystrokes</div>
-          <p class="sub" style="margin:-6px 0 12px">Streams keypresses to <span class="mono" id="klog-sink">C:\ADMIN\logs\keystrokes-live.jsonl</span>. <span class="muted" style="color:var(--dim)">Opens only after explicit opt‑in.</span></p>
-          <div class="row">
-            <button class="btn acc" id="kl-start"><svg class="ic"><use href="#i-play"/></svg>Start keylogger</button>
-            <button class="btn danger" id="kl-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop keylogger</button>
-            <span class="b bad" id="kl-state" style="margin-left:auto">stopped</span>
-          </div>
-          <div class="row" style="margin-top:8px">
-            <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="kautoscroll" checked>Autoscroll</label>
-            <button class="btn xs" id="kl-clear"><svg class="ic"><use href="#i-trash"/></svg>Clear stream</button>
-            <span class="sub" id="kl-count"></span>
-          </div>
-          <div class="klog" id="klog"><span class="sub">No keystrokes yet.</span></div>
-        </div>
-        <div class="card" style="grid-column:1/-1">
-          <div class="sec-title"><svg class="ic"><use href="#i-term"/></svg>PowerShell Runner</div>
-          <p class="sub" style="margin:-6px 0 10px">Run an advanced host command. Nothing runs until you press the button; the exact command and backend result are shown below.</p>
-          <textarea id="pscmd" spellcheck="false" placeholder="Get-Process | Select-Object -First 10"></textarea>
-          <button class="btn acc xs" id="runps" style="margin-top:10px"><svg class="ic"><use href="#i-play"/></svg>Run command</button>
-          <div class="cmd-box" id="ps-result" aria-live="polite"></div>
+<!-- ================= TERMINAL ================= -->
+<section class="panel" id="tab-term">
+  <div class="card" style="grid-column:1/-1">
+    <div class="sec-title"><svg class="ic"><use href="#i-term"/></svg>Windows PowerShell</div>
+    <p class="sub" style="margin:-6px 0 10px">Persistent interactive Windows PowerShell session. Commands run only after Enter; Read-Host and secure prompts return input here. Stop ends this session.</p>
+    <div class="ps-shell" id="ps-shell">
+      <div class="term-bar">
+        <div class="term-tab"><svg class="ic"><use href="#i-term"/></svg><span>Windows PowerShell</span></div>
+        <span class="ps-status" id="ps-status">Console stopped</span>
+        <div class="term-actions">
+          <button class="btn acc xs" id="ps-start" type="button">Start</button>
+          <button class="btn xs" id="runps" type="button" disabled><svg class="ic"><use href="#i-play"/></svg>Run</button>
+          <button class="btn xs" id="ps-interrupt" type="button" disabled>Ctrl+C</button>
+          <button class="btn xs" id="ps-clear" type="button">Clear</button>
+          <button class="btn danger xs" id="ps-stop" type="button" disabled>Stop</button>
+          <button class="btn xs" id="ps-pop" type="button" title="Open terminal in canvas"><svg class="ic"><use href="#i-expand"/></svg></button>
         </div>
       </div>
+      <div class="term-screen ps-screen" id="ps-screen" role="log" aria-live="polite" aria-label="PowerShell output" tabindex="0"><div id="ps-output"></div></div>
+      <div class="ps-input-row"><span class="ps-prompt" id="ps-prompt">PS C:\ADMIN&gt; </span><textarea class="ps-input" id="pscmd" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type a PowerShell command and press Enter"></textarea><input class="ps-input" id="pssecret" type="password" autocomplete="off" placeholder="Secure input" hidden></div>
     </div>
-  </details>
+  </div>
 </section>
+
+
 
 </section>
 </main>
+
+<button class="panel-edge" id="right-toggle" type="button" aria-label="Toggle controls panel" aria-expanded="true" title="Controls"><svg class="ic"><use href="#i-right"/></svg></button>
 
 <!-- ================= INPUT WIZARD (floating windows) ================= -->
 <section class="explorer-window iw-window iw-kb-window" id="iw-kb-win" role="dialog" aria-label="Keyboard controls" hidden>
@@ -1332,6 +1424,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       <button class="mt-navbtn" type="button" data-mtv="startup">Startup apps</button>
       <button class="mt-navbtn" type="button" data-mtv="users">Users</button>
       <button class="mt-navbtn" type="button" data-mtv="services">Services</button>
+      <button class="mt-navbtn" type="button" data-mtv="keylog">Keystroke Monitor</button>
     </div>
     <div class="mt-tools">
       <span class="b ok" id="perf-live">LIVE</span><span class="sub mono" id="perf-updated"></span>
@@ -1464,6 +1557,33 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
         <span id="sv-count" class="sub mono"></span>
       </div>
       <div class="tblwrap"><table class="tbl" id="services-tbl"><thead><tr><th>Name</th><th>Display name</th><th style="width:96px">Status</th><th style="width:110px">Startup type</th><th style="width:72px">PID</th><th>Account</th><th style="width:170px"></th></tr></thead><tbody id="sv-tbody"></tbody></table></div>
+    </div>
+    <!-- Keystroke Monitor -->
+    <div class="mt-page" data-mtp="keylog">
+      <div class="tools-section consent-banner" style="padding:8px 14px;margin:8px 0;border:1px solid var(--line);border-radius:var(--rad);background:rgba(251,191,36,.06);color:var(--warn);font-size:11.5px;line-height:1.4">
+        <span>⚠</span> <strong>Consent required</strong> — Keystroke capture stays off until you opt in below.
+      </div>
+      <!-- Opt-in checkboxes: must be checked before any collection starts -->
+      <div class="row" style="margin:10px 0 12px;gap:18px;flex-wrap:wrap">
+        <label class="sub row" style="cursor:pointer"><input type="checkbox" id="opt-klog">Start keylogger (keystroke capture)</label>
+      </div>
+      <div class="grid g2">
+        <div class="card" style="grid-column:1/-1">
+          <div class="sec-title"><svg class="ic"><use href="#i-key"/></svg>Live keystrokes</div>
+          <p class="sub" style="margin:-6px 0 12px">Streams keypresses to <span class="mono" id="klog-sink">C:\ADMIN\logs\keystrokes-live.jsonl</span>. <span class="muted" style="color:var(--dim)">Opens only after explicit opt‑in.</span></p>
+          <div class="row">
+            <button class="btn acc" id="kl-start"><svg class="ic"><use href="#i-play"/></svg>Start keylogger</button>
+            <button class="btn danger" id="kl-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop keylogger</button>
+            <span class="b bad" id="kl-state" style="margin-left:auto">stopped</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="sub row" style="gap:7px;cursor:pointer"><input type="checkbox" id="kautoscroll" checked>Autoscroll</label>
+            <button class="btn xs" id="kl-clear"><svg class="ic"><use href="#i-trash"/></svg>Clear stream</button>
+            <span class="sub" id="kl-count"></span>
+          </div>
+          <div class="klog" id="klog"><span class="sub">No keystrokes yet.</span></div>
+        </div>
+      </div>
     </div>
   </div>
   <div class="mt-statusbar">
@@ -1639,6 +1759,7 @@ function setAuthMode(loggedIn, configured, username, role){
   $id('auth-title').textContent = configured ? 'Operator login' : 'Create operator login';
   $id('auth-help').textContent = configured ? 'Log in to enable controls. The page remains viewable as a guest.' : 'Choose a username and a password with at least 12 characters. First setup is available from this PC at localhost.';
   scheduleAuthIdleLogout();
+  if (typeof psSetActive === 'function') psSetActive(!loggedIn ? false : (typeof psActive !== 'undefined' && psActive));
 }
 function initAuthIdleLogout(){
   try { _authIdleMinutes = parseInt(localStorage.getItem('portal-auto-logout-minutes') || '0',10) || 0; } catch(e) { _authIdleMinutes = 0; }
@@ -1724,12 +1845,25 @@ refreshAuthMode();
 
 /* ================= tabs ================= */
 var tabbtns = document.querySelectorAll('.tabbtn');
-var TAB_GROUP = { kb:'control', remote:'control', proc:'monitor', media:'mediafiles', files:'mediafiles', tools:'admin' };
+var TAB_GROUP = { kb:'control', remote:'control', proc:'monitor', media:'mediafiles', term:'terminal', files:'files' };
+function syncTabsFromPanel(){
+  var active=document.querySelector('#drawer-zone .panel.on');
+  if(!active) return;
+  var name=active.id.replace(/^tab-/,'');
+  var grp=TAB_GROUP[name]||'control';
+  for(var i=0;i<tabbtns.length;i++) tabbtns[i].classList.toggle('on', tabbtns[i].getAttribute('data-group')===grp);
+  try{ localStorage.setItem('ps-tab', name); }catch(e){}
+}
 function showTab(name){
+  if (document.body.classList.contains('right-collapsed')) setRightCollapsed(false);
   var scrollRemote = name === 'remote';
   if (name === 'remote') name = 'kb';
+  var wantsProc = (name === 'proc' || name === 'monitor');
+  var wantsTerm = (name === 'term');
+  if (!wantsProc && procWin && canvasInDock(procWin) && !procWin.hidden) closeMonitor();
+  if (!wantsTerm && psShell && canvasInDock(psShell)) dockTerminal();
   if (name === 'files'){ hideInputWizard(); openExplorer(); return; }
-  if (name === 'proc' || name === 'monitor'){
+  if (wantsProc){
     hideInputWizard();
     for (var mb=0;mb<tabbtns.length;mb++) tabbtns[mb].classList.toggle('on', tabbtns[mb].getAttribute('data-group')==='monitor');
     try{ localStorage.setItem('ps-tab','proc'); }catch(e){}
@@ -1737,14 +1871,20 @@ function showTab(name){
   }
   if (name === 'control') name = 'kb';
   else if (name === 'mediafiles') name = 'media';
-  else if (name === 'admin') name = 'tools';
+  else if (name === 'admin') name = 'term';
   var grp = TAB_GROUP[name] || 'control';
   for (var i=0;i<tabbtns.length;i++) tabbtns[i].classList.toggle('on', tabbtns[i].getAttribute('data-group')===grp);
-  var panels = ['kb','media','proc','tools'];
+  var panels = ['kb','media','term'];
   for (var j=0;j<panels.length;j++){ var p=$id('tab-'+panels[j]); if(p) p.classList.toggle('on', panels[j]===name); }
   try{ localStorage.setItem('ps-tab', name); }catch(e){}
   if (name !== 'kb') hideInputWizard();
-  if (name === 'proc'){ if (typeof redrawCharts === 'function') redrawCharts(); if (typeof onProcShown === 'function') onProcShown(); }
+  if (wantsTerm){
+    if (document.body.classList.contains('left-open')) dockTerminal();
+    else {
+      popTerminal();
+      if (canvasDock && canvasDock.scrollIntoView) setTimeout(function(){ canvasDock.scrollIntoView({behavior:'smooth', block:'start'}); }, 40);
+    }
+  }
   if (scrollRemote){ var rc=$id('remote-card'); if (rc && rc.scrollIntoView) rc.scrollIntoView({behavior:'smooth', block:'nearest'}); }
 }
 (function(){
@@ -1775,24 +1915,91 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
 (function(){
   var backdrop=$id('cmdk-backdrop'), input=$id('cmdk-input'), results=$id('cmdk-results');
   if(!backdrop||!input||!results) return;
+  function hot(vks,label,detail,terms,group){ return {name:label,detail:detail,group:group||'Window',run:function(){ qaHotkey(vks); },terms:terms||''}; }
+  function launch(prog,args,label,terms){ return {name:label,detail:'Launch '+label,group:'Launch',run:function(){ qaLaunch(prog,args); },terms:(terms||'')+' '+prog+' '+args}; }
   var commands=[
-    {name:'Input Wizard',detail:'Keyboard, mouse, remap and remote input',group:'Navigation',tab:'kb',terms:'keyboard mouse input remap control'},
-    {name:'Janitor',detail:'Hardware metrics, sensors and processes',group:'Navigation',tab:'proc',terms:'system cpu gpu ram process janitor monitor sensors'},
-    {name:'Screen Wizard',detail:'Upload, preview and play media files',group:'Navigation',tab:'media',terms:'video audio upload media files explorer'},
-    {name:'Admin',detail:'Advanced tools and maintenance',group:'Navigation',tab:'tools',terms:'powershell keylogger tools settings'},
-    {name:'File Explorer',detail:'Open the separate Explorer window',group:'Navigation',tab:'files',terms:'browse folders file manager'},
-    {name:'Remote Input',detail:'Open remote keyboard and hotkeys',group:'Navigation',tab:'remote',terms:'send text hotkey'},
-    {name:'Start Relay',detail:'Launch the remote desktop relay',group:'Remote screen',selector:'#rc-start',terms:'connect start server rdp'},
-    {name:'Reload Remote View',detail:'Reload the virtual desktop viewer',group:'Remote screen',selector:'#rc-reload',terms:'refresh reconnect'},
-    {name:'Retry Screen Stream',detail:'Reconnect the actual screen stream',group:'Remote screen',selector:'#rc-retry',terms:'screen reconnect stream'},
-    {name:'Actual Screen',detail:'Switch to the physical session view',group:'Remote screen',selector:'#rc-mode-actual',terms:'session 1 monitor'},
-    {name:'Virtual Desktop (RDP)',detail:'Switch to the RDP desktop',group:'Remote screen',selector:'#rc-mode-rdp',terms:'rdp virtual desktop'},
-    {name:'Snapshot',detail:'Save a capture of the current screen',group:'Remote screen',selector:'#act-snap',terms:'screenshot capture'},
-    {name:'Toggle Fullscreen',detail:'Expand or exit the screen viewer',group:'Remote screen',selector:'#act-full',terms:'fullscreen'},
-    {name:'Compact / Expand Viewer',detail:'Change live viewer height',group:'Remote screen',action:'viewerCompact',terms:'resize viewer'},
+    /* Panels */
+    {name:'Input Wizard',detail:'Keyboard, mouse, remap and remote input',group:'Panels',tab:'kb',terms:'keyboard mouse input remap control panel'},
+    {name:'Screen Wizard',detail:'Upload, preview and play media files',group:'Panels',tab:'media',terms:'video audio upload media files panel'},
+    {name:'Janitor',detail:'Hardware metrics, sensors and processes',group:'Panels',tab:'proc',terms:'system cpu gpu ram process janitor monitor sensors panel'},
+    {name:'Terminal',detail:'Open the PowerShell terminal',group:'Panels',run:function(){ openTerminalCanvas(); },terms:'powershell console shell pty panel'},
+    {name:'File Explorer',detail:'Open the separate Explorer window',group:'Panels',tab:'files',terms:'browse folders file manager panel'},
+    {name:'Remote Input',detail:'Open remote keyboard and hotkeys',group:'Panels',tab:'remote',terms:'send text hotkey panel'},
+    {name:'Admin',detail:'Open account and settings menu',group:'Panels',run:function(){ var m=$id('portal-menu'),t=$id('portal-menu-toggle'); if(!m||!t)return; if(m.hidden)t.click(); },terms:'admin administration account login users settings modal'},
+    {name:'Palette',detail:'Open the command palette',group:'Panels',selector:'#cmdk-open',terms:'command palette quick actions search'},
+    {name:'Refresh Processes',detail:'Refresh the process list',group:'Janitor',selector:'#prefresh',terms:'process list update'},
+
+    /* Window */
+    {name:'Show Desktop',detail:'Minimize all windows',group:'Window',run:function(){ qaAct('desktop'); },terms:'minimize desktop'},
+    hot(['91','9'],'Task View','Open Windows Task View','switch applications taskview'),
+    hot(['18','9'],'Alt + Tab','Switch to the next window','window switch'),
+    hot(['18','16','9'],'Alt + Shift + Tab','Switch to the previous window','window switch reverse'),
+    hot(['18','115'],'Alt + F4','Close the active window','close window'),
+    hot(['91','37'],'Snap Left','Snap the active window left','window snap'),
+    hot(['91','39'],'Snap Right','Snap the active window right','window snap'),
+    hot(['91','38'],'Maximize','Maximize the active window','window maximize'),
+    hot(['91','40'],'Minimize','Minimize the active window','window minimize'),
+    hot(['91','188'],'Peek Desktop','Peek at the desktop','window desktop'),
+    hot(['91','69'],'Explorer','Open Windows Explorer','win e file manager'),
+    hot(['91','82'],'Run','Open the Windows Run dialog','win r'),
+    hot(['91','65'],'Quick Settings','Open Windows Quick Settings','win a'),
+    hot(['91','78'],'Notifications','Open Windows notifications','win n'),
+    hot(['91','80'],'Project','Open the Project display panel','win p'),
+    hot(['91','190'],'Emoji','Open the emoji panel','win period'),
+
+    /* Power */
+    {name:'Lock Desktop',detail:'Lock the Windows session',group:'Power',run:function(){ qaAct('lock'); },terms:'secure lock screen'},
+    {name:'Sign Out',detail:'Log off the current Windows session',group:'Power',run:function(){ qaAct('logout','Sign out?'); },terms:'logoff logout confirmation'},
+    {name:'Sleep',detail:'Suspend the computer',group:'Power',run:function(){ qaAct('sleep','Suspend the machine?'); },terms:'suspend confirmation'},
+    {name:'Hibernate',detail:'Hibernate the computer',group:'Power',run:qaHib,terms:'hibernate suspend confirmation'},
+    {name:'Restart',detail:'Restart the computer',group:'Power',run:function(){ qaAct('restart','Restart the machine?'); },terms:'reboot confirmation'},
+    {name:'Shut Down',detail:'Power off the computer',group:'Power',run:function(){ qaAct('shutdown','Shut down the machine?'); },terms:'shutdown power off confirmation'},
+    {name:'Display Off',detail:'Turn the physical display off',group:'Power',run:function(){ qaScreen('off'); },terms:'screen off monitor'},
+    {name:'Display On',detail:'Turn the physical display on',group:'Power',run:function(){ qaScreen('on'); },terms:'screen on monitor wake'},
+    {name:'Taskbar',detail:'Toggle the Windows taskbar',group:'Power',run:function(){ qaAct('taskbar'); },terms:'taskbar hide show'},
+    {name:'Panic: Restore Input & Display',detail:'Stop media and capture, clear input holds and remaps, restore screen and taskbar',group:'Power',selector:'#panic-button',terms:'panic emergency stop release all'},
+    {name:'Stop Media',detail:'Stop the active media',group:'Power',selector:'#stopmedia',terms:'stop playback video audio'},
+    {name:'Stop Wizard',detail:'Stop playback, previews and active uploads',group:'Power',tab:'media',selector:'#sw-stop',terms:'stop halt cancel uploads video audio wizard'},
+    {name:'Mute / Unmute',detail:'Toggle system audio mute',group:'Power',run:toggleMute,terms:'mute unmute volume sound'},
+    {name:'Volume Up',detail:'Raise system volume one step',group:'Power',run:volUp,terms:'vol + sound louder'},
+    {name:'Volume Down',detail:'Lower system volume one step',group:'Power',run:volDown,terms:'vol - sound quieter'},
+    {name:'Toggle Monitor Power',detail:'Turn the physical monitor on or off based on its current state',group:'Power',tab:'media',selector:'#screen-toggle',terms:'display monitor wake screen on off'},
+
+    /* Screen */
+    {name:'Actual Screen',detail:'Switch to the physical session view',group:'Screen',run:function(){ setRcMode('actual'); },terms:'session 1 monitor actual'},
+    {name:'Virtual Desktop (RDP)',detail:'Switch to the RDP desktop',group:'Screen',run:function(){ setRcMode('rdp'); },terms:'rdp virtual desktop'},
+    {name:'Both',detail:'Show and control both desktops',group:'Screen',run:function(){ setRcMode('both'); },terms:'both dual screen rdp actual'},
+    {name:'Snapshot',detail:'Save a capture of the current screen',group:'Screen',selector:'#act-snap',terms:'screenshot capture'},
+    {name:'Toggle Fullscreen',detail:'Expand or exit the screen viewer',group:'Screen',selector:'#act-full',terms:'fullscreen'},
+    {name:'Compact / Expand Viewer',detail:'Change live viewer height',group:'Screen',run:function(){ if(window.toggleViewerCompact)window.toggleViewerCompact(); },terms:'compact view resize viewer'},
+    {name:'Start Relay',detail:'Launch the remote desktop relay',group:'Screen',selector:'#rc-start',terms:'connect start server rdp'},
+    {name:'Reload Remote View',detail:'Reload the virtual desktop viewer',group:'Screen',selector:'#rc-reload',terms:'reload rdp refresh reconnect'},
+    {name:'Retry Screen Stream',detail:'Reconnect the actual screen stream',group:'Screen',selector:'#rc-retry',terms:'retry stream screen reconnect'},
+
+    /* Input */
+    hot(['17','67'],'Copy','Copy to the clipboard','ctrl c hotkey','Input'),
+    hot(['17','86'],'Paste','Paste from the clipboard','ctrl v hotkey','Input'),
+    hot(['17','88'],'Cut','Cut to the clipboard','ctrl x hotkey','Input'),
+    hot(['17','90'],'Undo','Undo the last action','ctrl z hotkey','Input'),
+    hot(['17','89'],'Redo','Redo the last action','ctrl y hotkey','Input'),
+    hot(['17','65'],'Select All','Select everything','ctrl a hotkey','Input'),
+    hot(['17','83'],'Save','Save the current item','ctrl s hotkey','Input'),
+    hot(['17','70'],'Find','Find in the current view','ctrl f hotkey','Input'),
+    hot(['17','80'],'Print','Print the current item','ctrl p hotkey','Input'),
+    hot(['116'],'Refresh','Refresh the current view','f5 hotkey','Input'),
+    hot(['27'],'Escape','Send the Escape key to Session 1','esc hotkey','Input'),
+    hot(['17','16','27'],'Task Mgr Key','Send Ctrl+Shift+Esc','task manager hotkey','Input'),
+    hot(['122'],'F11','Send the F11 key','fullscreen hotkey','Input'),
+    hot(['44'],'Print Screen','Send the Print Screen key','screenshot hotkey','Input'),
+    {name:'Hold Keys',detail:'Toggle holding every keyboard key',group:'Input',selector:'#tile-allkb',terms:'block keyboard hold keys all'},
+    {name:'Hold Mouse',detail:'Toggle freezing mouse input',group:'Input',selector:'#tile-allms',terms:'block mouse cursor freeze all'},
+    {name:'Release All',detail:'Release every held key and mouse button',group:'Input',selector:'#iw-release-all',terms:'release keys input'},
+    {name:'Keyboard',detail:'Open the floating keyboard window',group:'Input',selector:'#iw-open-kb',terms:'keyboard input floating'},
+    {name:'Mouse',detail:'Open the floating mouse window',group:'Input',selector:'#iw-open-mouse',terms:'mouse input floating'},
+    {name:'Remap Keys',detail:'Open the key remapping window',group:'Input',selector:'#iw-open-remap',terms:'remap keys mouse'},
     {name:'All Keyboard',detail:'Toggle holding every keyboard key',group:'Input',selector:'#tile-allkb',terms:'block keyboard hold keys'},
     {name:'All Mouse',detail:'Toggle freezing mouse input',group:'Input',selector:'#tile-allms',terms:'block mouse cursor'},
-    {name:'Escape',detail:'Toggle the Escape key',group:'Input',selector:'#quickkb [data-k="ESC"]',terms:'esc key'},
+    {name:'Escape',detail:'Toggle the Escape key',group:'Input',selector:'#quickkb [data-k="ESC"]',terms:'esc key hold'},
     {name:'Tab',detail:'Toggle the Tab key',group:'Input',selector:'#quickkb [data-k="TAB"]',terms:'tab key'},
     {name:'Enter',detail:'Toggle the Enter key',group:'Input',selector:'#quickkb [data-k="ENTER"]',terms:'return key'},
     {name:'Backspace',detail:'Toggle the Backspace key',group:'Input',selector:'#quickkb [data-k="BACKSPACE"]',terms:'bksp delete'},
@@ -1808,21 +2015,27 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
     {name:'Right Arrow',detail:'Toggle the Right Arrow key',group:'Input',selector:'#quickkb [data-k="RIGHT"]',terms:'arrow key'},
     {name:'Caps Lock',detail:'Toggle the Caps Lock key',group:'Input',selector:'#quickkb [data-k="CAPS"]',terms:'caps'},
     {name:'Menu Key',detail:'Toggle the Menu key',group:'Input',selector:'#quickkb [data-k="APPS"]',terms:'context menu'},
-    {name:'Show Desktop',detail:'Minimize all windows',group:'Desktop',selector:'#act-desktop',terms:'minimize'},
-    {name:'Task View',detail:'Open Windows Task View',group:'Desktop',selector:'#act-taskbar',terms:'switch applications'},
-    {name:'Lock Screen',detail:'Lock the Windows session',group:'Desktop',selector:'#act-lock',terms:'secure lock'},
-    {name:'Stop Playback',detail:'Stop the active media',group:'Media',selector:'#stopmedia',terms:'stop video audio'},
-    {name:'Stop Screen Wizard',detail:'Stop playback, previews and active uploads',group:'Media',tab:'media',selector:'#sw-stop',terms:'stop halt cancel uploads video audio wizard'},
-    {name:'Volume Up',detail:'Raise system volume one step',group:'Audio',selector:'#volup',terms:'sound louder'},
-    {name:'Volume Down',detail:'Lower system volume one step',group:'Audio',selector:'#voldown',terms:'sound quieter'},
-    {name:'Mute / Unmute',detail:'Toggle system audio mute',group:'Audio',selector:'#mute',terms:'sound volume'},
-    {name:'Panic: Restore Input & Display',detail:'Stop media and capture, clear input holds and remaps, restore screen and taskbar',group:'Controls',selector:'#panic-button',terms:'panic emergency stop release all'},
-    {name:'Refresh Processes',detail:'Refresh the process list',group:'Janitor',selector:'#prefresh',terms:'process list update'},
-    {name:'Toggle Monitor Power',detail:'Turn the physical monitor on or off based on its current state',group:'Power',tab:'media',selector:'#screen-toggle',terms:'display monitor wake screen on off'},
-    {name:'Sign Out',detail:'Log off the current Windows session',group:'Power · confirmation required',selector:'#act-logout',terms:'logoff logout'},
-    {name:'Sleep',detail:'Suspend the computer',group:'Power · confirmation required',selector:'#act-sleep',terms:'suspend'},
-    {name:'Restart',detail:'Restart the computer',group:'Power · confirmation required',selector:'#act-restart',terms:'reboot'},
-    {name:'Shut Down',detail:'Power off the computer',group:'Power · confirmation required',selector:'#act-shutdown',terms:'shutdown power off'}
+
+    /* Launch */
+    launch('notepad.exe','','Notepad','text editor'),
+    launch('calc.exe','','Calculator','calc'),
+    launch('cmd.exe','','Command Prompt','cmd terminal'),
+    launch('powershell.exe','','PowerShell','terminal shell'),
+    launch('taskmgr.exe','','Task Manager','processes'),
+    launch('explorer.exe','ms-settings:','Settings','control panel windows settings'),
+    launch('control.exe','','Control Panel','settings'),
+    launch('mspaint.exe','','Paint','draw'),
+    launch('snippingtool.exe','','Snipping Tool','screenshot snipping'),
+    launch('charmap.exe','','Character Map','characters'),
+    launch('regedit.exe','','Registry','registry editor'),
+    launch('mmc.exe','devmgmt.msc','Device Manager','drivers devices'),
+    launch('mmc.exe','services.msc','Services','windows services'),
+    launch('eventvwr.exe','','Event Viewer','events logs'),
+    launch('resmon.exe','','Resource Monitor','performance'),
+    launch('msinfo32.exe','','System Info','system information'),
+    launch('cleanmgr.exe','','Disk Cleanup','clean disk'),
+    launch('osk.exe','','On-Screen Keys','on screen keyboard osk'),
+    launch('magnify.exe','','Magnifier','zoom magnifier')
   ];
   var filtered=[],active=0,previousFocus=null,recent=[];
   try{recent=JSON.parse(localStorage.getItem('ps-quick-recent')||'[]');if(!Array.isArray(recent))recent=[];}catch(e){recent=[];}
@@ -1832,7 +2045,8 @@ for (var ti=0; ti<tabbtns.length; ti++) (function(b){ b.onclick=function(){ show
     close();
     recent=[c.name].concat(recent.filter(function(n){return n!==c.name;})).slice(0,6);
     try{localStorage.setItem('ps-quick-recent',JSON.stringify(recent));}catch(e){}
-    if(c.tab){showTab(c.tab);if(!c.selector)return;}
+    if(c.tab){showTab(c.tab);if(!c.selector&&!c.run)return;}
+    if(c.run){try{c.run();}catch(e){toast(c.name+' failed','bad');}return;}
     if(c.action){if(c.action==='viewerCompact'&&window.toggleViewerCompact)window.toggleViewerCompact();return;}
     var el=document.querySelector(c.selector);
     if(!el){toast(c.name+' is not available in the current view','bad');return;}
@@ -1885,23 +2099,33 @@ function syncHdrH(){
   if (!shell || !dock || !stage || window.innerWidth <= 700) return;
   var shellStyle = window.getComputedStyle(shell);
   var shellRect = shell.getBoundingClientRect();
-  var shellLeft = shellRect.left + parseFloat(shellStyle.paddingLeft || '0');
-  document.documentElement.style.setProperty('--viewer-left', shellLeft + 'px');
+  var padL = parseFloat(shellStyle.paddingLeft || '0');
+  var padR = parseFloat(shellStyle.paddingRight || '0');
   var gap = parseFloat(shellStyle.columnGap || '0');
   var split = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--split-w') || '8');
-  var available = shell.clientWidth - parseFloat(shellStyle.paddingLeft || '0') - parseFloat(shellStyle.paddingRight || '0') - 300 - split - 2 * gap;
+  var rightOff = document.body.classList.contains('right-collapsed');
+  var hdrH = h ? h.getBoundingClientRect().height : 150;
+  var shellPad = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--shell-pad') || '16');
+  var topOffset = Math.round(hdrH + shellPad);
+  var availH = Math.max(200, window.innerHeight - topOffset - shellPad);
+  var maxHeight = dock.classList.contains('compact') ? Math.min(availH, 560) : availH;
   var paneCount = (typeof rcMode !== 'undefined' && rcMode === 'both') ? 2 : 1;
-  var maxHeight = dock.classList.contains('compact') ? Math.min(window.innerHeight, 560) : window.innerHeight;
+  var available = shell.clientWidth - padL - padR - (rightOff ? 0 : 300 + split + 2 * gap);
   var aspectWidth = (maxHeight / paneCount) * (16 / 9);
   var savedWidthAtHeight = viewerColUser > 0 && viewerColHeightUser > 0
     ? viewerColUser * (window.innerHeight / viewerColHeightUser) : 0;
   var desired = savedWidthAtHeight > 0 ? savedWidthAtHeight : aspectWidth;
   var viewerWidth = Math.max(320, Math.min(desired, available));
   var viewerHeight = Math.min(maxHeight, paneCount * viewerWidth * (9 / 16));
+  var contentLeft = shellRect.left + padL;
+  var viewerLeft = rightOff && document.body.classList.contains('left-open')
+    ? contentLeft + Math.max(0, (shell.clientWidth - padL - padR - viewerWidth) / 2)
+    : contentLeft;
+  document.documentElement.style.setProperty('--viewer-left', viewerLeft + 'px');
   var widthValue = viewerWidth + 'px';
   if (document.documentElement.style.getPropertyValue('--viewer-col') !== widthValue) document.documentElement.style.setProperty('--viewer-col', widthValue);
   document.documentElement.style.setProperty('--viewer-dock-height', viewerHeight + 'px');
-  document.documentElement.style.setProperty('--viewer-dock-offset', Math.max(0, (window.innerHeight - viewerHeight) / 2) + 'px');
+  document.documentElement.style.setProperty('--viewer-dock-offset', topOffset + 'px');
   var handle = $id('column-splitter');
   if (handle){
     handle.setAttribute('aria-valuemin', '320');
@@ -1915,6 +2139,96 @@ function updateHdrHeight(h){
   var hdrValue = Math.round(h.getBoundingClientRect().height) + 'px';
   if (document.documentElement.style.getPropertyValue('--hdr-h') !== hdrValue) document.documentElement.style.setProperty('--hdr-h', hdrValue);
 }
+function setLeftOpen(open){
+  var wasOpen = document.body.classList.contains('left-open');
+  document.body.classList.toggle('left-open', !!open);
+  var b = $id('logo-toggle'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (wasOpen !== !!open) canvasOnLeftChange(!!open);
+  syncHdrH();
+}
+function setRightCollapsed(collapsed){
+  document.body.classList.toggle('right-collapsed', !!collapsed);
+  var b = $id('right-toggle'); if (b) b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  syncHdrH();
+}
+/* ---- in-canvas windows (shown when the left screen panel is collapsed) ---- */
+var canvasDock = $id('canvas-dock');
+var procWin = $id('tab-proc');
+var psShell = $id('ps-shell');
+var procHome = document.createComment('tab-proc-home');
+var psHome = document.createComment('ps-shell-home');
+if (procWin && procWin.parentNode) procWin.parentNode.insertBefore(procHome, procWin);
+if (psShell && psShell.parentNode) psShell.parentNode.insertBefore(psHome, psShell);
+function canvasInDock(el){ return !!(el && canvasDock && el.parentNode === canvasDock); }
+function canvasVisibleChildren(){
+  if (!canvasDock) return 0;
+  var n = 0;
+  for (var i = 0; i < canvasDock.children.length; i++) if (!canvasDock.children[i].hidden) n++;
+  return n;
+}
+function canvasSync(){
+  var has = canvasVisibleChildren() > 0;
+  document.body.classList.toggle('canvas-open', has);
+  if (canvasDock) canvasDock.hidden = !has;
+}
+function canvasMount(el){
+  if (!el || !canvasDock) return;
+  if (el.parentNode !== canvasDock) canvasDock.appendChild(el);
+  el.classList.add('canvas-window');
+  el.classList.add('in-canvas');
+  el.hidden = false;
+  canvasSync();
+}
+function canvasUnmount(el, home){
+  if (!el) return;
+  el.classList.remove('canvas-window');
+  el.classList.remove('in-canvas');
+  if (home && home.parentNode && (el.parentNode !== home.parentNode || el.previousSibling !== home)) {
+    home.parentNode.insertBefore(el, home.nextSibling);
+  }
+  canvasSync();
+}
+function popMonitor(){
+  if (!procWin) return;
+  if (canvasInDock(procWin)) { canvasSync(); return; }
+  canvasMount(procWin);
+  var btn = $id('mt-max'); if (btn) btn.title = 'Maximize / restore';
+}
+function restoreMonitor(){
+  if (procWin && canvasInDock(procWin)) canvasUnmount(procWin, procHome);
+}
+function popTerminal(){
+  if (!psShell || canvasInDock(psShell)) return;
+  canvasMount(psShell);
+  var btn = $id('ps-pop'); if (btn) btn.title = 'Return terminal to Terminal tab';
+}
+function dockTerminal(){
+  if (!psShell) return;
+  if (canvasInDock(psShell)) canvasUnmount(psShell, psHome);
+  var btn = $id('ps-pop'); if (btn) btn.title = 'Open terminal in canvas';
+}
+function openTerminalCanvas(){
+  if (!psShell) return;
+  showTab('term');
+  if (!psActive && window.__portalLoggedIn) psStart();
+  else if (psActive && $id('pscmd')) setTimeout(function(){ try{ $id('pscmd').focus(); }catch(e){} }, 60);
+}
+function canvasOnLeftChange(open){
+  if (open) {
+    restoreMonitor();
+    dockTerminal();
+  } else {
+    if (procWin && !procWin.hidden) popMonitor();
+    var termActive = document.querySelector('#tab-term.on');
+    if (psShell && (psActive || canvasInDock(psShell) || termActive)) popTerminal();
+  }
+}
+(function(){
+  var logo = $id('logo-toggle');
+  if (logo) logo.addEventListener('click', function(){ setLeftOpen(!document.body.classList.contains('left-open')); });
+  var rt = $id('right-toggle');
+  if (rt) rt.addEventListener('click', function(){ setRightCollapsed(!document.body.classList.contains('right-collapsed')); });
+})();
 var hdrForSizeWatch = document.querySelector('.hdr');
 if (hdrForSizeWatch && typeof ResizeObserver !== 'undefined') {
   new ResizeObserver(function(){ updateHdrHeight(hdrForSizeWatch); }).observe(hdrForSizeWatch);
@@ -2201,9 +2515,12 @@ function renderSys(){
 function refreshSys(){ return jget('/api/sys').then(function(s){ sys=s; renderSys(); }).catch(function(){}); }
 $id('vol').oninput = function(){ $id('volnum').textContent = this.value+'%'; };
 $id('vol').onchange = function(){ fetch('/api/volume?level='+(this.value/100)).then(refreshSys); };
-$id('volup').onclick   = function(){ fetch('/api/volume?step=up').then(refreshSys); };
-$id('voldown').onclick = function(){ fetch('/api/volume?step=down').then(refreshSys); };
-$id('mute').onclick    = function(){ fetch('/api/volume?mute=1').then(function(){ toast('Mute toggled'); refreshSys(); }); };
+function volUp(){ return fetch('/api/volume?step=up').then(refreshSys); }
+function volDown(){ return fetch('/api/volume?step=down').then(refreshSys); }
+function toggleMute(){ return fetch('/api/volume?mute=1').then(function(){ toast('Mute toggled'); refreshSys(); }); }
+$id('volup').onclick   = volUp;
+$id('voldown').onclick = volDown;
+$id('mute').onclick    = toggleMute;
 $id('screen-toggle').onclick = function(){
   if (typeof sys.screenOff !== 'boolean') { toast('Monitor power status is not available yet','bad'); return; }
   setScreenPower(!!sys.screenOff);
@@ -2221,6 +2538,30 @@ $id('act-logout').onclick   = function(){ sysAct('logout','Sign out of the sessi
 $id('act-sleep').onclick    = function(){ sysAct('sleep','Suspend the machine?'); };
 $id('act-restart').onclick  = function(){ sysAct('restart','Restart the machine?'); };
 $id('act-shutdown').onclick = function(){ sysAct('shutdown','Shut down the machine?'); };
+
+/* quick action handlers (shared by the command palette and Explorer shortcuts) */
+function qaHotkey(vks){
+  vks.forEach(function(k){ fetch('/api/rc/key?act=down&vk='+encodeURIComponent(k)); });
+  setTimeout(function(){ vks.slice().reverse().forEach(function(k){ fetch('/api/rc/key?act=up&vk='+encodeURIComponent(k)); }); }, 80);
+}
+function qaLaunch(prog, args){
+  post('/api/run',{mode:'prog',prog:prog,args:args||'',wd:''}).then(function(j){
+    var nm = prog.split(/[\\/]/).pop();
+    toast(j.ok ? ('Launched ' + nm) : (j.error || 'Launch failed'), j.ok ? 'ok' : 'bad');
+  }).catch(function(){ toast('Launch failed','bad'); });
+}
+function qaAct(a, msg){
+  if (msg && !confirm(msg)) return;
+  jget('/api/action?do='+encodeURIComponent(a)).then(function(j){
+    toast(j.ok ? ('Action: ' + a) : (j.error || 'Failed'), j.ok ? 'ok' : 'bad');
+  }).catch(function(){ toast('Action failed','bad'); });
+}
+function qaScreen(v){
+  fetch('/api/screen?state='+v).then(function(){ toast('Display '+v,'ok'); refreshSys(); });
+}
+function qaHib(){
+  if (confirm('Hibernate?')) qaLaunch('shutdown.exe','/h');
+}
 
 /* ================= screen wizard (media) ================= */
 var media = { playing:false, kind:'', loop:false, files:[] };
@@ -2418,32 +2759,102 @@ $id('rkadd').onclick   = function(){ applyRemap('/api/remap?type=key&from='+enco
 $id('rmadd').onclick   = function(){ applyRemap('/api/remap?type=mouse&from='+encodeURIComponent($id('rmfrom').value)+'&to='+encodeURIComponent($id('rmto').value)); };
 $id('rkclear').onclick = function(){ if(confirm('Clear all key + mouse remaps?')) applyRemap('/api/remapclear'); };
 
-/* ================= run ps ================= */
-function setCmdBox(id, html, cls){ var b=$id(id); if(!b) return; b.className='cmd-box'+(cls?' '+cls:''); b.innerHTML=html; }
-function runPs(cmd){
-  var btn=$id('runps');
-  setCmdBox('ps-result','<span class="cmd-line">Running PowerShell: '+esc(cmd)+'</span>','');
-  if(btn) btn.disabled=true;
-  var done=function(){ if(btn) btn.disabled=false; };
-  return post('/api/run',{mode:'ps',cmd:cmd}).then(function(j){
-    if(j && j.ok!==false){
-      var out=(j.out||'')+(j.err?((j.out?'\n':'')+j.err):'');
-      var code = (j.exit!=null)?j.exit:0;
-      var summary='Exit '+code+(out?'\n'+out:'\n(no output)');
-      setCmdBox('ps-result','<span class="cmd-line">PowerShell: '+esc(cmd)+'</span><span class="cmd-out">'+esc(summary)+'</span>', code===0?'ok':'bad');
-      toast('Command finished'+(j.exit!=null?' (exit '+j.exit+')':''), code===0?'ok':'bad');
-    } else {
-      var er=(j&&j.error)?j.error:'unknown error';
-      setCmdBox('ps-result','<span class="cmd-line">PowerShell: '+esc(cmd)+'</span><span class="cmd-out">Failed: '+esc(er)+'</span>','bad');
-      toast('PS error: '+er,'bad');
-    }
-    done();
-  }).catch(function(e){
-    setCmdBox('ps-result','<span class="cmd-line">PowerShell: '+esc(cmd)+'</span><span class="cmd-out">Run failed: '+esc(e&&e.message?e.message:'request failed')+'</span>','bad');
-    toast('Run failed','bad'); done();
-  });
+/* ================= interactive Windows PowerShell ================= */
+var psCursor=0, psActive=false, psPolling=false, psWaiting='', psHistory=[], psHistoryAt=0;
+function psSetActive(on){
+  psActive=!!on;
+  $id('ps-start').disabled=psActive||!window.__portalLoggedIn;
+  $id('ps-stop').disabled=!psActive;
+  $id('ps-interrupt').disabled=!psActive;
+  $id('runps').disabled=!psActive;
+  $id('pscmd').disabled=!psActive;
+  $id('pssecret').disabled=!psActive;
+  if(!psActive){psWaiting='';$id('ps-status').textContent=window.__portalLoggedIn?'Console stopped':'Log in to use the console';$id('ps-status').className='ps-status';}
 }
-$id('runps').onclick = function(){ var c=$id('pscmd').value.trim(); if(!c) return; runPs(c); };
+function psAppend(r){
+  if(r.kind==='clear'){$id('ps-output').textContent='';return;}
+  var line=document.createElement('span');line.className='ps-record '+(r.kind||'out');
+  var colors={red:'ps-red',yellow:'ps-yellow',green:'ps-green',cyan:'ps-cyan',blue:'ps-blue',magenta:'ps-magenta',gray:'ps-gray'};
+  if(colors[r.color]){var colored=document.createElement('span');colored.className=colors[r.color];colored.textContent=r.text||'';line.appendChild(colored);}
+  else line.textContent=r.text||'';
+  $id('ps-output').appendChild(line);
+}
+function psPoll(){
+  if(!psActive||psPolling)return Promise.resolve();psPolling=true;
+  return post('/api/ps/poll',{since:psCursor}).then(function(j){
+    if(!j||j.ok===false){psSetActive(false);if(j&&j.error)toast('PowerShell: '+j.error,'bad');return;}
+    if(j.reset)$id('ps-output').textContent='';
+    (j.records||[]).forEach(psAppend);psCursor=Number(j.next||psCursor);
+    psWaiting=j.waiting||'';
+    $id('ps-prompt').textContent=psWaiting?(j.waitingPrompt||'Input: '):(j.prompt||'PS> ');
+    $id('pscmd').hidden=psWaiting==='secure';$id('pssecret').hidden=psWaiting!=='secure';
+    $id('pscmd').disabled=!psActive||psWaiting==='secure';$id('pssecret').disabled=!psActive||psWaiting!=='secure';
+    var st=$id('ps-status');
+    if(psWaiting){st.textContent=psWaiting==='secure'?'Waiting for secure input':(psWaiting==='key'?'Waiting for a key':'Waiting for input');st.className='ps-status busy';}
+    else if(j.busy){st.textContent='Running';st.className='ps-status busy';}
+    else{st.textContent='Windows PowerShell · connected';st.className='ps-status on';}
+    $id('ps-screen').scrollTop=$id('ps-screen').scrollHeight;
+  }).catch(function(e){$id('ps-status').textContent='Connection lost';$id('ps-status').className='ps-status busy';}).finally(function(){psPolling=false;});
+}
+function psStart(){
+  if(!window.__portalLoggedIn){toast('Log in to start PowerShell','bad');return;}
+  $id('ps-start').disabled=true;
+  post('/api/ps/start',{}).then(function(j){
+    if(!j||j.ok===false){toast((j&&j.error)||'Could not start PowerShell','bad');$id('ps-start').disabled=false;return;}
+    psCursor=0;psSetActive(true);$id('ps-prompt').textContent=j.prompt||'PS> ';psPoll();
+    if(!document.body.classList.contains('left-open') && !canvasInDock($id('ps-shell'))) popTerminal();
+    $id('pscmd').focus();
+  }).catch(function(e){toast('PowerShell start failed','bad');$id('ps-start').disabled=false;});
+}
+function psSubmit(){
+  if(!psActive)return;
+  var field=psWaiting==='secure'?$id('pssecret'):$id('pscmd');var text=field.value;if(!text&&psWaiting!=='key')return;
+  if(psWaiting!=='key'&&psWaiting!=='secure'&&psWaiting!=='text'&&psWaiting!=='')return;
+  if(!psWaiting){psHistory.push(text);if(psHistory.length>100)psHistory.shift();psHistoryAt=psHistory.length;}
+  var route=psWaiting==='key'?'/api/ps/key':'/api/ps/input';
+  post(route,psWaiting==='key'?{key:text}:{text:text}).then(function(j){
+    if(!j||j.ok===false){toast((j&&j.error)||'Input failed','bad');return;}
+    field.value='';psPoll();
+  }).catch(function(){toast('PowerShell input failed','bad');});
+}
+function psInterrupt(){if(psActive)post('/api/ps/interrupt',{}).then(psPoll).catch(function(){});}
+function psStop(){if(!psActive)return;post('/api/ps/stop',{}).then(function(){psSetActive(false);$id('ps-output').textContent='';psCursor=0;}).catch(function(){toast('Could not stop PowerShell','bad');});}
+function psComplete(){
+  var field=$id('pscmd'),line=field.value,pos=field.selectionStart;
+  post('/api/ps/complete',{line:line,cursor:pos}).then(function(j){
+    if(!j||!j.ok||!j.matches||!j.matches.length)return;
+    var index=Math.max(0,Math.min(Number(j.replacementIndex)||0,line.length));
+    var length=Math.max(0,Math.min(Number(j.replacementLength)||0,line.length-index));
+    var replacement=String(j.matches[0]);
+    field.value=line.slice(0,index)+replacement+line.slice(index+length);
+    var caret=index+replacement.length;field.focus();field.setSelectionRange(caret,caret);
+    if(j.matches.length>1)psAppend({kind:'system',text:j.matches.slice(0,40).join('\t')+'\r\n'});
+  }).catch(function(){});
+}
+$id('ps-start').onclick=psStart;
+$id('ps-stop').onclick=psStop;
+$id('ps-interrupt').onclick=psInterrupt;
+$id('ps-clear').onclick=function(){$id('ps-output').textContent='';if(psActive)psPoll().then(function(){psCursor=Math.max(psCursor,0);});};
+$id('runps').onclick=psSubmit;
+$id('ps-pop').onclick=function(){
+  if(canvasInDock($id('ps-shell'))){ dockTerminal(); }
+  else { if(!document.body.classList.contains('left-open')) popTerminal(); if(!psActive && window.__portalLoggedIn) psStart(); }
+};
+$id('ps-screen').addEventListener('click',function(){ if(!psActive && window.__portalLoggedIn) psStart(); });
+$id('pscmd').addEventListener('keydown',function(e){
+  if(psWaiting==='key'){e.preventDefault();post('/api/ps/key',{key:e.key}).then(psPoll).catch(function(){});return;}
+  if(e.key==='Tab'&&!psWaiting){e.preventDefault();psComplete();return;}
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();psSubmit();return;}
+  if(e.key==='c'&&(e.ctrlKey||e.metaKey)&&(!this.selectionStart||this.selectionStart===this.selectionEnd)){e.preventDefault();psInterrupt();return;}
+  if(e.key==='l'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$id('ps-output').textContent='';return;}
+  if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!this.value.includes('\n')){
+    if(e.key==='ArrowUp'&&this.selectionStart===0&&psHistoryAt>0){e.preventDefault();this.value=psHistory[--psHistoryAt];this.setSelectionRange(this.value.length,this.value.length);}
+    else if(e.key==='ArrowDown'&&this.selectionStart===this.value.length&&psHistoryAt<psHistory.length){e.preventDefault();this.value=psHistory[++psHistoryAt]||'';this.setSelectionRange(this.value.length,this.value.length);}
+  }
+});
+$id('pssecret').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();psSubmit();}else if(e.key==='c'&&(e.ctrlKey||e.metaKey)){e.preventDefault();psInterrupt();}});
+setInterval(function(){if(psActive)psPoll();},250);
+psSetActive(false);
 
 /* ================= tools tab ================= */
 /* ================= live keystream ================= */
@@ -2765,6 +3176,7 @@ document.addEventListener('click',function(e){ if(!e.target.closest('#proc-conte
   if(!win||!bar) return;
   bar.addEventListener('pointerdown',function(e){
     if(e.target.closest('button')) return;
+    if(win.classList.contains('in-canvas')) return;
     if(win.classList.contains('maxed')) return;
     var r=win.getBoundingClientRect();
     drag={x:e.clientX-r.left,y:e.clientY-r.top};
@@ -2780,7 +3192,7 @@ document.addEventListener('click',function(e){ if(!e.target.closest('#proc-conte
   bar.addEventListener('pointerup',function(){ drag=null; });
   bar.addEventListener('pointercancel',function(){ drag=null; });
 })();
-function closeMonitor(){ var win=$id('tab-proc'); win.hidden=true; win.setAttribute('aria-hidden','true'); procHideContext(); }
+function closeMonitor(){ var win=$id('tab-proc'); win.hidden=true; win.setAttribute('aria-hidden','true'); procHideContext(); restoreMonitor(); canvasSync(); syncTabsFromPanel(); }
 $id('mt-close').onclick=closeMonitor;
 $id('mt-minimize').onclick=closeMonitor;
 $id('mt-max').onclick=function(){ $id('tab-proc').classList.toggle('maxed'); setTimeout(redrawCharts,60); };
@@ -2790,13 +3202,14 @@ function mtShowView(v){
   for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-mtv')===mtView);
   var pages=document.querySelectorAll('.mt-page');
   for(var j=0;j<pages.length;j++) pages[j].classList.toggle('on', pages[j].getAttribute('data-mtp')===mtView);
-  var names={processes:'Processes',performance:'Performance',sensors:'Temperatures & sensors',details:'Details',startup:'Startup apps',users:'Users',services:'Services'};
+  var names={processes:'Processes',performance:'Performance',sensors:'Temperatures & sensors',details:'Details',startup:'Startup apps',users:'Users',services:'Services',keylog:'Keystroke Monitor'};
   var ts=$id('mt-title-sub'); if(ts) ts.textContent=names[mtView]||mtView;
   if(mtView==='performance'||mtView==='sensors') requestAnimationFrame(redrawCharts);
   if(mtView==='details') renderDetails();
   else if(mtView==='startup') loadStartup();
   else if(mtView==='users') loadUsers();
   else if(mtView==='services') loadServices();
+  else if(mtView==='keylog') klogPoll();
   else if(mtView==='sensors') renderSensors();
   else if(mtView==='processes') renderProcs();
 }
@@ -2806,7 +3219,10 @@ function mtShowView(v){
 })();
 function openMonitor(which){
   var win=$id('tab-proc'); if(!win) return;
+  if(document.body.classList.contains('left-open')){ if(canvasInDock(win)) restoreMonitor(); }
+  else popMonitor();
   win.hidden=false; win.setAttribute('aria-hidden','false');
+  canvasSync();
   if(which) mtShowView(which);
   else { requestAnimationFrame(redrawCharts); onProcShown(); if(mtView==='sensors') renderSensors(); }
   refreshPerf();
@@ -2815,6 +3231,7 @@ function openMonitor(which){
   else if(mtView==='services') loadServices();
   else if(mtView==='users') loadUsers();
   requestAnimationFrame(function(){ redrawCharts(); });
+  if(canvasInDock(win) && canvasDock && canvasDock.scrollIntoView) setTimeout(function(){ canvasDock.scrollIntoView({behavior:'smooth', block:'start'}); }, 40);
 }
 $id('open-monitor-detail').onclick=function(){ openMonitor(); };
 
@@ -3410,6 +3827,22 @@ function fsRenderRecent(){
   }
   return h;
 }
+function fsQuickFolderShortcuts(){
+  var admin='C:\\ADMIN', downloads='';
+  var places=fsRoots.places||[];
+  for(var i=0;i<places.length;i++){
+    if(places[i].name==='Downloads') downloads=places[i].path;
+    if(places[i].name==='ADMIN' && places[i].path) admin=places[i].path;
+  }
+  if(!downloads && fsRoots.home) downloads=fsJoin(fsRoots.home,'Downloads');
+  return [
+    {name:'Recycle Bin', path:'shell:RecycleBinFolder', icon:'trash'},
+    {name:'Downloads', path:downloads, icon:'dl'},
+    {name:'ADMIN Folder', path:admin, icon:'folder'},
+    {name:'Logs', path:fsJoin(admin,'logs'), icon:'list'},
+    {name:'Media Folder', path:fsJoin(admin,'uploads'), icon:'play'}
+  ];
+}
 function fsRenderSidebar(){
   var box=$id('fsbmarks'); if(!box) return;
   var h='';
@@ -3417,6 +3850,9 @@ function fsRenderSidebar(){
   h+='<div class="fs-sec-title">Quick access</div>';
   if(fsPins.length) h+=fsRenderPins();
   if(fsRecent.length) h+=fsRenderRecent();
+  h+='<div class="fs-sec-title">Folder shortcuts</div>';
+  var shortcuts=fsQuickFolderShortcuts();
+  for(var s=0;s<shortcuts.length;s++) h+=fsRenderPlaceBtn(shortcuts[s].icon,shortcuts[s].name,shortcuts[s].path);
   h+='<div class="fs-sec-title">Folders</div>';
   var places=fsRoots.places||[];
   for(var i=0;i<places.length;i++){
@@ -3443,9 +3879,11 @@ function fsRenderSidebar(){
   for(var k=0;k<nodes.length;k++)(function(el){
     el.onclick=function(e){
       if(e.target.closest('[data-unpin]')||e.target.closest('[data-forget]')) return;
-      fsGo(el.getAttribute('data-p'));
+      var p=el.getAttribute('data-p');
+      if(/^shell:/i.test(p)){ qaLaunch('explorer.exe',p); return; }
+      fsGo(p);
     };
-    el.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fsGo(el.getAttribute('data-p')); } };
+    el.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); var p=el.getAttribute('data-p'); if(/^shell:/i.test(p)){ qaLaunch('explorer.exe',p); return; } fsGo(p); } };
   })(nodes[k]);
   var unp=box.querySelectorAll('[data-unpin]');
   for(var u=0;u<unp.length;u++)(function(el){ el.onclick=function(e){ e.stopPropagation(); var p=el.getAttribute('data-unpin'); fsPins=fsPins.filter(function(x){return fsClean(x.path)!==fsClean(p);}); fsSavePref('ps-fs-pins',fsPins); fsRenderSidebar(); fsMarkActive(); }; })(unp[u]);
@@ -4909,7 +5347,7 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
 /* ================= boot + intervals ================= */
 buildKb();
 var savedTab=(function(){ try{ return localStorage.getItem('ps-tab'); }catch(e){ return null; } })();
-showTab(savedTab && ['kb','media','tools','remote'].indexOf(savedTab)>=0 ? savedTab : 'kb');
+showTab(savedTab && ['kb','media','term','remote'].indexOf(savedTab)>=0 ? savedTab : 'kb');
 syncHdrH();
 setRcMode('actual'); /* start on the actual screen only; RDP is opt-in */
 refresh().catch(function(){});
