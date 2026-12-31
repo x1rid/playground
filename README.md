@@ -1,28 +1,42 @@
-# Playground — `C:\ADMIN`
+<div align="center">
 
-A modular, watchdog-safe "playground" show engine plus a control-room portal for
-the local desktop. **Everything lives in `C:\ADMIN`.** The only things outside are
-desktop shortcuts.
+# Playground
 
-New PC? Copy the folder, double-click **`SETUP.bat`** once, then use the desktop
-shortcuts. See [Install on another machine](#install-on-another-machine).
+**A local desktop control room and reversible show engine for Windows.**
 
-> Read this first if something "does nothing": hooks and windows are **per-session**.
-> A background agent running as a service (session 0) cannot affect your desktop
-> (session 1). Launch the desktop shortcuts yourself, or use
-> `lib\run-in-session1.ps1` from an elevated shell.
+[![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white)](#requirements)
+[![PowerShell: 5.1](https://img.shields.io/badge/PowerShell-5.1-5391FE?logo=powershell&logoColor=white)](#requirements)
+[![Runs locally](https://img.shields.io/badge/runtime-local-2ea44f)](#safety-model)
 
-All shortcuts run silent VBS launchers, so you get **one UAC prompt and no console
-window**. The `.bat` files are kept for troubleshooting.
+</div>
 
----
+Playground combines an interactive control-room portal with a modular show
+engine. It is designed to run from one folder, with desktop shortcuts as the only
+outside files.
 
-## Development governance
+> [!IMPORTANT]
+> Input hooks and desktop windows work in the logged-in **Session 1**. A service
+> or background agent in **Session 0** cannot control that desktop. Start the
+> desktop shortcuts directly, or use `lib\run-in-session1.ps1` from an elevated
+> shell.
 
-Agents working in this repo follow `AGENTS.md` (module/show contract, hard safety
-rules) and `MASTER-DEVELOPMENT-DIRECTIVE.md` (phased execution rules plus the
-running phase log). Feature status is tracked in `FEATURE-INVENTORY.md`; the
-earlier phase reports are in `PHASE-REPORTS.md`.
+## Contents
+
+- [Quick start](#quick-start)
+- [Install](#install-on-another-machine)
+- [Portal](#portal-control-room)
+- [Portal API](#portal-api)
+- [Shows and modules](#shows)
+- [Safety](#safety-model)
+- [LAN remote control](#lan-remote-control-separate-session)
+- [Logs](#logs)
+- [Build](#rebuilding-the-natives)
+
+## Requirements
+
+- Windows with Windows PowerShell 5.1.
+- Microsoft Edge or Google Chrome for browser-based media playback.
+- Administrator access for setup and elevated system controls.
 
 ## Quick start
 
@@ -463,3 +477,5 @@ survives a restart.
 
 Agent notes: the old `stealthkeylogger\`, `KEYLOG*.bat`, `lib\skl-build.ps1`
 and `/api/keylog/*` routes were removed with this replacement.
+
+
