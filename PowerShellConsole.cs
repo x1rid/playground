@@ -324,8 +324,6 @@ internal static class PowerShellConsole
                 foreach (WarningRecord wr in ps.Streams.Warning) s.Append("warning", wr.Message + "\r\n", "yellow");
                 foreach (VerboseRecord vr in ps.Streams.Verbose) s.Append("verbose", vr.Message + "\r\n", "cyan");
                 foreach (DebugRecord dr in ps.Streams.Debug) s.Append("debug", dr.Message + "\r\n", "gray");
-                foreach (ProgressRecord pr in ps.Streams.Progress)
-                    s.Append("progress", pr.Activity + (String.IsNullOrEmpty(pr.StatusDescription) ? "" : ": " + pr.StatusDescription) + " (" + pr.PercentComplete + "%)\r\n", "cyan");
             }
             catch (PipelineStoppedException) { s.Append("system", "^C\r\n", "yellow"); }
             catch (Exception e) { s.Append("error", e.Message + "\r\n", "red"); }
@@ -459,6 +457,7 @@ internal static class PowerShellConsole
         public override void WriteProgress(long sourceId, ProgressRecord record)
         {
             if (record == null) return;
+            if (String.Equals(record.Activity, "Preparing modules for first use.", StringComparison.OrdinalIgnoreCase)) return;
             string line = record.Activity + (String.IsNullOrEmpty(record.StatusDescription) ? "" : " — " + record.StatusDescription);
             if (record.PercentComplete >= 0) line += " " + record.PercentComplete + "%";
             session.Append("progress", line + "\r\n", "cyan");

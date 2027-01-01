@@ -810,7 +810,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 #ps-output{flex:none}
 .ps-record{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.62}
 .ps-record.error{color:#ff8b93}.ps-record.warning{color:#fbbf24}.ps-record.verbose{color:#93c5fd}.ps-record.debug{color:#a3a3a3}
-.ps-record.progress{color:#38bdf8}.ps-record.command{color:var(--txt)}.ps-record.command .ps-command-prompt{color:inherit}.ps-record.command .ps-command-text{color:var(--txt)}.ps-record.input{color:#a8e4ff}.ps-record.system{color:#a3a3a3}
+.ps-record.progress{color:#38bdf8}.ps-record.command{color:var(--txt)}.ps-record.command .ps-command-prompt{color:inherit}.ps-record.command .ps-prompt-prefix{font-weight:500}.ps-record.command .ps-command-text{color:var(--txt)}.ps-record.input{color:#a8e4ff}.ps-record.system{color:#a3a3a3}
 .ps-record .ps-red{color:#fb7185}.ps-record .ps-yellow{color:#fbbf24}.ps-record .ps-green{color:#34d399}.ps-record .ps-cyan{color:#38bdf8}.ps-record .ps-blue{color:#93c5fd}.ps-record .ps-magenta{color:#c4b5fd}.ps-record .ps-gray{color:#a3a3a3}
 .ps-input-row{position:static;flex:none;display:flex;align-items:center;gap:0;margin:0;padding:0;background:transparent;border:0;line-height:1.62}
 .ps-prompt{flex:none;color:var(--acc);white-space:pre-wrap;line-height:1.62;font-weight:700}.ps-prompt-prefix{color:var(--acc);font-weight:700}.ps-prompt-path{color:var(--acc)}.ps-prompt-mark{color:var(--acc)}
@@ -1517,9 +1517,9 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
         <div class="term-tab"><svg class="ic"><use href="#i-term"/></svg><span>Windows PowerShell</span></div>
         <span class="ps-status" id="ps-status">Console stopped</span>
         <div class="term-actions">
-          <button class="btn acc xs" id="ps-start" type="button">Start</button>
+
           <button class="btn xs" id="runps" type="button" disabled><svg class="ic"><use href="#i-play"/></svg>Run</button>
-          <button class="btn xs" id="ps-interrupt" type="button" disabled>Ctrl+C</button>
+
           <button class="btn xs" id="ps-clear" type="button">Clear</button>
           <button class="btn danger xs" id="ps-stop" type="button" disabled>Stop</button>
           <button class="btn xs" id="ps-pop" type="button" title="Open terminal in canvas"><svg class="ic"><use href="#i-expand"/></svg></button>
@@ -3123,9 +3123,7 @@ $id('rkclear').onclick = function(){ if(confirm('Clear all key + mouse remaps?')
 var psCursor=0, psActive=false, psPolling=false, psStarting=false, psStartSync=false, psStartWaiters=[], psRenderEpoch=0, psWaiting='', psHistory=[], psHistoryAt=0;
 function psSetActive(on){
   psActive=!!on;
-  $id('ps-start').disabled=psActive||psStarting||!window.__portalLoggedIn;
   $id('ps-stop').disabled=!psActive;
-  $id('ps-interrupt').disabled=!psActive;
   $id('runps').disabled=!psActive;
   $id('pscmd').disabled=!window.__portalLoggedIn||psStarting||psWaiting==='secure';
   $id('pssecret').disabled=!psActive||psWaiting!=='secure';
@@ -3229,16 +3227,16 @@ function psComplete(){
     if(j.matches.length>1)psAppend({kind:'system',text:j.matches.slice(0,40).join('\t')+'\r\n'});
   }).catch(function(){});
 }
-$id('ps-start').onclick=psStart;
+
 $id('ps-stop').onclick=psStop;
-$id('ps-interrupt').onclick=psInterrupt;
+
 $id('ps-clear').onclick=function(){psClearOutput();};
 $id('runps').onclick=psSubmit;
 $id('ps-pop').onclick=function(){
   if(canvasInDock($id('ps-shell'))){ dockTerminal(); }
   else { if(!document.body.classList.contains('left-open')) popTerminal(); if(!psActive && window.__portalLoggedIn) psStart(); }
 };
-$id('ps-screen').addEventListener('click',function(e){if(window.__portalLoggedIn&&!psWaiting&&e.target!==$id('pscmd'))$id('pscmd').focus();});
+$id('ps-screen').addEventListener('click',function(e){if(!window.__portalLoggedIn||psWaiting||e.target===$id('pscmd')||e.target===$id('pssecret'))return;var selection=window.getSelection();if(selection&&!selection.isCollapsed){$id('ps-screen').focus({preventScroll:true});return;}$id('pscmd').focus();});
 $id('pscmd').addEventListener('keydown',function(e){
   if(psWaiting==='key'){e.preventDefault();post('/api/ps/key',{key:e.key}).then(psPoll).catch(function(){});return;}
   if(e.key==='Tab'&&!psWaiting){e.preventDefault();psComplete();return;}
