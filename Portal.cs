@@ -197,7 +197,7 @@ class Program
     static readonly object gate = new object();
     static readonly HashSet<string> active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     static readonly HashSet<int> blockVks = new HashSet<int>();
-    static bool mL, mR, mM, mWheel, mMove;
+    static bool mL, mR, mM, mWheel, mMove, mX1, mX2;
     static bool allKeyboard, allMouse;
     static IntPtr kbHook, msHook;
     static LowLevelProc kbProc, msProc;
@@ -3041,15 +3041,28 @@ class Program
 
     static void SetMouseRemap(string from, string to)
     {
-        from = (from ?? "").Trim().ToLowerInvariant();
-        to = (to ?? "").Trim().ToLowerInvariant();
-        if (from != "left" && from != "right" && from != "middle") return;
+        from = NormalizeMouseButton(from);
+        to = NormalizeMouseButton(to);
+        if (!IsRemappableMouse(from)) return;
         lock (gate)
         {
-            if ((to != "left" && to != "right" && to != "middle") || to == from) mouseRemap.Remove(from);
+            if (!IsRemappableMouse(to) || to == from) mouseRemap.Remove(from);
             else mouseRemap[from] = to;
         }
         Log("remap mouse " + from + " -> " + (to.Length == 0 ? "(none)" : to));
+    }
+
+    static string NormalizeMouseButton(string name)
+    {
+        string s = (name ?? "").Trim().ToLowerInvariant();
+        if (s == "x1" || s == "xbutton1" || s == "button4" || s == "button 4" || s == "4") return "back";
+        if (s == "x2" || s == "xbutton2" || s == "button5" || s == "button 5" || s == "5") return "forward";
+        return s;
+    }
+
+    static bool IsRemappableMouse(string name)
+    {
+        return name == "left" || name == "right" || name == "middle" || name == "back" || name == "forward";
     }
 
     static string RemapsJson()
@@ -3109,10 +3122,13 @@ class Program
     static void SendMouse(string btn, bool down)
     {
         uint f = 0;
+        uint data = 0;
         if (btn == "left") f = down ? 0x0002u : 0x0004u;
         else if (btn == "right") f = down ? 0x0008u : 0x0010u;
         else if (btn == "middle") f = down ? 0x0020u : 0x0040u;
-        if (f != 0) mouse_event(f, 0, 0, 0, INJECT_TAG);
+        else if (btn == "back") { f = down ? 0x0080u : 0x0100u; data = 1; }
+        else if (btn == "forward") { f = down ? 0x0080u : 0x0100u; data = 2; }
+        if (f != 0) mouse_event(f, 0, 0, data, INJECT_TAG);
     }
 
     static void DeleteMedia(string name)
@@ -3512,7 +3528,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
 
     static void ToggleMouse(string name)
     {
-        string k = (name ?? "").ToLowerInvariant();
+        string k = NormalizeMouseButton(name);
         lock (gate)
         {
             switch (k)
@@ -3522,6 +3538,8 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                 case "middle": mM = !mM; break;
                 case "wheel": mWheel = !mWheel; break;
                 case "move": mMove = !mMove; break;
+                case "back": mX1 = !mX1; break;
+                case "forward": mX2 = !mX2; break;
                 default: return;
             }
         }
@@ -3557,7 +3575,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         {
             active.Clear();
             blockVks.Clear();
-            mL = mR = mM = mWheel = mMove = false;
+            mL = mR = mM = mWheel = mMove = mX1 = mX2 = false;
             allKeyboard = false;
             allMouse = false;
         }
@@ -3581,6 +3599,8 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
               .Append(",\"middle\":").Append(mM ? "true" : "false")
               .Append(",\"wheel\":").Append(mWheel ? "true" : "false")
               .Append(",\"move\":").Append(mMove ? "true" : "false")
+              .Append(",\"back\":").Append(mX1 ? "true" : "false")
+              .Append(",\"forward\":").Append(mX2 ? "true" : "false")
               .Append("},\"allKeyboard\":").Append(allKeyboard ? "true" : "false")
               .Append(",\"allMouse\":").Append(allMouse ? "true" : "false")
               .Append('}');
@@ -3657,7 +3677,9 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             bool block = false;
             lock (gate)
             {
+                int xb = (int)((m.mouseData >> 16) & 0xFFFF);
                 if (allMouse || mediaActive) block = true;
+                else if (msg == 0x020B || msg == 0x020C) block = (xb == 2) ? mX2 : mX1;
                 else switch (msg)
                 {
                     case 0x0200: block = mMove; break;
@@ -3672,6 +3694,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             {
                 string src = null;
                 bool down = false;
+                int xb = (int)((m.mouseData >> 16) & 0xFFFF);
                 switch (msg)
                 {
                     case 0x0201: case 0x0203: src = "left"; down = true; break;
@@ -3680,6 +3703,8 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
                     case 0x0205: src = "right"; down = false; break;
                     case 0x0207: case 0x0209: src = "middle"; down = true; break;
                     case 0x0208: src = "middle"; down = false; break;
+                    case 0x020B: src = xb == 2 ? "forward" : "back"; down = true; break;
+                    case 0x020C: src = xb == 2 ? "forward" : "back"; down = false; break;
                 }
                 if (src != null)
                 {

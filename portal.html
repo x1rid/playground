@@ -1046,7 +1046,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .lkd-readout{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;margin-bottom:18px;padding:16px 76px 16px 16px;border-radius:var(--lkd-radius);background:linear-gradient(180deg,rgba(56,189,248,.07),rgba(255,255,255,.02));border:1px solid var(--line)}
 .lkd-readout-key{font:700 clamp(26px,5vw,46px)/1 var(--mono);color:#eaf6ff;text-align:center;word-break:break-word;text-shadow:0 0 24px rgba(56,189,248,.35)}
 .lkd-readout-code{font:500 12px/1.2 var(--mono);color:var(--dim);text-align:center}
-.lkd-typed-toggle{position:absolute;top:10px;right:10px;z-index:2}
+.lkd-typed-toggle{flex:none}
 .lkd-typed-line{display:none;width:100%;max-width:100%;font:600 clamp(20px,3.2vw,32px)/1.25 var(--mono);color:#eaf6ff;white-space:pre;overflow-x:auto;overflow-y:hidden;text-align:left;min-height:1.25em;scrollbar-width:thin}
 .lkd-readout.is-typed .lkd-readout-key,.lkd-readout.is-typed .lkd-readout-code{display:none}
 .lkd-readout.is-typed .lkd-typed-line{display:block}
@@ -1059,17 +1059,17 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .lkd-kb-main{display:flex;flex-direction:column;gap:var(--lkd-gap)}
 .lkd-kb-row{display:flex;gap:var(--lkd-gap)}
 .lkd-kb-extras{display:flex;gap:calc(var(--lkd-gap) * 2)}
-.lkd-kb-nav{display:flex;flex-direction:column;gap:var(--lkd-gap)}
+.lkd-kb-nav{display:flex;flex-direction:column;gap:var(--lkd-gap);align-self:stretch}
 .lkd-kb-nav-rows{display:flex;flex-direction:column;gap:var(--lkd-gap)}
 .lkd-kb-nav-row{display:flex;gap:var(--lkd-gap)}
-.lkd-kb-arrows{margin-top:var(--lkd-gap);display:grid;grid-template-columns:repeat(3,var(--lkd-u));grid-template-rows:repeat(2,var(--lkd-u));gap:var(--lkd-gap)}
-.lkd-kb-arrows .lkd-arrow-up{grid-column:2;grid-row:1}
-.lkd-kb-arrows .lkd-arrow-left{grid-column:1;grid-row:2}
-.lkd-kb-arrows .lkd-arrow-down{grid-column:2;grid-row:2}
-.lkd-kb-arrows .lkd-arrow-right{grid-column:3;grid-row:2}
+.lkd-kb-arrows{margin-top:auto;display:grid;grid-template-columns:repeat(3,var(--lkd-u));grid-template-rows:repeat(2,var(--lkd-u));gap:var(--lkd-gap)}
+.lkd-kb-arrows .arrow-up{grid-column:2;grid-row:1}
+.lkd-kb-arrows .arrow-left{grid-column:1;grid-row:2}
+.lkd-kb-arrows .arrow-down{grid-column:2;grid-row:2}
+.lkd-kb-arrows .arrow-right{grid-column:3;grid-row:2}
 .lkd-kb-numpad{display:grid;grid-template-columns:repeat(4,var(--lkd-u));grid-auto-rows:var(--lkd-u);gap:var(--lkd-gap);margin-top:calc(var(--lkd-fn-h) + var(--lkd-gap))}
 .lkd-kb-numpad .lkd-key{width:auto;height:auto}
-.lkd-key{position:relative;height:var(--lkd-u);width:calc(var(--lkd-u) * var(--w,1) + var(--lkd-gap) * (var(--w,1) - 1));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:var(--lkd-radius-key);background:#171d28;border:1px solid rgba(148,163,184,.16);border-bottom:2px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#cdd8ea;font:600 13px/1 PortalVictor,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;cursor:default;transition:none}
+.lkd-key{position:relative;height:var(--lkd-u);width:calc(var(--lkd-u) * var(--w,1) + var(--lkd-gap) * (var(--w,1) - 1));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:var(--lkd-radius-key);background:#171d28;border:1px solid rgba(148,163,184,.16);border-bottom:2px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#cdd8ea;font:600 13px/1 PortalVictor,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;cursor:pointer;transition:border-color .12s,background .12s,box-shadow .12s;touch-action:none}
 .lkd-key.fn{height:var(--lkd-fn-h);font-size:10px}
 .lkd-key.mod{font-size:10.5px;color:var(--mut)}
 .lkd-key .lkd-k-sub{font-size:.72em;opacity:.55;line-height:1}
@@ -1078,13 +1078,23 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .lkd-key.is-tested{border-color:rgba(56,189,248,.4);background:#131f2c;color:#dbeafe}
 .lkd-key.is-press{border-color:var(--acc);background:#087da8;color:#eaf7ff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 16px rgba(56,189,248,.4)}
 .lkd-key.is-press .lkd-k-sub{opacity:.85}
+.lkd-key.is-blocked{border-color:rgba(251,113,133,.85);background:#3b121b;color:#ffe4e6;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 14px rgba(251,113,133,.28)}
+.lkd-key.is-blocked.is-press{border-color:#fecdd3;background:#7f1d2d;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 18px rgba(251,113,133,.55)}
+.lkd-key.is-blocked .lkd-k-remap{color:#fecdd3}
+.lkd-key.is-capture{border-color:var(--warn);box-shadow:0 0 0 2px rgba(251,191,36,.4),0 0 16px rgba(251,191,36,.35);animation:lkd-capture-pulse 1s ease-in-out infinite}
+.lkd-key.is-dragging{opacity:.45}
+.lkd-key.is-drop-target{outline:2px solid var(--warn);outline-offset:2px}
+@keyframes lkd-capture-pulse{0%,100%{box-shadow:0 0 0 2px rgba(251,191,36,.35),0 0 8px rgba(251,191,36,.25)}50%{box-shadow:0 0 0 3px rgba(251,191,36,.65),0 0 18px rgba(251,191,36,.5)}}
+.lkd-k-remap{position:absolute;right:3px;bottom:2px;max-width:calc(100% - 5px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 8px/1 var(--mono);letter-spacing:0;color:var(--warn);pointer-events:none}
+.lkd-k-remap[hidden]{display:none}
 .lkd-hint{margin:14px 0 0;text-align:center;color:var(--dim);font-size:11.5px;line-height:1.5}
 .lkd-rec-group{display:flex;align-items:center;gap:6px;flex:none}
 .lkd-rec-group .btn{white-space:nowrap}
-#lkd-record::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#64748b;vertical-align:1px}
+#lkd-record::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin:0;background:#64748b}
 #lkd-record.on{color:#ffe4e6;border-color:rgba(251,113,133,.65);background:rgba(127,29,29,.35)}
 #lkd-record.on::before{background:#fb7185;box-shadow:0 0 8px rgba(251,113,133,.8);animation:pulse 1.4s infinite}
-.lkd-ctx{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin:0 0 14px;font:11.5px/1.4 var(--mono);color:var(--mut);text-align:center}
+.lkd-ctx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.lkd-ctx{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 12px;margin:0;font:11.5px/1.4 var(--mono);color:var(--mut);text-align:left;min-width:0;flex:1 1 auto}
 .lkd-ctx b{color:#cfe9ff;font-weight:600}
 .lkd-ctx .rec-dot{color:#fb7185}
 .lkd-hist{display:flex;flex-direction:column;gap:9px;min-width:0}
@@ -1093,7 +1103,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .lkd-hist-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:5px;font:10.5px/1.35 var(--mono);color:var(--dim)}
 .lkd-hist-meta b{color:#9adaff;font-weight:600}
 .lkd-hist-text{font:13px/1.45 var(--mono);color:var(--txt);white-space:pre-wrap;overflow-wrap:anywhere}
-.lkd-mouse-wrap{display:flex;gap:14px;align-items:center;justify-content:flex-start;flex-wrap:wrap;padding:0}
+.lkd-mouse-wrap{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:0}
 .lkd-mouse{position:relative;width:116px;height:184px;border-radius:58px 58px 44px 44px;background:#121924;border:1px solid rgba(148,163,184,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 26px -18px rgba(0,0,0,.85);flex:none}
 .lkd-mouse-tail{position:absolute;left:50%;top:-15px;transform:translateX(-50%);width:4px;height:18px;border-radius:4px;background:rgba(148,163,184,.28)}
 .lkd-mouse-btn{position:absolute;top:0;height:80px;width:50%;display:grid;place-items:start center;padding-top:13px;font:700 11px var(--mono);color:var(--dim);cursor:default;transition:all .1s}
@@ -1105,13 +1115,27 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .lkd-mouse-side{position:absolute;left:-9px;width:9px;height:20px;border-radius:5px 0 0 5px;background:#1b2330;border:1px solid rgba(148,163,184,.3);border-right:0;display:grid;place-items:center;font:700 8px var(--mono);color:var(--dim);transition:all .1s}
 .lkd-m-back{top:58px}
 .lkd-m-fwd{top:80px}
+.lkd-mouse [data-button]{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .lkd-mouse [data-button].is-press,.lkd-mouse .lkd-mouse-wheel.is-press,.lkd-mouse .lkd-wheel-up.is-press,.lkd-mouse .lkd-wheel-down.is-press{background:#087da8;color:#eaf7ff;border-color:var(--acc);box-shadow:0 0 12px rgba(56,189,248,.45)}
 .lkd-mouse [data-button].is-press .lkd-wheel-up,.lkd-mouse [data-button].is-press .lkd-wheel-down{color:#eaf7ff}
-.lkd-mouse-info{flex:1 1 300px;min-width:0;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;padding:3px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));column-gap:14px}
-.lkd-mi-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);min-width:0}
+.lkd-mouse [data-button].is-blocked{background:#3b121b;color:#ffe4e6;border-color:rgba(251,113,133,.85);box-shadow:0 0 12px rgba(251,113,133,.28)}
+.lkd-mouse [data-button].is-capture{outline:2px solid var(--warn);outline-offset:2px;box-shadow:0 0 0 3px rgba(251,191,36,.35),0 0 14px rgba(251,191,36,.45);animation:lkd-capture-pulse 1s ease-in-out infinite}
+.lkd-mouse [data-button].is-dragging{opacity:.45}
+.lkd-mouse [data-button].is-drop-target{outline:2px solid var(--warn);outline-offset:2px}
+.lkd-mouse [data-button].is-remapped{box-shadow:inset 0 0 0 1px rgba(251,191,36,.75)}
+.lkd-mouse [data-button].is-remapped::after{content:attr(data-remap);position:absolute;right:4px;bottom:2px;font:700 7px/1 var(--mono);color:var(--warn);pointer-events:none;background:rgba(11,14,20,.75);padding:1px 2px;border-radius:3px}
+.lkd-mouse .lkd-m-left.is-remapped::after,.lkd-mouse .lkd-m-right.is-remapped::after{top:20px;bottom:auto;left:50%;right:auto;transform:translateX(-50%)}
+.lkd-mouse .lkd-mouse-side.is-remapped::after{display:none}
+.lkd-mouse .lkd-mouse-wheel.is-remapped::after{right:auto;left:50%;bottom:-12px;transform:translateX(-50%)}
+.lkd-capture-note{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;padding:7px 12px;border:1px solid rgba(251,191,36,.45);border-radius:9px;background:rgba(120,53,15,.28);color:#fde68a;font:600 11.5px/1.4 var(--mono);text-align:center}
+.lkd-capture-note[hidden]{display:none}
+.lkd-capture-note button{margin-left:4px}
+.lkd-mouse-info{flex:0 1 auto;width:fit-content;max-width:100%;min-width:0;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:grid;grid-template-columns:repeat(2,minmax(135px,auto));gap:4px 16px;align-self:center}
+.lkd-mi-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0;border-bottom:1px solid var(--line);min-width:0}
+.lkd-mi-row:last-child{border-bottom:0}
 .lkd-mi-row span{color:var(--mut);font-size:10.5px;white-space:nowrap}
 .lkd-mi-row b{font:700 11px var(--mono);color:var(--acc);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lkd-mouse-area-hint{grid-column:1/-1;color:var(--dim);font-size:10px;margin:4px 0 3px;line-height:1.35}
+.lkd-mouse-area-hint{display:none}
 .lkd-gp-status{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:var(--lkd-radius);padding:12px 14px;color:var(--mut);font-size:12.5px}
 .lkd-gp-dot{width:9px;height:9px;border-radius:50%;background:var(--dim);box-shadow:0 0 0 0 rgba(52,211,153,.5);flex:none}
 .lkd-gp-status.connected{color:var(--txt)}
@@ -1459,17 +1483,9 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 <!-- ================= LIVE DASHBOARD ================= -->
 <section class="panel" id="tab-live">
   <div class="card lkd-card" id="lkd-card">
-    <div class="lkd-head">
-      <div class="lkd-head-title"><svg class="ic"><use href="#i-gauge"/></svg><span>Live Dashboard</span></div>
-      <span class="b lkd-source" id="lkd-source" title="Keyboard and mouse are captured by the portal backend hooks; gamepads by XInput">CONNECTING…</span>
-      <div class="lkd-tabs" role="tablist" aria-label="Live input testers">
-        <button class="lkd-tab is-active" id="lkd-tab-keyboard" type="button" role="tab" aria-selected="true" aria-controls="lkd-panel-keyboard" data-lkd-panel="keyboard"><span class="lkd-tab-ico">⌨</span><span class="lkd-tab-txt">Keyboard</span></button>
-        <button class="lkd-tab" id="lkd-tab-mouse" type="button" role="tab" aria-selected="false" aria-controls="lkd-panel-mouse" data-lkd-panel="mouse" tabindex="-1"><span class="lkd-tab-ico">🖱</span><span class="lkd-tab-txt">Mouse</span></button>
-        <button class="lkd-tab" id="lkd-tab-gamepad" type="button" role="tab" aria-selected="false" aria-controls="lkd-panel-gamepad" data-lkd-panel="gamepad" tabindex="-1"><span class="lkd-tab-ico">🎮</span><span class="lkd-tab-txt">Gamepad</span></button>
-      </div>
-    </div>
+    <span class="b lkd-source" id="lkd-source" hidden>CONNECTING…</span>
 
-    <section class="lkd-panel is-active" id="lkd-panel-keyboard" role="tabpanel" aria-labelledby="lkd-tab-keyboard">
+    <section class="lkd-panel is-active" id="lkd-panel-keyboard" role="tabpanel">
       <section class="lkd-wins" id="lkd-windows" aria-label="GUI windows">
         <div class="lkd-wins-head">
           <svg class="ic"><use href="#i-window"/></svg><span>GUI Windows</span>
@@ -1481,20 +1497,23 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
       </section>
       <div class="lkd-typebar" id="lkd-typebar">
         <div class="lkd-readout is-typed" id="lkd-readout">
-          <button class="btn xs lkd-typed-toggle on" id="lkd-typed-toggle" type="button" aria-pressed="true" title="Toggle single-line typed preview (Enter / Shift+Enter starts a new line)">Typed</button>
           <span class="lkd-readout-key" id="lkd-readout-key">Press any key</span>
           <span class="lkd-readout-code" id="lkd-readout-code">captured globally by the backend input hooks</span>
           <span class="lkd-typed-line" id="lkd-typed-line" aria-live="off"></span>
         </div>
+      </div>
+      <div class="lkd-ctx-row">
+        <div class="lkd-ctx" id="lkd-context" aria-live="polite">Waiting for input…</div>
         <div class="lkd-rec-group lkd-type-actions">
-          <button class="btn xs" id="lkd-record" type="button" aria-pressed="false" title="Record typed messages and keystroke presses">Record</button>
-          <button class="btn xs" id="lkd-download" type="button" title="Download recorded inputs as a TXT file"><svg class="ic"><use href="#i-dl"/></svg>Download TXT</button>
+          <button class="btn xs lkd-typed-toggle on" id="lkd-typed-toggle" type="button" aria-pressed="true" title="Toggle single-line typed preview (Enter / Shift+Enter starts a new line)">Typed</button>
+          <button class="btn xs" id="lkd-record" type="button" aria-pressed="false" title="Record typed messages and keystroke presses" aria-label="Record typed messages and keystroke presses"></button>
+          <button class="btn xs" id="lkd-download" type="button" title="Download recorded inputs as a TXT file" aria-label="Download recorded inputs as a TXT file"><svg class="ic"><use href="#i-dl"/></svg></button>
           <button class="btn xs" id="lkd-history-open" type="button" title="Typed message history" aria-label="Typed message history"><svg class="ic"><use href="#i-history"/></svg></button>
           <button class="btn xs lkd-adv-btn" id="lkd-adv-stats" type="button" aria-expanded="false" aria-controls="lkd-stats" title="Advanced stats" aria-label="Toggle advanced stats"><svg class="ic"><use href="#i-stats"/></svg></button>
-          <button class="btn xs lkd-reset" id="lkd-reset" type="button" title="Reset all stats and tested keys">Reset</button>
+          <button class="btn xs lkd-reset" id="lkd-reset" type="button" title="Reset all stats and tested keys" aria-label="Reset all stats and tested keys"><svg class="ic"><use href="#i-refresh"/></svg></button>
         </div>
       </div>
-      <div class="lkd-ctx" id="lkd-context" aria-live="polite">Waiting for input…</div>
+      <div class="lkd-capture-note" id="lkd-capture-note" role="status" hidden></div>
       <section class="lkd-stats" id="lkd-stats" aria-live="polite" aria-label="Live input statistics" hidden>
         <div class="lkd-stat"><span class="lkd-stat-label">Last input</span><span class="lkd-stat-value" id="lkd-stat-last">—</span></div>
         <div class="lkd-stat"><span class="lkd-stat-label">Total presses</span><span class="lkd-stat-value" id="lkd-stat-total">0</span></div>
@@ -1514,7 +1533,10 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
           </div>
         </div>
       </div>
-      <p class="lkd-hint">Every key you press on this PC is captured by the portal backend (global low-level hook) and streamed here. Multiple keys can be held at once; tested keys stay marked so you can spot dead keys. This is a read-only tester.</p>
+      <div class="lkd-tabs" role="tablist" aria-label="Live input testers" style="margin:14px auto 0;width:fit-content">
+        <button class="lkd-tab" id="lkd-tab-mouse" type="button" role="tab" aria-selected="false" aria-controls="lkd-panel-mouse" data-lkd-panel="mouse" tabindex="-1"><span class="lkd-tab-ico">🖱</span><span class="lkd-tab-txt">Mouse</span></button>
+        <button class="lkd-tab" id="lkd-tab-gamepad" type="button" role="tab" aria-selected="false" aria-controls="lkd-panel-gamepad" data-lkd-panel="gamepad" tabindex="-1"><span class="lkd-tab-ico">🎮</span><span class="lkd-tab-txt">Gamepad</span></button>
+      </div>
     </section>
 
     <section class="lkd-panel lkd-subpanel" id="lkd-panel-mouse" role="tabpanel" aria-labelledby="lkd-tab-mouse" hidden>
@@ -1534,10 +1556,9 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
         <div class="lkd-mouse-info">
           <div class="lkd-mi-row"><span>Last button</span><b id="lkd-mouse-last">—</b></div>
           <div class="lkd-mi-row"><span>Position</span><b id="lkd-mouse-pos">0, 0</b></div>
-          <div class="lkd-mi-row"><span>Movement (dx, dy)</span><b id="lkd-mouse-delta">0, 0</b></div>
+          <div class="lkd-mi-row"><span>Delta</span><b id="lkd-mouse-delta">0, 0</b></div>
           <div class="lkd-mi-row"><span>Scroll</span><b id="lkd-mouse-scroll">—</b></div>
           <div class="lkd-mi-row"><span>Double click</span><b id="lkd-mouse-dbl">—</b></div>
-          <p class="lkd-mouse-area-hint">Move, click and scroll anywhere on this PC; the portal backend streams the real mouse input here.</p>
         </div>
       </div>
     </section>
@@ -2797,6 +2818,7 @@ function paint(){
   var ikb=$id('iw-kb-all'), ims=$id('iw-mouse-all');
   if(ikb){ ikb.classList.toggle('on', ak); ikb.setAttribute('aria-pressed', ak ? 'true' : 'false'); }
   if(ims){ ims.classList.toggle('on', am); ims.setAttribute('aria-pressed', am ? 'true' : 'false'); }
+  if (typeof window.lkdSyncBlocked === 'function') { try { window.lkdSyncBlocked(state); } catch(e) {} }
 }
 var portalReachable = null;
 function refresh(){
@@ -3234,6 +3256,7 @@ function renderRemaps(d){
   for(var i=0;i<ks.length;i++) out.push('<span class="b">'+esc(ks[i].from)+' &rarr; '+esc(ks[i].to)+'</span>');
   for(i=0;i<ms.length;i++) out.push('<span class="b warn">'+esc(ms[i].from)+' &rarr; '+esc(ms[i].to)+'</span>');
   box.innerHTML = out.length ? ('<div class="row">'+out.join('')+'</div>') : 'No remaps yet.';
+  if (typeof window.lkdSyncRemaps === 'function') { try { window.lkdSyncRemaps(d || { keys: [], mouse: [] }); } catch(e) {} }
 }
 $id('rkadd').onclick   = function(){ applyRemap('/api/remap?type=key&from='+encodeURIComponent($id('rkfrom').value)+'&to='+encodeURIComponent($id('rkto').value)); };
 $id('rmadd').onclick   = function(){ applyRemap('/api/remap?type=mouse&from='+encodeURIComponent($id('rmfrom').value)+'&to='+encodeURIComponent($id('rmto').value)); };
@@ -6046,7 +6069,9 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
       if (b){
         b.classList.toggle('on', this.recording);
         b.setAttribute('aria-pressed', this.recording ? 'true' : 'false');
-        b.textContent = this.recording ? 'Recording' : 'Record';
+        var label = this.recording ? 'Stop recording typed messages and keystroke presses' : 'Record typed messages and keystroke presses';
+        b.title = label;
+        b.setAttribute('aria-label', label);
       }
       if (this.recording) toast('Recording inputs…', 'ok');
       else toast('Recording stopped', 'ok');
@@ -6431,9 +6456,15 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
       var classes = 'lkd-key' + (isFn ? ' fn' : '') + (def.cls ? ' ' + def.cls : '');
       var k = makeEl('div', classes);
       k.setAttribute('data-code', def.code);
+      k.setAttribute('role', 'button');
+      k.setAttribute('tabindex', '-1');
+      k.title = 'Click: block · Drag onto another key: swap remaps · Double-click then press a key: remap';
       k.style.setProperty('--w', def.w || 1);
       if (def.sub) k.appendChild(makeEl('span', 'lkd-k-sub', def.sub));
       k.appendChild(makeEl('span', 'lkd-k-label', def.label));
+      var badge = makeEl('span', 'lkd-k-remap');
+      badge.hidden = true;
+      k.appendChild(badge);
       return k;
     },
     caps: function(code){
@@ -6594,6 +6625,302 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
     }
   };
 
+  /* ---------------- live input blocking, swap + remap capture ---------------- */
+  var InputTools = (function(){
+    var CODE_NAME = {
+      Escape: 'ESC', Backquote: 'BACKTICK', Minus: 'MINUS', Equal: 'EQUALS', Backspace: 'BACKSPACE',
+      Tab: 'TAB', BracketLeft: 'LBRACKET', BracketRight: 'RBRACKET', Backslash: 'BACKSLASH',
+      CapsLock: 'CAPS', Semicolon: 'SEMICOLON', Quote: 'APOSTROPHE', Enter: 'ENTER', NumpadEnter: 'ENTER',
+      ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', ControlLeft: 'CTRL', ControlRight: 'CTRL',
+      AltLeft: 'ALT', AltRight: 'ALT', MetaLeft: 'WIN', MetaRight: 'WIN', ContextMenu: 'APPS',
+      Space: 'SPACE', PrintScreen: 'PRINTSCREEN', ScrollLock: 'SCROLLLOCK', Pause: 'PAUSE',
+      Insert: 'INSERT', Home: 'HOME', PageUp: 'PGUP', Delete: 'DELETE', End: 'END', PageDown: 'PGDN',
+      ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', NumLock: 'NUMLOCK',
+      NumpadDivide: 'NUMDIV', NumpadMultiply: 'NUMMUL', NumpadSubtract: 'NUMSUB', NumpadAdd: 'NUMADD',
+      NumpadDecimal: 'NUMDOT', Comma: 'COMMA', Period: 'PERIOD', Slash: 'SLASH'
+    };
+    var MOUSE_NAMES = { 0: 'left', 1: 'middle', 2: 'right', 3: 'back', 4: 'forward' };
+    var MOUSE_LABELS = { left: 'Left', middle: 'Middle', right: 'Right', back: 'Back', forward: 'Forward' };
+    var backendToCodes = {};
+    var capture = null;
+
+    function codeToBackend(code){
+      if (!code) return '';
+      if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+      if (/^Digit\d$/.test(code)) return code.slice(5);
+      if (/^Numpad\d$/.test(code)) return 'NUM' + code.slice(6);
+      if (/^F\d{1,2}$/.test(code)) return code;
+      return CODE_NAME[code] || '';
+    }
+    function rebuildReverseMap(){
+      backendToCodes = {};
+      card.querySelectorAll('#lkd-keyboard .lkd-key[data-code]').forEach(function(cap){
+        var code = cap.getAttribute('data-code');
+        var name = codeToBackend(code);
+        if (!name) return;
+        if (!backendToCodes[name]) backendToCodes[name] = [];
+        backendToCodes[name].push(code);
+      });
+    }
+    function backendLabel(name){
+      var codes = backendToCodes[name];
+      if (!codes || !codes.length) return name;
+      return keyName(codes[0]).replace(/^Left /, '').replace(/^Right /, '');
+    }
+    function keyInfo(el){
+      var code = el.getAttribute('data-code');
+      return { name: codeToBackend(code), label: keyName(code), code: code };
+    }
+    function mouseInfo(el){
+      var name = MOUSE_NAMES[el.getAttribute('data-button')];
+      return { name: name, label: MOUSE_LABELS[name] || name, index: el.getAttribute('data-button') };
+    }
+
+    function syncBlocked(st){
+      if (!st) return;
+      var blocked = {};
+      (st.keys || []).forEach(function(k){ blocked[String(k).toUpperCase()] = true; });
+      var allKb = !!st.allKeyboard;
+      card.querySelectorAll('#lkd-keyboard .lkd-key[data-code]').forEach(function(cap){
+        var name = codeToBackend(cap.getAttribute('data-code'));
+        var on = !!(name && (allKb || blocked[name]));
+        cap.classList.toggle('is-blocked', on);
+        cap.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var ms = (st && st.mouse) || {};
+      card.querySelectorAll('#lkd-mouse [data-button]').forEach(function(el){
+        var name = MOUSE_NAMES[el.getAttribute('data-button')];
+        var on = !!(name && (!!st.allMouse || !!ms[name]));
+        el.classList.toggle('is-blocked', on);
+        el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function syncRemaps(d){
+      var keyMap = {}, mouseMap = {};
+      ((d && d.keys) || []).forEach(function(r){
+        if (r && r.from && r.to) keyMap[String(r.from).toUpperCase()] = String(r.to).toUpperCase();
+      });
+      ((d && d.mouse) || []).forEach(function(r){
+        if (r && r.from && r.to) mouseMap[String(r.from).toLowerCase()] = String(r.to).toLowerCase();
+      });
+      card.querySelectorAll('#lkd-keyboard .lkd-key[data-code]').forEach(function(cap){
+        var code = cap.getAttribute('data-code');
+        var from = codeToBackend(code);
+        var to = from ? keyMap[from] : '';
+        var badge = cap.querySelector('.lkd-k-remap');
+        var base = 'Click: block · Drag onto another key: swap remaps · Double-click then press a key: remap';
+        if (to){
+          var label = backendLabel(to);
+          cap.classList.add('is-remapped');
+          if (badge){ badge.hidden = false; badge.textContent = '→' + label; }
+          cap.title = base + ' · Remapped to ' + label;
+        } else {
+          cap.classList.remove('is-remapped');
+          if (badge) badge.hidden = true;
+          cap.title = base;
+        }
+      });
+      card.querySelectorAll('#lkd-mouse [data-button]').forEach(function(el){
+        var name = MOUSE_NAMES[el.getAttribute('data-button')];
+        var to = name ? mouseMap[name] : '';
+        var base = 'Click: block ' + (MOUSE_LABELS[name] || name) + ' · Drag onto another mouse button: swap · Double-click then press a mouse button: remap';
+        if (to){
+          var label = MOUSE_LABELS[to] || to;
+          el.classList.add('is-remapped');
+          el.setAttribute('data-remap', '→' + label.charAt(0));
+          el.title = base + ' · Remapped to ' + label;
+        } else {
+          el.classList.remove('is-remapped');
+          el.removeAttribute('data-remap');
+          el.title = base;
+        }
+      });
+    }
+
+    function remapUrl(type, from, to){
+      return '/api/remap?type=' + encodeURIComponent(type) + '&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to);
+    }
+    function liveRemap(type, from, to){
+      return fetch(remapUrl(type, from, to), { cache: 'no-store' }).then(function(r){
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      }).then(function(d){
+        if (typeof renderRemaps === 'function') renderRemaps(d);
+        syncRemaps(d);
+        return d;
+      });
+    }
+
+    function toggleBlock(kind, info){
+      if (!info || !info.name) return;
+      var url = kind === 'key'
+        ? '/api/toggle?k=' + encodeURIComponent(info.name)
+        : '/api/mouse?k=' + encodeURIComponent(info.name);
+      fetch(url, { cache: 'no-store' }).then(function(r){
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      }).then(function(st){
+        try { state = st; } catch (e) {}
+        if (typeof paint === 'function') paint(); else syncBlocked(st);
+        var blocked = kind === 'key'
+          ? (st.keys || []).indexOf(info.name) !== -1
+          : !!(st.mouse && st.mouse[info.name]);
+        toast((blocked ? 'Blocked ' : 'Unblocked ') + info.label, blocked ? 'bad' : 'ok');
+      }).catch(function(){ toast('Could not update input block', 'bad'); });
+    }
+
+    function swapInputs(kind, elA, elB){
+      var a = kind === 'key' ? keyInfo(elA) : mouseInfo(elA);
+      var b = kind === 'key' ? keyInfo(elB) : mouseInfo(elB);
+      if (!a.name || !b.name){ toast('That input cannot be remapped', 'bad'); return; }
+      if (a.name === b.name){ toast('Those inputs share the same remap group', 'bad'); return; }
+      var type = kind === 'key' ? 'key' : 'mouse';
+      liveRemap(type, a.name, b.name).then(function(){
+        return liveRemap(type, b.name, a.name);
+      }).then(function(){
+        toast('Swapped ' + a.label + ' ↔ ' + b.label, 'ok');
+      }).catch(function(){ toast('Swap failed', 'bad'); });
+    }
+
+    var note = $id('lkd-capture-note');
+    function showCaptureNote(){
+      if (!note || !capture) return;
+      note.innerHTML = '';
+      var txt = document.createElement('span');
+      txt.textContent = capture.kind === 'key'
+        ? ('Remapping ' + capture.label + ' — press any key on the keyboard')
+        : ('Remapping mouse ' + capture.label + ' — press any mouse button');
+      note.appendChild(txt);
+      var cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.className = 'btn xs'; cancel.textContent = 'Cancel';
+      cancel.addEventListener('click', function(e){ e.stopPropagation(); clearCapture(); });
+      note.appendChild(cancel);
+      note.hidden = false;
+    }
+    function clearCapture(){
+      if (capture && capture.el) capture.el.classList.remove('is-capture');
+      capture = null;
+      if (note){ note.hidden = true; note.innerHTML = ''; }
+    }
+    function startCapture(kind, info, el){
+      var same = capture && capture.el === el;
+      clearCapture();
+      if (same) return;
+      capture = { kind: kind, name: info.name, label: info.label, el: el };
+      el.classList.add('is-capture');
+      showCaptureNote();
+    }
+    function resolveCapture(kind, targetName, targetLabel){
+      if (!capture || capture.kind !== kind) return false;
+      var c = capture;
+      clearCapture();
+      if (!targetName){ toast('That input cannot be remapped', 'bad'); return true; }
+      var type = kind === 'key' ? 'key' : 'mouse';
+      if (targetName === c.name){
+        liveRemap(type, c.name, c.name).then(function(){
+          toast('Remap cleared · ' + c.label, 'ok');
+        }).catch(function(){ toast('Remap failed', 'bad'); });
+      } else {
+        liveRemap(type, c.name, targetName).then(function(){
+          toast(c.label + ' → ' + targetLabel, 'ok');
+        }).catch(function(){ toast('Remap failed', 'bad'); });
+      }
+      return true;
+    }
+    function handleCaptureKey(ev){
+      if (!capture || capture.kind !== 'key') return false;
+      resolveCapture('key', codeToBackend(ev.code), keyName(ev.code));
+      return true;
+    }
+    function handleCaptureMouse(ev){
+      if (!capture || capture.kind !== 'mouse') return false;
+      var name = MOUSE_NAMES[ev.button];
+      resolveCapture('mouse', name, MOUSE_LABELS[name] || ('Button ' + ev.button));
+      return true;
+    }
+
+    function bindInteract(el, kind){
+      var down = null, dragging = false, suppressClick = false, clickTimer = null, lastDrop = null;
+      function info(){ return kind === 'key' ? keyInfo(el) : mouseInfo(el); }
+      function dropSelector(){ return kind === 'key' ? '#lkd-keyboard .lkd-key[data-code]' : '#lkd-mouse [data-button]'; }
+      function setDrop(d){
+        if (lastDrop === d) return;
+        if (lastDrop) lastDrop.classList.remove('is-drop-target');
+        lastDrop = d;
+        if (lastDrop) lastDrop.classList.add('is-drop-target');
+      }
+      function findDrop(x, y){
+        var target = document.elementFromPoint(x, y);
+        if (!target || !target.closest) return null;
+        var d = target.closest(dropSelector());
+        return d === el ? null : d;
+      }
+      el.addEventListener('pointerdown', function(e){
+        if (e.button !== 0) return;
+        down = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        dragging = false;
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      el.addEventListener('pointermove', function(e){
+        if (!down) return;
+        if (!dragging && (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 8)){
+          dragging = true;
+          el.classList.add('is-dragging');
+        }
+        if (dragging) setDrop(findDrop(e.clientX, e.clientY));
+      });
+      function finish(e){
+        if (!down) return;
+        var was = dragging, drop = lastDrop;
+        try { el.releasePointerCapture(down.id); } catch (err) {}
+        setDrop(null);
+        down = null; dragging = false;
+        el.classList.remove('is-dragging');
+        if (was){
+          suppressClick = true;
+          setTimeout(function(){ suppressClick = false; }, 140);
+          if (drop) swapInputs(kind, el, drop);
+        }
+      }
+      el.addEventListener('pointerup', finish);
+      el.addEventListener('pointercancel', finish);
+      el.addEventListener('click', function(e){
+        if (suppressClick){ e.preventDefault(); return; }
+        if (clickTimer){ clearTimeout(clickTimer); clickTimer = null; }
+        clickTimer = setTimeout(function(){
+          clickTimer = null;
+          var i = info();
+          if (i.name) toggleBlock(kind, i);
+        }, 230);
+      });
+      el.addEventListener('dblclick', function(e){
+        if (suppressClick) return;
+        e.preventDefault();
+        if (clickTimer){ clearTimeout(clickTimer); clickTimer = null; }
+        var i = info();
+        if (i.name) startCapture(kind, i, el);
+      });
+    }
+
+    function init(){
+      rebuildReverseMap();
+      card.querySelectorAll('#lkd-keyboard .lkd-key[data-code]').forEach(function(el){ bindInteract(el, 'key'); });
+      card.querySelectorAll('#lkd-mouse [data-button]').forEach(function(el){ bindInteract(el, 'mouse'); });
+      if (note) note.addEventListener('click', function(e){ if (e.target.closest('button')) return; clearCapture(); });
+      syncRemaps({ keys: [], mouse: [] });
+      syncBlocked(typeof state !== 'undefined' ? state : { keys: [], mouse: {} });
+    }
+
+    return {
+      init: init, syncBlocked: syncBlocked, syncRemaps: syncRemaps,
+      handleCaptureKey: handleCaptureKey, handleCaptureMouse: handleCaptureMouse,
+      clearCapture: clearCapture
+    };
+  })();
+  window.lkdSyncBlocked = InputTools.syncBlocked;
+  window.lkdSyncRemaps = InputTools.syncRemaps;
+
   /* ---------------- gamepad tester (snapshot from backend XInput) ---------------- */
   var Gamepads = {
     ui: {}, sig: null,
@@ -6703,6 +7030,7 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
     if (!ev || !ev.type) return;
     if (ev.type === 'kb'){
       if (ev.action === 'down'){
+        if (InputTools.handleCaptureKey(ev)) return;
         Recorder.setContext(ev);
         Keyboard.press(ev.code);
         Recorder.keyDown(ev);
@@ -6711,7 +7039,10 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
       return;
     }
     if (ev.type === 'ms'){
-      if (ev.action === 'down') Mouse.down(ev.button, ev.x, ev.y, ev.t);
+      if (ev.action === 'down'){
+        if (InputTools.handleCaptureMouse(ev)) return;
+        Mouse.down(ev.button, ev.x, ev.y, ev.t);
+      }
       else if (ev.action === 'up') Mouse.up(ev.button);
       else if (ev.action === 'wheel') Mouse.wheel(ev.axis || 'y', ev.delta || 0);
       return;
@@ -6944,13 +7275,14 @@ window.addEventListener('beforeunload', function(){ actualAbortReader(); });
   Keyboard.build();
   Recorder.init();
   WindowsPanel.init();
+  InputTools.init();
   pollOnce();
 })();
 
 /* ================= boot + intervals ================= */
 buildKb();
 var savedTab=(function(){ try{ return localStorage.getItem('ps-tab'); }catch(e){ return null; } })();
-showTab(savedTab && ['kb','media','term','remote'].indexOf(savedTab)>=0 ? savedTab : 'kb');
+showTab(savedTab && ['kb','live','media','proc','term','files','remote'].indexOf(savedTab)>=0 ? savedTab : 'kb');
 syncHdrH();
 setRcMode('actual'); /* start on the actual screen only; RDP is opt-in */
 refresh().catch(function(){});
