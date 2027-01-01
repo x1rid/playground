@@ -16,6 +16,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using System.Windows.Automation;
 
 // Localhost / LAN input-control portal.
 //   Portal.exe [port] [bind]        default 5225 0.0.0.0 (open on LAN)
@@ -55,6 +56,10 @@ class Program
     static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")]
     static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetWindowTextLength(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
     [DllImport("user32.dll")]
     static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
     delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
@@ -64,6 +69,26 @@ class Program
     static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")]
     static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")]
+    static extern bool IsWindow(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    static extern bool IsZoomed(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+    [DllImport("user32.dll")]
+    static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+    [DllImport("user32.dll")]
+    static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("dwmapi.dll")]
+    static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
     [StructLayout(LayoutKind.Sequential)]
     struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
@@ -147,7 +172,9 @@ class Program
     }
 
     static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-    const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
+    static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
+    static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
+    const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040;
 
     [StructLayout(LayoutKind.Sequential)]
     struct KBDLLHOOKSTRUCT
@@ -416,6 +443,9 @@ class Program
             inputMonitorThread = new Thread(InputMonitorLoop);
             inputMonitorThread.IsBackground = true;
             inputMonitorThread.Start();
+            var fgUrlThread = new Thread(FgUrlResolverLoop);
+            fgUrlThread.IsBackground = true;
+            fgUrlThread.Start();
         }
         else
         {
@@ -852,6 +882,19 @@ class Program
                 if (route == "/api/procs")
                 {
                     WriteResp(s, 200, "application/json", ProcsJson());
+                    return;
+                }
+                if (route == "/api/windows")
+                {
+                    WriteResp(s, 200, "application/json", WindowsJson());
+                    return;
+                }
+                if (route == "/api/window" && method == "POST")
+                {
+                    string body = ReadBody(s, buf, bodyStart, n, lines);
+                    long hwndVal;
+                    long.TryParse(JsonStr(body, "hwnd"), NumberStyles.Integer, CultureInfo.InvariantCulture, out hwndVal);
+                    WriteResp(s, 200, "application/json", WindowActionJson(new IntPtr(hwndVal), JsonStr(body, "action")));
                     return;
                 }
                 if (route == "/api/kill")
@@ -1883,6 +1926,87 @@ class Program
         }
         catch { return -1; }
         finally { CloseHandle(h); }
+    }
+
+    // ---- GUI windows (taskbar windows list + controls) ---------------------
+    static string WindowsJson()
+    {
+        var rows = new List<string>();
+        IntPtr fg = GetForegroundWindow();
+        EnumWindows(delegate(IntPtr h, IntPtr l)
+        {
+            try
+            {
+                if (!IsWindowVisible(h)) return true;
+                int ex = GetWindowLong(h, -20);
+                if ((ex & 0x00000080) != 0 && (ex & 0x00040000) == 0) return true; // tool window
+                IntPtr owner = GetWindow(h, 4);
+                if (owner != IntPtr.Zero && (ex & 0x00040000) == 0) return true; // owned dialog
+                int cloaked = 0;
+                try { if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true; } catch { }
+                string title = WindowCaption(h);
+                if (title.Length == 0) return true;
+                string cn = "";
+                try { var sb = new StringBuilder(160); GetClassName(h, sb, sb.Capacity); cn = sb.ToString(); } catch { }
+                if (cn == "Progman" || cn == "WorkerW" || cn == "Shell_TrayWnd" || cn == "Shell_SecondaryTrayWnd" ||
+                    cn == "Windows.UI.Core.CoreWindow" || cn == "ApplicationManager_DesktopShellWindow" || cn == "SysListView32") return true;
+                bool min = IsIconic(h), max = IsZoomed(h);
+                if (!min)
+                {
+                    RECT r;
+                    if (GetWindowRect(h, out r) && (r.Right - r.Left <= 0 || r.Bottom - r.Top <= 0)) return true;
+                }
+                uint pid; GetWindowThreadProcessId(h, out pid);
+                string app = "";
+                try { using (var p = Process.GetProcessById((int)pid)) app = p.ProcessName; } catch { }
+                if (app.Length == 0) return true;
+                bool isFg = (h == fg);
+                string state = min ? "minimized" : (max ? "maximized" : "normal");
+                rows.Add("{\"hwnd\":\"" + h.ToInt64().ToString(CultureInfo.InvariantCulture) + "\",\"z\":" + (rows.Count + 1).ToString(CultureInfo.InvariantCulture) +
+                    ",\"title\":" + Quote(title) + ",\"app\":" + Quote(app) + ",\"state\":\"" + state + "\",\"foreground\":" + (isFg ? "true" : "false") + "}");
+            }
+            catch { }
+            return true;
+        }, IntPtr.Zero);
+        return "{\"ok\":true,\"windows\":[" + string.Join(",", rows.ToArray()) + "]}";
+    }
+
+    static string WindowActionJson(IntPtr h, string action)
+    {
+        action = (action ?? "").Trim().ToLowerInvariant();
+        if (h == IntPtr.Zero || !IsWindow(h))
+            return "{\"ok\":false,\"error\":\"Window not found\"}";
+        switch (action)
+        {
+            case "minimize": ShowWindow(h, 6); break;
+            case "maximize": ShowWindow(h, 3); break;
+            case "restore": ShowWindow(h, 9); break;
+            case "close": PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); break;
+            case "focus":
+            case "activate":
+            case "switch":
+                if (IsIconic(h)) ShowWindow(h, 9);
+                try { BringWindowToTop(h); } catch { }
+                SetForegroundWindow(h);
+                break;
+            case "front":
+            case "top":
+            case "bringtofront":
+                if (IsIconic(h)) ShowWindow(h, 9);
+                SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW);
+                SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW);
+                try { BringWindowToTop(h); } catch { }
+                SetForegroundWindow(h);
+                break;
+            case "back":
+            case "bottom":
+            case "sendtoback":
+                SetWindowPos(h, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+                break;
+            default:
+                return "{\"ok\":false,\"error\":\"Unknown action\"}";
+        }
+        return "{\"ok\":true,\"action\":" + Quote(action) + ",\"hwnd\":\"" + h.ToInt64().ToString(CultureInfo.InvariantCulture) + "\"}";
     }
 
     static string ProcsJson()
@@ -4868,6 +4992,158 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
         return !SafeMode && kbHook != IntPtr.Zero && msHook != IntPtr.Zero;
     }
 
+    // Foreground application + window/site context attached to key events so the
+    // Live Dashboard recorder can say where text was typed. Browser URLs are read
+    // best-effort from the foreground window's address-bar edit control on a
+    // background thread (never on the hook thread).
+    sealed class FgUrlInfo { public string Url = ""; public long At; }
+    static readonly object fgGate = new object();
+    static IntPtr fgHwnd = IntPtr.Zero;
+    static long fgAt;
+    static string fgApp = "", fgTitle = "", fgSite = "";
+    static readonly Dictionary<IntPtr, FgUrlInfo> fgUrls = new Dictionary<IntPtr, FgUrlInfo>();
+    static readonly List<IntPtr> fgUrlQueue = new List<IntPtr>();
+
+    static string WindowCaption(IntPtr h)
+    {
+        try
+        {
+            int len = GetWindowTextLength(h);
+            if (len <= 0) return "";
+            var sb = new StringBuilder(len + 2);
+            GetWindowText(h, sb, sb.Capacity);
+            return sb.ToString();
+        }
+        catch { return ""; }
+    }
+
+    static string WindowProcessName(IntPtr h)
+    {
+        try
+        {
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (pid == 0) return "";
+            using (var p = Process.GetProcessById((int)pid)) return p.ProcessName + ".exe";
+        }
+        catch { return ""; }
+    }
+
+    static bool IsBrowserProcess(string app)
+    {
+        string a = (app ?? "").ToLowerInvariant();
+        return a == "chrome.exe" || a == "msedge.exe" || a == "firefox.exe" || a == "brave.exe" ||
+               a == "opera.exe" || a == "vivaldi.exe" || a == "iexplore.exe" || a == "chromium.exe" ||
+               a == "arc.exe" || a == "waterfox.exe" || a == "librewolf.exe" || a == "thorium.exe";
+    }
+
+    static bool LooksLikeUrl(string v)
+    {
+        if (string.IsNullOrEmpty(v)) return false;
+        v = v.Trim();
+        if (v.Length < 4 || v.Length > 2048 || v.IndexOf(' ') >= 0) return false;
+        if (v.IndexOf("://", StringComparison.Ordinal) >= 0) return true;
+        if (v.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) return true;
+        return Regex.IsMatch(v, @"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/.*)?$");
+    }
+
+    static string SiteFromUrl(string url)
+    {
+        if (string.IsNullOrEmpty(url)) return "";
+        try
+        {
+            Uri u;
+            if (Uri.TryCreate(url.IndexOf("://", StringComparison.Ordinal) >= 0 ? url : "https://" + url, UriKind.Absolute, out u))
+                return u.Host ?? "";
+        }
+        catch { }
+        return "";
+    }
+
+    static string ReadBrowserUrl(IntPtr h)
+    {
+        try
+        {
+            var root = AutomationElement.FromHandle(h);
+            if (root == null) return "";
+            var edits = root.FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
+            int n = Math.Min(edits.Count, 40);
+            for (int i = 0; i < n; i++)
+            {
+                try
+                {
+                    var el = edits[i];
+                    object pat;
+                    if (el.TryGetCurrentPattern(ValuePattern.Pattern, out pat))
+                    {
+                        string val = ((ValuePattern)pat).Current.Value;
+                        if (LooksLikeUrl(val)) return val.Trim();
+                    }
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return "";
+    }
+
+    static void FgUrlResolverLoop()
+    {
+        while (true)
+        {
+            IntPtr h = IntPtr.Zero;
+            lock (fgUrls)
+            {
+                if (fgUrlQueue.Count > 0)
+                {
+                    h = fgUrlQueue[0];
+                    fgUrlQueue.RemoveAt(0);
+                }
+            }
+            if (h != IntPtr.Zero)
+            {
+                string url = ReadBrowserUrl(h);
+                lock (fgUrls) fgUrls[h] = new FgUrlInfo { Url = url, At = (long)GetTickCount64() };
+                Thread.Sleep(180);
+            }
+            else Thread.Sleep(60);
+        }
+    }
+
+    static string ForegroundFieldsJson()
+    {
+        IntPtr h = GetForegroundWindow();
+        long now = (long)GetTickCount64();
+        lock (fgGate)
+        {
+            if (h != fgHwnd || now - fgAt > 350)
+            {
+                fgHwnd = h;
+                fgAt = now;
+                fgTitle = WindowCaption(h);
+                fgApp = WindowProcessName(h);
+                fgSite = "";
+                if (IsBrowserProcess(fgApp))
+                {
+                    string url = "";
+                    lock (fgUrls)
+                    {
+                        FgUrlInfo info;
+                        if (fgUrls.TryGetValue(h, out info))
+                        {
+                            url = info.Url ?? "";
+                            if (now - info.At > 1200 && !fgUrlQueue.Contains(h)) fgUrlQueue.Add(h);
+                        }
+                        else if (!fgUrlQueue.Contains(h)) fgUrlQueue.Add(h);
+                    }
+                    fgSite = SiteFromUrl(url);
+                }
+            }
+        }
+        return ",\"app\":" + Quote(fgApp) + ",\"title\":" + Quote(fgTitle) + ",\"site\":" + Quote(fgSite);
+    }
+
     static void InputEmitLocked(string fields)
     {
         inputSeq++;
@@ -4996,7 +5272,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             {
                 if (!inputKeysDown.Add(code)) return;
                 InputEmitLocked("\"type\":\"kb\",\"action\":\"down\",\"code\":" + Quote(code) +
-                    ",\"vk\":" + k.vkCode + ",\"scan\":" + k.scanCode);
+                    ",\"vk\":" + k.vkCode + ",\"scan\":" + k.scanCode + ForegroundFieldsJson());
             }
             else
             {
@@ -5544,7 +5820,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault()},true);
             route == "/api/auth/status" || route == "/api/state" || route == "/api/perf" ||
             route == "/api/media" || route == "/api/media/thumb" || route == "/api/sys" || route == "/api/procs" ||
             route == "/api/tm/proc" || route == "/api/tm/startup" || route == "/api/tm/services" || route == "/api/tm/users" ||
-            route == "/api/input/live" || route == "/api/remaps" ||
+            route == "/api/input/live" || route == "/api/remaps" || route == "/api/windows" ||
             route == "/api/screen/stream.jpg" || route == "/api/fs/roots" || route == "/api/fs/list" ||
             route == "/api/fs/download" || route == "/api/fs/preview" || route == "/api/fs/search" ||
             route == "/api/fs/props" || route == "/api/fs/hash" || route == "/api/fs/zip";
