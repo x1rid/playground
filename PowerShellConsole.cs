@@ -87,25 +87,25 @@ internal static class PowerShellConsole
     }
 
     static readonly object GlobalGate = new object();
-    static Session current;
+    static readonly Dictionary<string, Session> sessions = new Dictionary<string, Session>(StringComparer.Ordinal);
     const string Welcome = "Windows PowerShell\r\nCopyright (C) Microsoft Corporation. All rights reserved.\r\n\r\n";
 
     public static string Start(string owner)
     {
+        string key = owner ?? "";
         lock (GlobalGate)
         {
-            if (current != null)
+            Session existing;
+            if (sessions.TryGetValue(key, out existing))
             {
-                lock (current.Gate)
+                lock (existing.Gate)
                 {
-                    if (!String.Equals(current.Owner, owner ?? "", StringComparison.Ordinal))
-                        return "{\"ok\":false,\"error\":\"another authenticated session owns the console\"}";
-                    current.LastTouch = DateTime.UtcNow.Ticks;
-                    return StatusJson(current, true);
+                    existing.LastTouch = DateTime.UtcNow.Ticks;
+                    return StatusJson(existing, true);
                 }
             }
 
-            Session s = new Session(owner);
+            Session s = new Session(key);
             s.Host = new ConsoleHost(s);
             try
             {
@@ -116,12 +116,12 @@ internal static class PowerShellConsole
                 s.Append("system", Welcome, "");
                 s.Worker = new Thread(delegate() { WorkerLoop(s); });
                 s.Worker.IsBackground = true;
-                s.Worker.Name = "Playground PowerShell console";
+                s.Worker.Name = "Playground PowerShell console " + key;
                 s.Worker.Start();
-                current = s;
+                sessions[key] = s;
                 Thread watcher = new Thread(delegate() { WatchSession(s); });
                 watcher.IsBackground = true;
-                watcher.Name = "Playground PowerShell console timeout";
+                watcher.Name = "Playground PowerShell console timeout " + key;
                 watcher.Start();
                 return StatusJson(s, true);
             }
@@ -251,13 +251,11 @@ internal static class PowerShellConsole
     public static string Stop(string owner)
     {
         Session s;
+        string key = owner ?? "";
         lock (GlobalGate)
         {
-            s = current;
-            if (s == null) return "{\"ok\":true,\"stopped\":false}";
-            if (!String.Equals(s.Owner, owner ?? "", StringComparison.Ordinal))
-                return "{\"ok\":false,\"error\":\"console_owner_mismatch\"}";
-            current = null;
+            if (!sessions.TryGetValue(key, out s)) return "{\"ok\":true,\"stopped\":false}";
+            sessions.Remove(key);
         }
         DisposeSession(s);
         return "{\"ok\":true,\"stopped\":true}";
@@ -266,28 +264,32 @@ internal static class PowerShellConsole
     public static void StopForOwner(string owner)
     {
         Session s;
+        string key = owner ?? "";
         lock (GlobalGate)
         {
-            s = current;
-            if (s == null || !String.Equals(s.Owner, owner ?? "", StringComparison.Ordinal)) return;
-            current = null;
+            if (!sessions.TryGetValue(key, out s)) return;
+            sessions.Remove(key);
         }
         DisposeSession(s);
     }
 
     public static void StopAll()
     {
-        Session s;
-        lock (GlobalGate) { s = current; current = null; }
-        if (s != null) DisposeSession(s);
+        List<Session> active;
+        lock (GlobalGate)
+        {
+            active = new List<Session>(sessions.Values);
+            sessions.Clear();
+        }
+        foreach (Session s in active) DisposeSession(s);
     }
 
     static Session GetOwned(string owner)
     {
         lock (GlobalGate)
         {
-            if (current == null || !String.Equals(current.Owner, owner ?? "", StringComparison.Ordinal)) return null;
-            return current;
+            Session s;
+            return sessions.TryGetValue(owner ?? "", out s) ? s : null;
         }
     }
 
@@ -342,7 +344,7 @@ internal static class PowerShellConsole
                 {
                     s.Append("system", "PowerShell session ended (exit " + s.ExitCode + ").\r\n", "yellow");
                     lock (s.Gate) { s.Stopping = true; Monitor.PulseAll(s.Gate); }
-                    lock (GlobalGate) if (current == s) current = null;
+                    lock (GlobalGate) { Session mapped; if (sessions.TryGetValue(s.Owner, out mapped) && mapped == s) sessions.Remove(s.Owner); }
                     try { s.Runspace.Close(); } catch { }
                     try { s.Runspace.Dispose(); } catch { }
                 }
@@ -376,14 +378,14 @@ internal static class PowerShellConsole
             bool expired;
             lock (GlobalGate)
             {
-                if (current != s) return;
+                Session mapped; if (!sessions.TryGetValue(s.Owner, out mapped) || mapped != s) return;
                 lock (s.Gate)
                 {
                     if (s.Stopping) return;
                     expired = DateTime.UtcNow.Ticks - s.LastTouch > TimeSpan.FromMinutes(5).Ticks;
                 }
                 if (!expired) continue;
-                current = null;
+                sessions.Remove(s.Owner);
             }
             s.Append("system", "Console closed after five minutes without a connected browser.\r\n", "yellow");
             DisposeSession(s);
@@ -542,7 +544,7 @@ internal static class PowerShellConsole
             return new KeyInfo(ch, ch, 0, true);
         }
         public override void FlushInputBuffer() { }
-        public override void SetBufferContents(Coordinates origin, BufferCell[,] contents) { }
+        public override void SetBufferContents(Coordinates origin, BufferCell[,] contents) { session.Append("clear", "", ""); }
         public override void SetBufferContents(Rectangle rectangle, BufferCell fill) { session.Append("clear", "", ""); }
         public override BufferCell[,] GetBufferContents(Rectangle rectangle) { return new BufferCell[0, 0]; }
         public override void ScrollBufferContents(Rectangle source, Coordinates destination, Rectangle clip, BufferCell fill) { }
